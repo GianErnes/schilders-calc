@@ -2,6 +2,30 @@
 
 > **Handleiding meebewegen.** Sinds v0.23.0 staat er een handleiding in planning.html (knop *Handleiding* in de kop, 17 secties). Wie een functie wijzigt, past in dezelfde wijziging de bijbehorende alinea in de handleiding aan en de *Sinds*-regel eronder. Een handleiding die achterloopt is erger dan geen: iemand handelt ernaar.
 
+## v0.31.3 + taken_30 — Standaardlijstje automatisch bij elk nieuw project (database), handleiding bijgewerkt, 29-11-2026
+
+**Aanleiding.** Gian 29-11: "kun je dat standaardiseren bij ieder nieuw project op de planning?", na het in één keer toevoegen van de taak Materiaal klaarzetten/bestellen aan bestaande projecten. Besluit Gian 29-11: het hele lijstje, automatisch.
+
+**Eenmalige gegevensactie (29-11, via de Supabase-koppeling, teruggelezen).** 50 taken "Materiaal klaarzetten/bestellen" aangemaakt, één per zichtbaar niet-paraplu-project met een start tussen 9-12-2026 en 31-12-2027, op naam van gian, 10 dagen vóór start. Eerste taakdatum 29-11-2026, laatste 20-08-2027. De regel "Materiaal bestellen" (7 dagen) in `plan_taak_sjablonen` is hernoemd naar "Materiaal klaarzetten/bestellen" met 10 dagen. Overgeslagen op advies: 10 projecten die binnen 10 dagen starten, 13 die al gestart zijn, 2 zonder start en 53 met een start na 2027.
+
+**Wijziging.**
+1. **SQL `claude_taken_30_lijstje_automatisch.sql`** (projectguard, idempotent, geen DROP; door Claude live gedraaid 29-11 via de koppeling met `execute_sql`, dus niet in `supabase_migrations`).
+   - Tabel `plan_taak_auto_gezien` (projectcode, wanneer, aantal taken, reden), rijbeveiliging aan, alleen leesbaar voor rol `alles`, niet schrijfbaar vanuit de apps. Bij invoering gevuld met 233 codes: alles wat ooit in `fin_werkvoorraad` stond, in `plan_projecten` staat of al een gekoppelde taak heeft.
+   - Functie `plan_taken_auto_nieuw()`: elke code uit de laatste werkvoorraad die nog niet gezien is krijgt de regels van `plan_taak_sjablonen` als taak (bron `eigen`, categorie Werkvoorbereiding, melding aan, persoon en dagen van het lijstje). Wat op naam al bij het project staat wordt overgeslagen. Paraplu-projecten (zelfde naamregel als `PARAPLU_REGEL`) en verborgen projecten krijgen niets en worden wel als gezien genoteerd.
+   - Trigger `trg_fin_werkvoorraad_taken_auto` na elke insert of update op `fin_werkvoorraad`. Vangt zijn eigen fout af en logt een waarschuwing; de sync wordt nooit geblokkeerd. Na een fout is het project niet als gezien genoteerd en krijgt het zijn taken bij de volgende stand.
+2. **planning.html v0.31.3.** Alleen tekst: handleiding sectie 17 heeft een alinea "Automatisch bij een nieuw project", een aangevulde *Sinds*-regel en twee extra trefwoorden. Geen wijziging in gedrag.
+
+**Getest.** SQL lokaal op Postgres 16 naast taken_29: twee keer gedraaid, 20 controles geslaagd (bestaande projecten krijgen niets, nieuw project krijgt het lijstje met de juiste datums en persoon, geen dubbele taak als er op naam al één staat, paraplu en verborgen overgeslagen, opnieuw verversen maakt niets dubbel, weggehaalde taak komt niet terug, taak zonder datum krijgt hem zodra de start er is, leeg lijstje, kapotte stand, fout blokkeert de sync niet en wordt daarna ingehaald, rechten). Syntax met pglast. Live: direct na invoering 0 taken aangemaakt en 0 projecten nog niet gezien; proefrit in een teruggedraaide transactie met een verzonnen project (start 15-06-2027) gaf Voorschot nota sturen op 01-06 en Materiaal klaarzetten/bestellen op 05-06, het verzonnen paraplu-project kreeg niets, en het totaal ging van 52 naar 54; daarna gecontroleerd dat er niets is achtergebleven. planning.html: `node --check`, en het verschil met v0.31.2 is vier regels (versie en handleiding).
+
+**Niet getest.** Een echte Yoobi-verversing met een echt nieuw project: dat is de proef in gebruik. De handleidingtekst in de browser.
+
+**Bewuste grenzen.**
+- Een project dat verborgen was toen het voor het eerst langskwam krijgt later geen automatische taken meer; dan de knop Standaardlijstje toevoegen gebruiken.
+- Een nieuw project zonder start krijgt taken zonder datum; die staan meteen in de Takenapp en krijgen hun datum zodra de start bekend is.
+- Elk nieuw project krijgt het hele lijstje, ook een klein klusje of een onderhoudsbeurt. Afgesproken om na een paar weken te bekijken of een vinkje per regel nodig is.
+
+**Nog te doen: SYSTEEM.md.** Bij deze levering zit bewust geen SYSTEEM.md: er staat nog een nieuwere SYSTEEM.md uit de calculatie-chat klaar om te uploaden (v4.132.1, 509.998 bytes; op GitHub stond op 29-11 nog 502.020 bytes). Een versie vanuit deze chat zou die overschrijven of erdoor overschreven worden. Over te nemen bij de eerstvolgende SYSTEEM.md-levering: tabel `plan_taak_auto_gezien`, functie `plan_taken_auto_nieuw()`, trigger `trg_fin_werkvoorraad_taken_auto`, de eenmalige actie van 50 taken, en bij nood: `alter table public.fin_werkvoorraad disable trigger trg_fin_werkvoorraad_taken_auto` zet het automatisme uit zonder iets te verliezen.
+
 ## v0.31.2 — De accountpoort logt alleen in deze browser uit, 29-11-2026
 
 **Aanleiding.** Controlerapport 29-11-2026, bevinding 4: `poortOpen` riep `sb.auth.signOut()` aan zonder scope. Gemeten 29-11 in de live planning.html v0.31.1, r.3893: één aanroep, de enige `signOut` in het bestand. Opgezocht 29-11 (supabase.com/docs/reference/javascript/auth-signout): zonder scope is het `global`, dan vervallen alle sessies van dat account op alle apparaten; `{ scope: 'local' }` beëindigt alleen de huidige sessie. Wie met een eigen account de planning opende, verloor dus ook zijn inlog in de Takenapp, en merkte dat pas als het inlogbewijs verliep. Gemeten 29-11 in `auth.sessions`: gian@ernes.nl had precies één sessie, aangemaakt 27-11 17:10 UTC, de dag van v0.31.1. Dat dit door de poort kwam is een vermoeden: `auth.audit_log_entries` was leeg over 14 dagen.
