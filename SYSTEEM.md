@@ -7538,7 +7538,7 @@ where a.optiekeuze is not null order by a.gereageerd_op desc;
 
 | Pagina | Waar de sessie bewaard wordt | Uitloggen |
 |---|---|---|
-| `index.html`, `planning.html`, `financieel.html`, `klanten.html` | Gedeeld (standaardnaam van supabase-js) | `signOut()` in `index.html` en `klanten.html`; `planning.html` en `financieel.html` hebben geen uitlogknop in de code |
+| `index.html`, `planning.html`, `financieel.html`, `klanten.html` | Gedeeld (standaardnaam van supabase-js) | `signOut()` in `index.html` en `klanten.html`; `planning.html` en `financieel.html` hebben geen uitlogknop in de code. De accountpoort van `planning.html` logt sinds v0.31.2 (29-11-2026) alleen lokaal uit: `signOut({ scope: 'local' })` |
 | `taken.html` | Eigen: `sb-taken-auth` | `signOut()` |
 | `start.html` | Eigen: `sb-start-auth` | `signOut()` |
 
@@ -7620,9 +7620,31 @@ De tekst op de link is een momentopname van het maken van de link. Wijzig je daa
 
 **Waar het zit.** planning.html: `TOEGESTANE_ACCOUNTS`, `accountToegestaan`, `poortOpen` (bij `inloggen` en bij het openen in `start`), `BEV_PERSOON = 'administratie'`. De lijst is dezelfde als `TOEGESTANE_ACCOUNTS` in index.html; wie hem verandert, verandert beide.
 
-**Wat er niet verandert.** De Takenapp houdt een eigen inlog per persoon (opslagsleutel `sb-taken-auth`). Het mailtje bij een bevestigde startdag gaat nog steeds naar gian@ernes.nl (Edge Function `planning-kennisgeving-bevestig` v2.2, adres uit `taken_rollen`).
+**Wat er niet verandert.** De Takenapp houdt een eigen inlog per persoon (opslagsleutel `sb-taken-auth`). *Correctie 29-11-2026: dat gold voor de opslag in de browser, niet voor de server. De poort van v0.31.1 logde het geweigerde account overal uit, ook in de Takenapp. Hersteld in planning.html v0.31.2, zie de sectie van 29 november 2026.* Het mailtje bij een bevestigde startdag gaat nog steeds naar gian@ernes.nl (Edge Function `planning-kennisgeving-bevestig` v2.2, adres uit `taken_rollen`).
 
 **Als het misgaat.**
 - Iemand kan de planning niet meer in: alleen administratie@ernes.nl werkt. Een extra account toelaten = het adres toevoegen aan `TOEGESTANE_ACCOUNTS` in planning.html.
 - Groene knop verschijnt niet terwijl er een nieuwe bevestiging is: controleer of `taken_rollen` voor administratie@ernes.nl de persoon `administratie` heeft; de knop leest die koppeling.
 - Uitloggen of wisselen in de planning: via Uitloggen in de calculatie (gedeelde inlog). De planning heeft zelf geen uitlogknop.
+
+## Wat er op 29 november 2026 gedaan is: de accountpoort van de planning logt alleen lokaal uit (planning.html v0.31.2, geen SQL, geen Edge Function)
+
+**Wat er veranderd is.** De poort van de planning stuurde een verkeerd account weg met `signOut()` zonder beperking. Dat logt het account overal uit, ook in de Takenapp op een ander apparaat (zie "Inloggen in de suite: wie deelt wat", 25-11-2026). Sinds v0.31.2 is het `signOut({ scope: 'local' })`: alleen de sessie in die browser vervalt. Aanleiding: controlerapport 29-11-2026, bevinding 4.
+
+**Waar het zit.** planning.html, functie `poortOpen`. Het is de enige `signOut` in dat bestand (GEMETEN 29-11-2026).
+
+**Wat nog overal uitlogt (GEMETEN 29-11-2026 in de bestanden op GitHub).**
+
+| Bestand | Functie | Stand |
+|---|---|---|
+| `index.html` v4.131.2 | `_showApp` (de poort van de calculatie) | Zelfde lek als de planning had. Gepland in stap 2 van het plan uit het controlerapport. |
+| `index.html` v4.131.2 | `logout` (knop Uitloggen), `cancelRecovery` | Besluit volgt in stap 5. |
+| `taken.html` | knop Afmelden | Besluit volgt in stap 5. |
+
+`financieel.html` en `oplevering.html` hebben geen `signOut`. `klanten.html` en `start.html` zijn op 29-11 niet opnieuw gemeten.
+
+**Als het misgaat.**
+- Iemand raakt na het openen van de planning toch zijn inlog in de Takenapp kwijt: kijk eerst of hij ook de calculatie heeft geopend met een eigen account (die poort logt nog overal uit). Nakijken in het logboek van Supabase: zoek op `/logout`; `scope=local` komt van de planning v0.31.2, `scope=global` van iets anders.
+- Terug naar de oude toestand: planning.html v0.31.1 terugzetten. Er hangt geen SQL en geen Edge Function aan.
+
+**Nog niet bewezen op 29-11-2026.** De proef in de echte browser (aantal sessies in `auth.sessions` voor en na een geweigerde inlog, Takenapp na ruim een uur) moet Gian nog doen.

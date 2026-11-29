@@ -2,6 +2,23 @@
 
 > **Handleiding meebewegen.** Sinds v0.23.0 staat er een handleiding in planning.html (knop *Handleiding* in de kop, 17 secties). Wie een functie wijzigt, past in dezelfde wijziging de bijbehorende alinea in de handleiding aan en de *Sinds*-regel eronder. Een handleiding die achterloopt is erger dan geen: iemand handelt ernaar.
 
+## v0.31.2 — De accountpoort logt alleen in deze browser uit, 29-11-2026
+
+**Aanleiding.** Controlerapport 29-11-2026, bevinding 4: `poortOpen` riep `sb.auth.signOut()` aan zonder scope. Gemeten 29-11 in de live planning.html v0.31.1, r.3893: één aanroep, de enige `signOut` in het bestand. Opgezocht 29-11 (supabase.com/docs/reference/javascript/auth-signout): zonder scope is het `global`, dan vervallen alle sessies van dat account op alle apparaten; `{ scope: 'local' }` beëindigt alleen de huidige sessie. Wie met een eigen account de planning opende, verloor dus ook zijn inlog in de Takenapp, en merkte dat pas als het inlogbewijs verliep. Gemeten 29-11 in `auth.sessions`: gian@ernes.nl had precies één sessie, aangemaakt 27-11 17:10 UTC, de dag van v0.31.1. Dat dit door de poort kwam is een vermoeden: `auth.audit_log_entries` was leeg over 14 dagen.
+
+**Wijziging.**
+1. `poortOpen`: `sb.auth.signOut({ scope: 'local' })`. De `try/catch` blijft; de poort weigert ook als het uitloggen mislukt (`return false` staat erbuiten).
+2. Handleiding sectie 1, alinea *Inloggen* en de Sinds-regel: uitloggen geldt alleen voor deze browser.
+3. Versieankers: `APP_VERSION`, Sinds-regel sectie 1, deze entry. De versie in de kop volgt de constante.
+
+**Correctie op v0.31.1.** Daar stond: "De Takenapp verandert niet: eigen opslagsleutel `sb-taken-auth`." Dat klopte voor de opslag in de browser, niet voor de server: de globale uitlog wiste ook de sessie van de Takenapp. Sinds v0.31.2 klopt de zin wel.
+
+**Niet in deze stap (besluit Gian 29-11, "1a 2b").** De poort in de calculatie heeft hetzelfde lek (gemeten: index.html v4.131.2 r.4289, `_showApp`); die gaat mee in stap 2 van het plan. De drie gewone uitlogknoppen (index.html r.4264 `logout`, r.4497 `cancelRecovery`, taken.html r.3010 Afmelden) loggen ook overal uit; per stuk beslissen in stap 5. financieel.html en oplevering.html hebben geen `signOut` (gemeten).
+
+**Test.** `node --check` op het inline scriptblok, div 169/169, scripttags 2/2, ankercoherentie (APP_VERSION = bovenste entry = 0.31.2). `poort_test.mjs`, 9 controles goed, op code die uit het gepatchte bestand gesneden is: het bestand bevat precies één `signOut` en die krijgt `{ scope: 'local' }` mee; een geweigerd account roept hem één keer aan met die scope; administratie roept hem niet aan; de poort weigert ook als `signOut` een fout gooit; hoofdletters en spaties; sessie zonder e-mail; lege sessie.
+
+**Niet getest.** In de browser. Dat de supabase-js die de pagina van de CDN laadt (`@supabase/supabase-js@2`, geen vast versienummer) de scope zo uitvoert als de documentatie zegt: dat beslist de proef van Gian (aantal rijen in `auth.sessions` voor en na, en de Takenapp na ruim een uur).
+
 ## v0.31.1 — De planning werkt alleen met het administratie-account; de bevestigingsknop is voor dat account, 27-11-2026
 
 **Aanleiding.** Op 27-11 kwam de eerste echte startdagbevestiging binnen (Schelling, 20261714, 10:13). Het mailtje kwam aan, maar in de planning verscheen geen groene knop. Gemeten: de bevestiging stond goed (bevestigd, niet gezien) en de planning in Chrome laadde om 15:06 alles opnieuw, maar die sessie was van **administratie@ernes.nl** (auth.sessions, zelfde seconde). De knop van v0.31.0 was alleen voor persoon `gian`. Gian kan in Chrome niet als zichzelf inloggen: de calculatie laat alleen het administratie-account toe (`TOEGESTANE_ACCOUNTS`, index.html v4.64.0) en deelt de inlog met de planning (beide de standaardopslag van supabase-js). **Besluit Gian 27-11:** "planning functies allemaal tonen en alleen inloggen met administratie account ook op planning."

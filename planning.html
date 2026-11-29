@@ -574,8 +574,8 @@
       </ul>
       <p><b>Hoe.</b> Jaar kiezen met ‹ › in de kop; <b>Vandaag</b> scrolt naar de huidige dag. Het <b>zoekveld</b> (boven de linkerkolom, of in de kop als de kolom is ingeklapt) filtert op klant, projectnaam of Yoobi-code terwijl je typt. Met ‹ › linksboven in het rooster klap je de linkerkolom in of uit; die keuze onthoudt de browser.</p>
       <p><b>Let op.</b> De totaaltelling onderaan rekent altijd over alle projecten, ook als het zoekveld er maar een paar toont. Werk van een ander jaar staat niet op dit bord; wissel van jaar.</p>
-      <p><b>Inloggen.</b> De planning werkt alleen met het administratie-account, net als de calculatie. Met een ander account word je meteen weer uitgelogd met die melding. Planning en calculatie delen de inlog in de browser: uitloggen of wisselen doe je via <b>Uitloggen</b> in de calculatie. De Takenapp heeft een eigen inlog en blijft per persoon.</p>
-      <p class="hsinds">Sinds v0.1.0; lijn-en-blokken sinds v0.6.0; zoeken en inklappen sinds v0.7.0; ziekdagen sinds v0.10.0; alleen het administratie-account sinds v0.31.1.</p>
+      <p><b>Inloggen.</b> De planning werkt alleen met het administratie-account, net als de calculatie. Met een ander account word je in deze browser meteen weer uitgelogd met die melding; op andere apparaten en in de Takenapp blijf je met dat account ingelogd. Planning en calculatie delen de inlog in de browser: uitloggen of wisselen doe je via <b>Uitloggen</b> in de calculatie. De Takenapp heeft een eigen inlog en blijft per persoon.</p>
+      <p class="hsinds">Sinds v0.1.0; lijn-en-blokken sinds v0.6.0; zoeken en inklappen sinds v0.7.0; ziekdagen sinds v0.10.0; alleen het administratie-account sinds v0.31.1; uitloggen alleen in deze browser sinds v0.31.2.</p>
     </section>
 
     <section class="hsec" id="h2" data-trefwoorden="paneel cijfers aanneemsom budget ingepland geboekt nog te plannen nog te werken wijkt af yoobi planbaar indirecte uren 10% 30 uur werkbon">
@@ -771,7 +771,7 @@
 // Bron van projecten: laatste stand in fin_werkvoorraad (Yoobi).
 // Van ons: plan_medewerkers, plan_projecten, plan_uren, plan_gesloten_dagen.
 // =====================================================================
-const APP_VERSION = '0.31.1';
+const APP_VERSION = '0.31.2';
 
 // ---------- paraplu-projecten (v0.17.0) ----------
 // Hoofdprojecten in Yoobi waar jaarlijkse deelprojecten onder hangen, zoals
@@ -3878,7 +3878,7 @@ function toonLogin(melding) {
 // v0.31.1 - Accountpoort, zoals de calculatie-app (index.html v4.64.0, zelfde lijst).
 // Besluit Gian 27-11-2026: de planning werkt alleen met het administratie-account.
 // Beide routes naar de planning (inloggen en een bewaarde sessie bij openen) komen hier langs;
-// een ander account wordt uitgelogd. Let op: de planning en de calculatie delen de inlog in de
+// een ander account wordt in deze browser uitgelogd (v0.31.2: scope 'local'). Let op: de planning en de calculatie delen de inlog in de
 // browser; de Takenapp niet (eigen opslagsleutel), die blijft per persoon.
 const TOEGESTANE_ACCOUNTS = ['administratie@ernes.nl'];
 const ACCOUNT_MELDING = 'De planning werkt alleen met het administratie-account.';
@@ -3890,7 +3890,10 @@ function accountToegestaan(email) {
 async function poortOpen(session) {
   const email = session && session.user ? session.user.email : '';
   if (accountToegestaan(email)) return true;
-  try { await sb.auth.signOut(); } catch (e) {}
+  // v0.31.2: alleen deze browser uitloggen. Zonder scope is het 'global' en vervallen alle sessies
+  // van dat account op de server, ook die van de Takenapp op andere apparaten.
+  // De weigering hieronder hangt niet af van een geslaagde uitlog.
+  try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
   return false;
 }
 
