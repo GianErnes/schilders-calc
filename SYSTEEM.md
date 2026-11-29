@@ -7457,6 +7457,7 @@ Waarom deze volgorde: de nieuwe functie leest `optiekeuze` bij elke opening van 
 | Wat de klant koos | `offerte_accorderingen.optiekeuze`: `v`, `ids`, `nrs`, `titels`, `excl`, `incl`, `basisExcl`, `basisIncl`, `klanttype`, `op` | `offerte-accord` bij akkoord | De klantpagina, het getekende exemplaar, Reacties op offertes, `_optOnlineVerwerk` |
 | Waarvoor getekend is | `offerte_accorderingen.bedrag` | Bij het maken: de app (totaal van dat moment). Bij akkoord met online keuze: `offerte-accord` (gekozen totaal incl. btw) | Akkoordzin, akkoordbevestiging, Eerdere versies, versievergelijking |
 | Of de keuze verwerkt is | `offerte_accorderingen.optie_verwerkt_op` | De app (`_optOnlineEis`, `_optOnlineGeefVrij`) | De app |
+| Hoe de keuze is afgehandeld (sinds v4.132.0, 29-11-2026) | `offerte_accorderingen.optie_afhandeling`: `bezig`, `verwerkt`, `afgetekend`, `hand`; leeg bij een gezet stempel = afgehandeld door v4.131.x | De app (`_optOnlineEis`, `_optOnlineNeemOver`, `_optOnlineRondAf`, `_optOnlineGeefVrij`) | De app (`_optOnlineVerwerk`, venster Accordeerlink) |
 | De stand van de calculatie | `actief` op `hoofdgroepen`, `onderdelen`, `calc_regels`; rijen in `staart`; `calculaties.offerte_config.optiesKeuze` met `bron: 'klant'`, `accordId`, `akkoordOp`, `akkoordIncl` | De app (`_optPasStandToe`, `_optZetCfg`) | Alles wat rekent |
 
 **Het merkteken `online`.** Alleen een link waarvan `cijfers.opties.online` precies 1 is krijgt vinkjes. De app zet 1 als de offerte op de basis staat (geen vastgelegde keuze, geen optie aan), er geen fouten in de opties zijn en alle 2^n samenstellingen zijn doorgerekend. Alle links van vóór v4.131.0 hebben het merkteken niet. GEMETEN 25-11-2026: daar zit één echte open offerte bij (20-11, twee opties, basis € 4.741,16); die klant geeft akkoord op de basis, zoals zijn document zegt. Wil je hem alsnog online laten kiezen, maak dan een nieuwe link (nieuwe versie).
@@ -7470,6 +7471,8 @@ Waarom deze volgorde: de nieuwe functie leest `optiekeuze` bij elke opening van 
 5. Zet de calculatie op geaccepteerd en verstuurt mail B (met de gekozen opties en het totaal) en mail C (regels Keuze klant en Totaal samenstelling).
 
 **Wat de app doet bij het openen** (`_optOnlineVerwerk`, aangeroepen door `_optOnlineTrigger` in `openCalc` en, hooguit eens per vijf minuten, in `renderCalcStructuur` als het tabblad Calculatie in beeld is):
+
+*Correctie 29-11-2026 (v4.132.0): er loopt geen timer. `renderCalcStructuur` draait alleen als de calculatie opnieuw getekend wordt, dus als iemand er iets in doet. Een akkoord dat binnenkomt terwijl de calculatie open staat en niemand iets doet, wordt pas bij de eerstvolgende handeling of opening opgepikt. De tabel hieronder beschrijft v4.131.x; wat er sinds v4.132.0 anders is staat in de sectie van 29 november 2026 onderaan.*
 
 | Situatie | Wat er gebeurt |
 |---|---|
@@ -7522,6 +7525,7 @@ from offerte_accorderingen a join calculaties c on c.id = a.calculatie_id
 where a.optiekeuze is not null order by a.gereageerd_op desc;
 ```
 
+- *Sinds v4.132.0 (29-11-2026) staat zo'n link op `bezig` en biedt de app bij het openen aan het af te maken; zie de sectie van 29 november 2026 onderaan. Wat hier volgt geldt voor een stempel dat door v4.131.x is gezet.*
 - Het stempel staat er maar de vinkjes kloppen niet (browser gesloten tijdens het verwerken): het blok Opties voor de klant meldt dat de vinkjes niet overeenkomen. Leg de keuze met de hand vast (knop Leg deze keuze vast), of haal het stempel weg zodat de app het opnieuw doet: `update offerte_accorderingen set optie_verwerkt_op = null where id = '...';` en open de calculatie opnieuw.
 - De klant koos iets anders dan hij bedoelde: na het akkoord kan hij niet meer wijzigen. Pas de keuze aan in het blok Opties voor de klant (Keuze wissen, opnieuw vastleggen) en bevestig het hem zelf.
 - Terug naar v4.130.0 en versie 43 kan zonder de database aan te raken. Een link die met v4.131.0 is gemaakt draagt dan nog het merkteken, maar versie 43 leest het niet: de klant geeft akkoord op de basis. Let op de slotzin in zo'n document.
@@ -7637,7 +7641,7 @@ De tekst op de link is een momentopname van het maken van de link. Wijzig je daa
 
 | Bestand | Functie | Stand |
 |---|---|---|
-| `index.html` v4.131.2 | `_showApp` (de poort van de calculatie) | Zelfde lek als de planning had. Gepland in stap 2 van het plan uit het controlerapport. |
+| `index.html` v4.131.2 | `_showApp` (de poort van de calculatie) | Zelfde lek als de planning had. Gepland in stap 2 van het plan uit het controlerapport. *Correctie 29-11-2026: stap 2 werd "opties veilig maken" (index.html v4.132.0) en heeft het uitloggen niet aangeraakt. Dit lek staat in v4.132.0 nog open.* |
 | `index.html` v4.131.2 | `logout` (knop Uitloggen), `cancelRecovery` | Besluit volgt in stap 5. |
 | `taken.html` | knop Afmelden | Besluit volgt in stap 5. |
 
@@ -7648,3 +7652,91 @@ De tekst op de link is een momentopname van het maken van de link. Wijzig je daa
 - Terug naar de oude toestand: planning.html v0.31.1 terugzetten. Er hangt geen SQL en geen Edge Function aan.
 
 **Nog niet bewezen op 29-11-2026.** De proef in de echte browser (aantal sessies in `auth.sessions` voor en na een geweigerde inlog, Takenapp na ruim een uur) moet Gian nog doen.
+
+## Ook op 29 november 2026: opties veilig, de app zegt alleen "gelukt" als het in de database staat (index.html v4.132.0, SQL opties_05_afhandeling, geen Edge Function)
+
+**Wat er veranderd is.** Stap 2 uit het Controlerapport 2026-11-29 (bevindingen 3, 5, 6, 7, 8 en 9). Een keuze vastleggen is alles of niets, elke schrijfopdracht in de optiecode wordt afgewacht en gecontroleerd, en bij een online akkoord legt de app vast hoe het is afgehandeld. Er is geen Edge Function gewijzigd.
+
+**Wat er nieuw is in de database.** Kolom `offerte_accorderingen.optie_afhandeling` (`sql/opties_05_afhandeling.sql`, gedraaid op 29-11-2026 via de koppeling; 131 links, 0 met een waarde). Zij zegt wat het stempel `optie_verwerkt_op` betekent:
+
+| Stempel | Afhandeling | Betekenis | Venster Accordeerlink |
+|---|---|---|---|
+| leeg | leeg | Nog te verwerken | Nog niet verwerkt in de calculatie |
+| gezet | `bezig` | De app is aan het omzetten, of is daarin blijven hangen | Verwerking begonnen maar niet afgerond |
+| gezet | `verwerkt` | De app heeft de calculatie in de samenstelling van de klant gezet | Verwerkt in de calculatie op … |
+| gezet | `afgetekend` | De keuze stond al zo in de calculatie (met de hand vastgelegd) | Stond al zo in de calculatie; afgetekend op … |
+| gezet | `hand` | De app kon het niet verwerken; de gebruiker koos "ik regel dit met de hand" | Niet door de app verwerkt; afgetekend als met de hand afgehandeld |
+| gezet | leeg | Afgehandeld door v4.131.x | Afgehandeld door een oudere versie; hoe is niet vastgelegd |
+
+De database weigert elke andere waarde (check `offerte_accorderingen_optie_afhandeling_check`). Er is bewust geen constraint die kolom en stempel aan elkaar koppelt.
+
+**Hoe vastleggen nu loopt** (`optLegVast`, en hetzelfde binnen `_optOnlineVerwerk`):
+
+1. Vinkjes omzetten, één voor één, elk gecontroleerd (`_optPasStandToe`).
+2. Staartposten bijwerken, toevoegen en weghalen, elk gecontroleerd (`_optSchrijfStaart`, `_optStaartBij`).
+3. De aantekening van de keuze opslaan in `calculaties.offerte_config.optiesKeuze`, met controle dat precies één rij is geraakt (`_optZetCfg` → `_offCfgGerichtZetten` met `tel`).
+4. Mislukt een van de drie, dan gaat alles wat al gedaan was terug, in omgekeerde volgorde. Een weggehaalde staartpost komt terug met een nieuw id.
+
+| Uitkomst | Wat de gebruiker ziet | Stand in de database |
+|---|---|---|
+| Alles gelukt | "Keuze vastgelegd: € …" | De nieuwe samenstelling, met aantekening |
+| Mislukt, terugzetten gelukt | "… mislukt (reden). Er is niets gewijzigd." | Zoals het stond |
+| Mislukt, terugzetten ook | Venster: de app weet niet zeker wat er in de database staat, met wat te doen | Onbekend, mogelijk half omgezet |
+
+**Hoe een online akkoord nu loopt** (`_optOnlineVerwerk`). Er loopt geen timer: de controle draait bij het openen van een calculatie (`openCalc`) en bij hertekenen (`renderCalcStructuur`), dan hooguit eens per vijf minuten.
+
+| Situatie | Wat er gebeurt | Afhandeling daarna |
+|---|---|---|
+| Zoeken lukt niet (fout, of geen antwoord binnen 20 seconden) | Balkje met de reden; niets gewijzigd; de vlag komt vrij | ongewijzigd |
+| Bedrag gelijk op de cent | Opeisen met `bezig`, omzetten, aantekening met `bron: 'klant'`, afronden | `verwerkt` |
+| Stond al zo met de hand vastgelegd | Alleen aftekenen | `afgetekend` |
+| Niet te verwerken, gebruiker kiest OK | Alleen aftekenen | `hand` |
+| Opeisen: een ander was eerder | Balkje "zojuist elders afgehandeld" | van de ander |
+| Opeisen: geen bruikbaar antwoord | Venster: geen antwoord van de database, de app weet niet of het is aangekomen | leeg, of `bezig` als het toch aankwam |
+| Omzetten mislukt, alles staat weer zoals het stond | Venster "er is niets gewijzigd"; het akkoord komt vrij | leeg |
+| Omzetten mislukt en vrijgeven ook | Venster: het akkoord staat nog op bezig | `bezig` |
+| Omzetten mislukt en terugzetten ook | Venster: de app weet de stand niet | `bezig` |
+| Verwerkt, maar afronden van de link mislukt | Venster met het resultaat en "LET OP: het aftekenen is niet gelukt" | `bezig` |
+| Link staat op `bezig` bij het openen | Vraag: OK = nu afmaken, Annuleren = nu niets doen. Bij OK: overnemen, zo nodig eerst terug naar de basis, dan verwerken en narekenen | `verwerkt` |
+
+**Als het misgaat.**
+
+- Kijk eerst wat er ligt:
+
+```sql
+select a.id, a.status, a.bedrag, a.optie_verwerkt_op, a.optie_afhandeling, c.naam,
+       c.offerte_config->'optiesKeuze' as keuze_in_calculatie
+from offerte_accorderingen a join calculaties c on c.id = a.calculatie_id
+where a.optiekeuze is not null order by a.gereageerd_op desc;
+```
+
+- Een link blijft op `bezig` staan en de app pakt hem niet op (bijvoorbeeld: de melding "zojuist elders afgehandeld" komt elke keer terug). Geef de link met de hand vrij en open de calculatie opnieuw; de app verwerkt dan vanaf het begin:
+
+```sql
+update offerte_accorderingen set optie_verwerkt_op = null, optie_afhandeling = null
+where id = '...' and optie_afhandeling = 'bezig';
+```
+
+- Na het venster "de app weet niet zeker wat er in de database staat" bij vastleggen met de hand: herladen, in het blok Opties voor de klant kijken. Klopt het niet: Keuze wissen (dat zet de calculatie terug naar de basis, ook de staart) en opnieuw vastleggen. Getest in de testopstelling: dat komt exact op de basis uit.
+- De melding "De kolom optie_afhandeling ontbreekt": `sql/opties_05_afhandeling.sql` is niet gedraaid in dit project. Draai het bestand; het is idempotent.
+- Het totaal na een online akkoord controleer je tegen de mail aan info@ (regel "Totaal samenstelling"); die mail komt van `offerte-accord` en staat los van de app.
+- Terug naar v4.131.2 kan zonder de database aan te raken. v4.131.2 kent de kolom niet: een link die v4.132.0 op `bezig` heeft laten staan ziet v4.131.2 als verwerkt. Geef zo'n link dan eerst vrij met de query hierboven.
+
+**Wat nog open staat.**
+
+- Bevinding 2 van het rapport (`_offCfgSave` schrijft het hele blok `offerte_config`): een collega met dezelfde calculatie open kan een vastgelegde `optiesKeuze` overschrijven. Tot stap 4: na het verwerken van een akkoord laten collega's de calculatie herladen.
+- `_updateStaartCalcDB` heeft buiten de opties nog 10 aanroepers die niet op het antwoord wachten (GEMETEN 29-11-2026 in index.html v4.131.2).
+- Het uitloggen in `index.html` (`_showApp`, `logout`, `cancelRecovery`) is in v4.132.0 niet aangeraakt en logt nog overal uit; zie de sectie over de accountpoort van de planning hierboven.
+- `sql/opties_02_delen.sql` staat in de root van de repo in plaats van in de map `sql` (GEMETEN 29-11-2026 in de repo-boom). Dat doet verder niets.
+
+**Nog niet bewezen op 29-11-2026.** Alles is getest in Node tegen een nagebootste database (`test_veilig_v4.132.0.js`, 112 controles). De proeven in de echte browser moet Gian nog doen, op een testcalculatie met opties en een post kleinschaligheidstoeslag, met zijn eigen mailadres als klant:
+
+| Proef | Handeling | Verwacht |
+|---|---|---|
+| A | Keuze vastleggen die de uren flink verandert; totaal noteren; app herladen | Zelfde totaal na herladen |
+| B | Chrome op de Mac, DevTools › Network › Offline, dan keuze vastleggen | Geen "Keuze vastgelegd", wel een foutmelding; na Online en herladen staat de oude stand er nog |
+| C | Calculatie open laten; op de telefoon via de link akkoord geven met een optie; niets aanraken | Geen melding zolang je niets doet; bij de eerstvolgende handeling of opening wel; de mail op info@ komt meteen |
+| D | Na een online akkoord de gekozen optie opheffen; calculatie openen; OK bij "kan niet verwerken"; venster Accordeerlink lezen | "Niet door de app verwerkt … met de hand afgehandeld", niet "Verwerkt in de calculatie" |
+| E | Bij de vraag van de app eerst DevTools op Offline, dan OK | Venster over het antwoord van de database, niet "zojuist elders"; na Online en herladen biedt de app het akkoord opnieuw aan |
+| F | Online akkoord met optie; calculatie openen; verwerken | Totaal gelijk aan de mail op info@; venster Accordeerlink zegt "Verwerkt in de calculatie op …" |
+| G | Claude zet de testlink via de koppeling op `bezig`; Gian opent de calculatie en kiest OK | Vraag "niet afgerond"; daarna verwerkt op de cent. Dit is de enige proef van het overnemen tegen de echte database |

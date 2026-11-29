@@ -1,3 +1,87 @@
+## v4.132.0 — Opties veilig: de app zegt alleen "gelukt" als het in de database staat (2026-11-29)
+
+Gebouwd op v4.131.2, live opgehaald van GitHub op 29-11-2026 bij de start en opnieuw direct voor het patchen (2.237.739 bytes, beide keren identiek). Stap 2 uit het Controlerapport 2026-11-29: bevindingen 3, 5, 6, 7, 8 en 9. `index.html` en één kolom in de database. Geen Edge Function.
+
+**Aanleiding**
+- Controlerapport 2026-11-29 (Calc v4.131.2): op zes plekken in de optiecode kon iets stil misgaan, of meldde de app "vastgelegd" of "verwerkt" zonder te weten of het in de database stond. Briefing "stap 2: Calc, opties veilig maken" van dezelfde dag.
+- GEMETEN 29-11-2026 in de live database, bij de briefing en opnieuw bij de start van de bouw: 0 accordeerlinks met een `optiekeuze`, 0 met een stempel `optie_verwerkt_op`, 0 calculaties met een vastgelegde `optiesKeuze`, 2 calculaties met opties. Er is dus nog niets misgegaan; deze stap moest af zijn voordat de eerste klant online kiest.
+- GEMETEN 29-11-2026 op de live index.html: alle regelnummers en functies uit het rapport klopten. In het optieblok (r.16424–18207) gingen 3 van de 12 database-aanroepen buiten `_sbQuery` om (r.18067, 18073, 18085), stonden 21 lege `catch`-blokken (1 in deze stap, de andere 20 om hertekenen en bijwerken achteraf) en 9 `catch`-blokken die stil een standaardwaarde teruggaven (2 in deze stap). De `.then(() => {})` van bevinding 3 staat buiten het blok, in `_updateStaartCalcDB` (r.9592).
+- Besluiten Gian 29-11-2026 ("ik volg jouw advies overal"): 1B geen timer, de tekst corrigeren; 2A een eigen kolom voor hoe een akkoord is afgehandeld; 3A bij een fout alles terug; de vier extra vondsten gaan mee; deze stap vóór de wijziging aan het uitloggen.
+
+**Database (eerst gedraaid)**
+- `sql/opties_05_afhandeling.sql`: kolom `optie_afhandeling` (text, niet verplicht) op `offerte_accorderingen`, met een check op de waarden `bezig`, `verwerkt`, `afgetekend`, `hand`. Live gedraaid op 29-11-2026 via de Supabase-koppeling (`apply_migration`), daarna een tweede keer als proef op idempotentie. Nagemeten: kolom en check bestaan, 131 links, 0 met een waarde.
+- Bewust geen constraint die de kolom aan het stempel koppelt: v4.131.2 zet het stempel zonder deze kolom en moest blijven werken tot de upload.
+- v4.131.2 en ouder en `offerte-accord` noemen de kolom niet. Het venster Accordeerlink laadt met `select *` en krijgt de kolom vanzelf mee.
+
+**Gebouwd: vastleggen is alles of niets (bevinding 3, keuze 3A)**
+- Nieuwe functie `_optStaartBij`: schrijft één staartpost bij, wacht op het antwoord en geeft alleen `true` als de database precies één rij heeft geraakt. `_updateStaartCalcDB` (wacht niet, meldt niets) wordt door de optiecode niet meer gebruikt; voor de 10 andere aanroepers is zij ongewijzigd.
+- `_optSchrijfStaart` houdt bij wat er gedaan is. Mislukt een schrijfopdracht, dan gaat alles terug: een bijgewerkte post krijgt zijn oude waarden, een toegevoegde post gaat weg, een weggehaalde post komt terug (met een nieuw id). Uitkomst `{ ok, fout, onzeker }`; `onzeker` betekent dat ook het terugzetten niet helemaal lukte.
+- `_optPasStandToe`: de staart hoort nu bij "alles". Mislukt de staart, dan gaan ook de vinkjes terug. Het terugzetten van de vinkjes wordt gecontroleerd (was: niet gecontroleerd, en dan toch "Er is niets gewijzigd"). Bij succes komt er een functie `terug()` mee waarmee de aanroeper alles alsnog ongedaan maakt.
+- `optLegVast` (vastleggen en wissen): is de aantekening van de keuze niet op te slaan, dan gaan vinkjes en staart terug (`res.terug()`). De melding "De vinkjes zijn omgezet, maar de aantekening is niet opgeslagen" en "staartpost(en) konden niet worden bijgewerkt" bestaan niet meer: die halve standen komen niet meer voor.
+- Drie uitkomsten bij een fout, elk met een eigen tekst: "mislukt (reden). Er is niets gewijzigd" als het terugzetten gelukt is; "Alles is teruggezet" als de aantekening weigerde; en een venster dat de app de stand niet kent (`_optOnzekerTekst`) als ook het terugzetten mislukte, met wat er te doen is: verbinding controleren, herladen, in het blok Opties kijken, en zo nodig Keuze wissen en opnieuw vastleggen.
+- `_offCfgGerichtZetten` kreeg een derde, optionele parameter `tel`: dan wordt ook gecontroleerd dat precies één rij is geraakt. Alleen `_optZetCfg` vraagt daarom; de overige aanroepers werken zoals voorheen.
+- `_optVerstuurdeTabel`: het lezen van de eerder gemaakte links heeft een tijdslimiet (20 seconden). Zonder antwoord bleef de knop "Leg deze keuze vast" stil hangen; nu komt de vraag met de bestaande zin dat er niet vergeleken kon worden.
+
+**Gebouwd: online akkoord verwerken (bevindingen 5, 7, 8 en 9, keuze 2A)**
+- Nieuwe functie `_optOnlineDb`: elke vraag of schrijfopdracht aan `offerte_accorderingen` loopt hierdoor, met een tijdslimiet (`OPT_ONLINE_DB_MS`, 20 seconden) en zonder eigen melding. Uitkomst `ok`, `fout` of `timeout`.
+- Zoeken (bevinding 5): met tijdslimiet. Een fout geeft een zichtbare melding en status `fout` (was: stil `geen`). De vlag `_optOnlineLoopt` komt altijd vrij. De zoekvraag filtert niet meer op een leeg stempel in de database maar in de app, zodat ook een link op `bezig` gevonden wordt.
+- Het stempel (bevinding 9): `_optOnlineEis`, `_optOnlineNeemOver`, `_optOnlineRondAf` en `_optOnlineGeefVrij` geven elk `ok`, `bezet` of `fout` terug. `bezet` (de database antwoordde maar raakte niets) geeft "zojuist elders afgehandeld"; `fout` geeft een venster dat de app geen antwoord kreeg en niet weet of het aftekenen is aangekomen. Dat waren voorheen dezelfde melding.
+- Hoe het is afgehandeld (bevinding 7): bij het opeisen zet de app `optie_afhandeling` op `bezig`, na afloop op `verwerkt`. "Ik regel dit met de hand" zet `hand`; een keuze die al zo in de calculatie stond zet `afgetekend`. Het venster Accordeerlink (`_optOnlineAkkoordHtml`) volgt de kolom: "Verwerkt in de calculatie" staat er alleen bij `verwerkt`. Een stempel zonder afhandeling (gezet door v4.131.x) krijgt "afgehandeld door een oudere versie; of de calculatie daarbij is omgezet, is niet vastgelegd".
+- Vrijgeven (bevinding 8): het resultaat wordt gecontroleerd en gemeld. Vrijgeven en afronden werken alleen vanaf `bezig`, zodat een afgeronde afhandeling nooit per ongeluk gewist wordt.
+- Mislukt het verwerken en staat alles weer zoals het stond, dan komt het akkoord vrij en zegt een venster dat (status `mislukt`). Is de stand onbekend, dan blijft de link op `bezig` en zegt de app dat hij het niet weet (status `onzeker`).
+- Is de aantekening van de keuze niet op te slaan, dan gaat alles terug en komt het akkoord vrij. De oude halve stand (vinkjes omgezet, stempel gezet, en bij opnieuw vastleggen met de hand `bron: 'klant'` en `akkoordIncl` kwijt) bestaat niet meer.
+- Een verwerking die is blijven hangen (link op `bezig`) herkent de app bij het openen. Hij vraagt of hij haar moet afmaken, neemt de link over met een voorwaardelijke schrijfopdracht (alleen als de link nog op `bezig` staat met het stempel dat net gelezen is), zet de calculatie zo nodig eerst terug naar de basis en verwerkt dan gewoon, met narekenen op de cent. Stond de keuze al helemaal in de calculatie (alleen het afronden was mislukt), dan wordt alleen de link afgerond.
+- Meldingen over een mislukte verwerking zijn vensters die blijven staan (`alert`), geen balkje dat na 3,5 seconde verdwijnt.
+
+**Gebouwd: de vijf minuten (bevinding 6, keuze 1B)**
+- Geen timer. Commentaar bij `_optOnlineTrigger`, bij de aanroep in `renderCalcStructuur` en in de kop van het blok zegt nu wat er gebeurt: de controle draait bij het openen van een calculatie en verder alleen bij hertekenen, hooguit eens per vijf minuten.
+
+**Correcties op eerdere entries**
+- v4.131.0 schreef: "Dezelfde controle loopt ook mee als het tabblad Calculatie in beeld is, hooguit eens per vijf minuten, zodat een akkoord dat binnenkomt terwijl de calculatie open staat ook wordt opgepikt." WEERLEGD (Controlerapport 29-11, bevinding 6; nagelezen in de code): er is geen timer. De controle draait alleen als de calculatie opnieuw getekend wordt, dus als je er iets in doet. Een akkoord dat binnenkomt terwijl de calculatie open staat en je niets doet, wordt pas bij de eerstvolgende handeling of opening opgepikt. Bij elk akkoord gaat wel de mail naar info@.
+- v4.131.0 schreef: "Mislukt het opslaan onderweg, dan komt het stempel weer vrij." GEDEELTELIJK WAAR: het vrijgeven werd niet gecontroleerd en kon zelf stil mislukken, en bij een mislukte aantekening van de keuze bleef het stempel staan. Sinds v4.132.0 wordt het gecontroleerd en gemeld.
+- v4.131.0, bekende beperking "Sluit de browser precies tijdens het verwerken, dan kan het stempel gezet zijn terwijl niet alle vinkjes zijn omgezet": de link staat dan op `bezig` en de app biedt bij het volgende openen aan het af te maken.
+
+**Keuzes Claude**
+- Een hangende verwerking wordt niet stil afgemaakt maar na een vraag. Een collega kan er op dat moment mee bezig zijn, en een tijdsgrens ("ouder dan zoveel minuten") is een gok.
+- Bij het afmaken eerst terug naar de basis, dan naar de keuze van de klant. De staartsimulatie (`_optSimStaart`) rekent met het verschil tussen twee standen; vanuit een half omgezette stand kwam de kleinschaligheidstoeslag in de test verkeerd uit (€ 6.828,85 tegen een akkoord van € 6.819,31). Via de basis klopt het op de cent.
+- Overnemen vergelijkt het stempel met `.eq` op de tekst zoals de database die teruggaf. Dat is exact, maar niet getest tegen de echte database (zie Niet getest).
+- `OPT_ONLINE_DB_MS` is een `let`, zodat de test de tijdslimiet kan verkorten.
+- `_updateStaartCalcDB` zelf niet aangepast: 10 andere aanroepers buiten de opties. Die zijn even stil als de optiecode was en horen in een latere stap.
+
+**Niet gewijzigd**
+- De rekenkern, `_optBereken`, `_optSimStaart`, `_optMetStand`, de tabel voor de link, de klantpagina, de documenten en de mails.
+- De Edge Function `offerte-accord` (versie 45).
+- Het uitloggen in `index.html` (`_showApp`, `logout`, `cancelRecovery`). Dat is een andere stap; zie SYSTEEM.md.
+
+**Bekende beperkingen**
+- Bevinding 2 (`_offCfgSave` schrijft het hele blok) staat nog open: heeft een collega dezelfde calculatie open, dan kan hij een gericht geschreven `optiesKeuze` overschrijven. Tot stap 4: na het verwerken van een akkoord laten collega's de calculatie herladen.
+- Na een storing waarbij ook het terugzetten mislukte kent de app de stand niet. Hij zegt dat en biedt een weg (herladen; bij een online akkoord afmaken, bij vastleggen met de hand Keuze wissen en opnieuw vastleggen), maar herstelt niet uit zichzelf.
+- Kiest de gebruiker bij een hangende verwerking Annuleren, of weigert hij daarna een afwijking, dan blijft de link op `bezig` tot iemand OK kiest.
+- De 20 lege `catch`-blokken om hertekenen en bijwerken achteraf (`_touchCalc`, `_syncCalcTotalToDB`, `renderDashboard`) zijn niet aangeraakt. Mislukt zo'n aanroep, dan loopt het totaal op het dashboard achter; de keuze zelf staat goed.
+
+**Getest**
+- Poorten op het gebouwde bestand: `node --check` op alle inline scriptblokken goed; div-balans (1571 open, 1574 dicht) en scripttagbalans (6 en 6) gelijk aan v4.131.2; de vier ankers in index.html coherent op v4.132.0. SQL ontleed met pglast (5 statements).
+- `test_veilig_v4.132.0.js`: 112 controles, 112 goed. De code komt uit het inline script van het gebouwde bestand; de database is nagebootst en storingen worden per tabel en per opdracht ingespoten (foutmelding, netwerk weg, geen antwoord, nul rijen, antwoord verloren).
+  - Bewijs dat de fouten in v4.131.2 zitten (4): staartpost niet geschreven en toch "Keuze vastgelegd"; een fout bij het stempel heet "elders verwerkt"; met de hand geregeld en het venster zegt "Verwerkt in de calculatie"; een zoekvraag zonder antwoord blijft hangen met de vlag vast.
+  - De gewone weg bij vastleggen en wissen, vier samenstellingen: totaal op de cent, database gelijk aan geheugen.
+  - Bevinding 3: twaalf foutpaden bij vastleggen (staartpost bijwerken, toevoegen, nul rijen, vinkje, aantekening, elk met en zonder mislukt terugzetten), drie bij wissen, twee met een weggevallen verbinding gevolgd door de handmatige weg uit de melding.
+  - Bevinding 5: zoekvraag zonder antwoord, met foutmelding en met een weggevallen netwerk; daarna werkt het weer.
+  - Bevinding 7: de vijf teksten van het venster (nog niet verwerkt, verwerkt, stond er al, met de hand, bezig) en het stempel van v4.131.x.
+  - Bevinding 8: staartpost of aantekening weigert (alles terug, link vrij, daarna alsnog verwerkt met `bron: 'klant'` en `akkoordIncl`); vrijgeven mislukt; afronden mislukt; opeisen aangekomen maar antwoord verloren; vier keer een weggevallen verbinding halverwege, gevolgd door een verse app op dezelfde database die het afmaakt op de cent.
+  - Bevinding 9: gelukt, bezet en fout (foutmelding, netwerk weg, geen antwoord) elk met een eigen uitkomst en melding; twee gebruikers tegelijk bij opeisen en bij overnemen.
+  - Bevinding 6: geen `setInterval` in het optieblok, de trigger zet geen timer, de rem werkt als voorheen.
+- Regressie op het definitieve bestand, met de bestaande sets uit de repo:
+  - `test_keuzes_v4.128.0.js`: 182 van 189 goed, op v4.131.2 en op v4.132.0 precies dezelfde 7 missers. Die 7 vergelijken documenten met een oudere referentieversie; als referentie is v4.129.1 gebruikt omdat v4.127.0 niet is opgehaald. AANNAME dat dat de oorzaak is; GEMETEN is dat deze wijziging er niets aan verandert.
+  - `test_posten_v4.129.0.js`: 69 van 69 goed (vaste posten bij een optie, met vastleggen en wissen).
+  - `test_optieregel_v4.129.1.js`: 23 van 23 goed, op beide versies.
+
+**Niet getest**
+- **In de echte browser en tegen de echte database.** Alles hierboven draait in Node tegen een nagebootste database. De proeven A tot en met G staan in SYSTEEM.md en in de oplevering; slaagt er één niet, dan is de stap niet af.
+- **Het overnemen van een hangende verwerking tegen de echte database.** De voorwaarde vergelijkt een tijdstempel als tekst via PostgREST. In de test werkt dat; of de echte database dezelfde tekst als gelijk herkent is een AANNAME tot proef G. Terugval als het niet klopt: de app meldt "zojuist elders afgehandeld" en schrijft niets; de link blijft op `bezig` en is met de query uit SYSTEEM.md vrij te geven.
+- **`test_online_v4.131.0.js`, `test_online_v4.131.1.js` en `test_online_v4.131.2.js`** zijn niet gedraaid: ze hebben de broncode van `offerte-accord` als bestand nodig en die stond in deze sessie niet op schijf. VERMOEDEN (niet gemeten): enkele controles daarin verwachten het oude gedrag, zoals één schrijfopdracht op de link bij verwerken; dat is te beslissen door de sets te draaien met de broncode erbij. De rekenketen op de cent is in de nieuwe set getest met een akkoord dat uit de tabel van de link is opgebouwd.
+- `test_verlengen_v4.130.0.js` is niet gedraaid; de code van het verlengen is niet aangeraakt.
+- Het foutpad van een staartpost in de echte browser: met DevTools op Offline mislukt al het eerste vinkje. Dat pad is alleen in de testopstelling nagebootst.
+
 ## v4.131.2 — Bij elke optie staat waar ze voor geldt (2026-11-25)
 
 Gebouwd op v4.131.1, live opgehaald van GitHub op 25-11-2026 bij de start van deze bouw en byte voor byte gelijk aan de levering. `index.html` en een nieuwe versie van Edge Function `offerte-accord` (45). Geen SQL.
