@@ -815,7 +815,7 @@ Allemaal op tabellen in `schilders-calc`, allemaal actief. De twaalf hieronder z
 
 | Trigger | Op tabel | Wat het doet |
 |---|---|---|
-| `trg_offerte_taken` | `calculaties` | maakt taken aan als een offerte van status wisselt |
+| `trg_offerte_taken` | `calculaties` | maakt taken aan als een offerte van status wisselt, en plant de taak Offerte uitbrengen als opnamedatum of deadline wijzigt; functie `offerte_taken_sync` v4 sinds 22 november 2026 (`sql/offerte_taken_sync_v4.sql`), met hulpfunctie `offerte_uitbreng_moment` |
 | `trg_todo_taken` | `todos` | spiegelt een todo uit de calculatie naar de takenapp |
 | `trg_taken_todo_terug` | `taken` | spiegelt terug van taak naar todo |
 | `bescherm_eigen` | `taken` | voorkomt dat iemand andermans taak aanpast |
@@ -7378,6 +7378,79 @@ where bucket_id = 'backups' and name like 'bestanden/wagenpark/%';
 **Bij nood.**
 - De pagina uitzetten: `wagenpark.html` uit de repo halen of terugzetten naar een vorige versie via de geschiedenis op GitHub. De gegevens blijven in de database staan en de taken blijven werken; die hangen niet aan de pagina.
 - De tegel weghalen: in `start.html` de regel met `id:'wagenpark'` uit de lijst `APPS` halen.
+
+## Ook op 22 november 2026: de taak Offerte uitbrengen op de maandag na de opname (SQL offerte_taken_sync_v4, geen app-versie)
+
+**Wat het is.** De taak "Offerte uitbrengen · projectnaam" voor Gian stond op de deadline min 3 dagen om 09:00. De app vult de deadline met opname plus 14 dagen (GEMETEN, `index.html` v4.129.1, de `change`-afhandeling van `calcOpname`), dus de taak viel 11 dagen na de opname. Besluit Gian 22-11-2026: de taak staat op de eerstvolgende maandag na de opnamedag om 13:30, bij een opname op maandag op de dinsdag erna, en blijft op naam van Gian. Alleen de database is gewijzigd; `index.html` en `taken.html` niet.
+
+**Over deze sectie.** Geschreven op 22-11-2026, maar tussen 22 en 29 november stond ze niet in de SYSTEEM.md op GitHub: het bestand van die dag is niet geupload en andere chats bouwden verder op een versie zonder deze tekst. Op 29-11-2026 is ze ingevoegd in de SYSTEEM.md van die dag (492.368 bytes) en bijgewerkt met wat toen gemeten is. De database zelf is sinds 22-11 niet veranderd: GEMETEN 29-11-2026, de md5 van beide functies is gelijk aan die van 22-11.
+
+**De regel.**
+
+| Situatie | Taak staat op |
+|---|---|
+| Opnamedatum ingevuld, dinsdag tot en met zondag | de maandag erna, 13:30 |
+| Opnamedatum ingevuld, maandag | de dinsdag erna, 13:30 |
+| Geen opnamedatum, wel een deadline | deadline min 3 dagen, 09:00 (de oude regel) |
+| Geen van beide | geen taak |
+| Het berekende moment ligt in het verleden | vandaag, op hetzelfde uur |
+
+**Wat er verder anders is dan voorheen** (voorstel van 22-11-2026, door Gian niet weersproken):
+- De deadline stuurt de taak niet meer zodra er een opnamedatum is. Hij blijft op het dashboard staan.
+- Een bestaande taak wordt alleen opnieuw gepland als het berekende moment verandert (andere opnamedatum, of zonder opnamedatum een andere deadline) of als de calculatie terugkomt uit verzonden, geaccepteerd, verloren of planbasis. Een wissel tussen afspraak, concept en gereed laat de geplande tijd met rust en werkt alleen onderwerp en klantnaam bij. Voorheen zette elke statuswissel de taak terug op de berekende dag, ook als hij in de Takenapp was verzet, en ging `mail_op` op leeg.
+- De taak vervalt pas als opnamedatum en deadline allebei leeg zijn. Voorheen: als de deadline leeg werd.
+- Een taak die met de hand op vervallen is gezet, komt bij een statuswissel tussen afspraak, concept en gereed niet meer terug. Bij een andere opnamedatum wel.
+- Een echte herplanning zet naast `mail_op` ook `push_op` op leeg, zoals `taken_plan_zet` dat doet.
+
+**Twee reparaties in hetzelfde blok (blok A, alleen de uitbreng-taak).**
+- `piep_op`. De oude functie zette een tijd zonder tijdzone in een kolom met tijdzone, in een sessie die op UTC staat. GEMETEN 22-11-2026 in `taken`: `gepland_op` 09:00, `piep_op` 10:00 Nederlandse tijd, en bij taken uit oktober 11:00. De melding kwam dus een uur (winter) of twee uur (zomer) te laat. Blok A gebruikt nu `AT TIME ZONE 'Europe/Amsterdam'`.
+- `klantnaam`. `taken.klantnaam` mag niet NULL zijn; de oude functie schreef NULL bij een calculatie zonder klant. GEMETEN op de nagebouwde tabel: opslaan van zo'n calculatie met een deadline gaf de fout `null value in column "klantnaam"`. Live is dat niet geprobeerd; er is 1 calculatie zonder klant en die heeft geen deadline (GEMETEN 22-11-2026). Blok A schrijft nu een lege tekst.
+
+**OPEN: blok C en D hebben dezelfde twee afwijkingen en zijn niet aangepast.** De maandagtaken van Maud (`yoobi-verkoop`, `yoobi-akkoord`) krijgen `gepland_op` 13:30 met `piep_op` 13:30 UTC. GEMETEN live 22-11-2026 over de taken van de laatste 60 dagen (60 en 36 stuks): bij `gepland_op` 13:30 staat `piep_op` op 14:30 Nederlandse tijd, of op 13:30 (waardoor die laatste goed staan is niet uitgezocht). In de zomertijd wordt het volgens dezelfde rekensom 15:30 (VERMOEDEN; een taak uit de zomer nalezen beslist het). En een calculatie zonder klant die op verzonden of geaccepteerd gaat, geeft dezelfde fout op `klantnaam` (GEMETEN lokaal op de nagebouwde tabel, live niet geprobeerd). Niet gerepareerd omdat er niet om gevraagd is. Wacht op een besluit van Gian.
+
+**Waar het staat.**
+
+| Onderdeel | Plek |
+|---|---|
+| Het moment uitrekenen | functie `offerte_uitbreng_moment(opname, deadline)`, nieuw; uitvoerbaar voor `authenticated` en `service_role`, niet voor `anon` |
+| De taak maken en bijhouden | functie `offerte_taken_sync()`, v4; de trigger `trg_offerte_taken` zelf is ongewijzigd (after insert, delete of update op `calculaties`, zonder kolomlijst) |
+| SQL-bestand | `sql/offerte_taken_sync_v4.sql`, live gedraaid op 22-11-2026 via de Supabase-koppeling (`apply_migration`, versie `20261122145420`, naam `offerte_taken_sync_v4`). GEMETEN 29-11-2026: nog niet op GitHub, niet in `sql/` en niet in de root |
+| De vorige functie | `sql/offerte_taken_sync_voor_v4.sql`, teruggelezen met `pg_get_functiondef` vlak voor v4. GEMETEN 29-11-2026: ook nog niet op GitHub |
+
+**De repo liep achter.** `sql/offerte_taken_sync_v3.sql` is van 3 augustus 2026. De functie in de database was nieuwer: `maud_maandag()` en de opdrachtketen van 2 november 2026 (taak "Yoobi: project aanmaken en getekende offerte erbij"). Die versie stond in geen enkel bestand in de openbare repo (GEMETEN 22-11-2026: de tekst `maud_maandag` komt in de repo alleen voor in een opmerking in `taken.html`). Hij is nu vastgelegd als `offerte_taken_sync_voor_v4.sql`. De functies `maud_maandag`, `planbasis_taken_sync` en `taken_akkoord_keten` zelf staan nog steeds in geen bestand in de openbare repo.
+
+**Bestaande taken.** Niets bijgewerkt. GEMETEN direct na het draaien: 8 open uitbreng-taken, alle 8 nog op 09:00 volgens de oude regel; 1518 taken en 138 calculaties, gelijk aan de stand ervoor. Zo'n taak verhuist pas naar de nieuwe regel als de opnamedatum van zijn calculatie wijzigt. Stand 29-11-2026 (GEMETEN): 8 open uitbreng-taken, waarvan 6 nog op de oude regel (09:00) en 2 op de nieuwe (13:30).
+
+**Getest.**
+- Lokaal op een nagebouwde database (Postgres 16; live draait 17.6), tijdzone UTC zoals live. Het bestand drie keer achter elkaar gedraaid. 60 controles goed, 0 fout: alle weekdagen, jaarwissel, zomer- en wintertijd, met de hand verzetten gevolgd door statuswissels, andere deadline, andere opnamedatum, leegmaken en weer vullen, verzonden en terug, geaccepteerd, planbasis en terug, verwijderen, lege klant.
+- Regressie: dezelfde reeks handelingen op de oude en op de nieuwe functie gaf voor alle taken behalve de geplande tijd van de uitbreng-taak een identieke uitkomst (blok C, D, terugweg, verwijderen).
+- Projectguard: op een lege database stopt het bestand en maakt het niets aan.
+- Terugvalpad: `offerte_taken_sync_voor_v4.sql` gedraaid over v4 heen geeft exact de oude functie terug (md5 `c0e76bbfa0b72bb3adcaf82e7ac72b92`), daarna v4 weer exact de nieuwe.
+- Syntaxis gevalideerd met pglast.
+- Live, voor het uitrollen: het bestand plus een proef met 13 controles in één opdracht die zichzelf met een fout afbreekt, tegen de echte tabellen `calculaties` en `taken` met al hun triggers. 13 van 13 goed. GEMETEN daarna: de oude functie stond er nog, geen hulpfunctie, geen proefrijen, zelfde tellingen.
+- Live, na het uitrollen: de md5 van beide functies is gelijk aan die op de lokale testdatabase (`offerte_taken_sync` `0eac4b817fbe3cbfdec8d45bae55219b`, `offerte_uitbreng_moment` `b1a4ded4972d258713565799b158eab3`).
+- In gebruik, GEMETEN 29-11-2026: sinds het uitrollen zijn 5 uitbreng-taken ontstaan. Vier zijn na te rekenen en kloppen met de regel: opname zaterdag 5-12 gaf maandag 7-12 13:30, opname woensdag 16-12 gaf maandag 21-12 13:30, opname zondag 29-11 gaf maandag 30-11 13:30, en een opnamedatum in het verleden gaf de dag van aanmaken om 13:30 (24-11). De vijfde hoorde bij een calculatie die daarna is verwijderd; die taak is vervallen, zoals hoort. Bij alle vijf is `piep_op` gelijk aan `gepland_op` in Nederlandse tijd. Bij de taak van 24-11 staan `mail_op` en `push_op` allebei op 24-11 13:30: de melding ging op het geplande uur de deur uit, niet een uur later.
+- Niet getest in gebruik: een opname op maandag (lokaal en in de live proef wel) en een melding in de zomertijd (lokaal en in de live proef alleen het berekende tijdstip).
+
+**Bekende grenzen.**
+- Valt de maandag op een feestdag (tweede paasdag, pinkstermaandag), dan staat de taak gewoon op die maandag. Er is geen feestdagenkalender in de database.
+- Wordt de opname verzet nadat de taak met de hand is verplaatst, dan wint de nieuwe opnamedatum: de taak gaat naar de maandag na de nieuwe opname.
+- Een calculatie van voor de trigger die nog geen taak heeft, krijgt er een bij de eerste wissel van status, opnamedatum of deadline.
+
+**Bij nood.**
+- Terug naar de oude regel: draai `sql/offerte_taken_sync_voor_v4.sql` in Supabase Studio. Lees eerst de kop van dat bestand; de twee reparaties gaan dan ook terug.
+- Nakijken waar de taak voor een opnamedatum hoort te staan: `select offerte_uitbreng_moment(date '2026-11-28', null);` geeft `2026-11-30 13:30:00`.
+- Open uitbreng-taken naast hun opnamedatum leggen:
+
+```sql
+select t.onderwerp, t.gepland_op, c.opname_datum, c.deadline_datum, c.status,
+       offerte_uitbreng_moment(c.opname_datum, c.deadline_datum) as volgens_de_regel
+from public.taken t
+join public.calculaties c on c.id = t.bron_ref
+where t.bron = 'offerte' and t.bron_kenmerk = 'uitbrengen'
+  and t.voltooid_op is null and t.status is distinct from 'vervallen'
+order by t.gepland_op;
+```
 
 ## Wat er op 24 november 2026 gedaan is: geldigheid van een verstuurde offerte verlengen (index.html v4.130.0, geen SQL, geen Edge Function)
 
