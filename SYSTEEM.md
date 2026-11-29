@@ -7950,3 +7950,34 @@ De testbestanden staan niet in de repo.
 | F | Na 16.00 uur de app openen en twee taken kiezen; de volgende ochtend openen | 's Avonds "Top 5 · morgen"; 's ochtends staan dezelfde twee onder vandaag en is Actueel dichtgeklapt |
 | G | Een collega opent de app | Die ziet zijn eigen, lege Top 5 en niets van Gian |
 | H | Een dag later kijken naar de punten die niet af waren | Het cijfer is weg; de taak staat nog in Actueel of Taken |
+
+## Ook op 29 november 2026: het standaardlijstje automatisch bij elk nieuw project (SQL taken_30, planning.html v0.31.3 alleen handleiding, geen Edge Function)
+
+Vervolg op de sectie van 19 november 2026 over voorbereidingstaken per planningsproject (SQL taken_29).
+
+**Wat het is.** Komt er na een Yoobi-verversing een project in `fin_werkvoorraad` dat er nog niet was, dan hangt de database er zelf de taken van het standaardlijstje (`plan_taak_sjablonen`) aan. Besluit Gian 29-11-2026: het hele lijstje, automatisch. Het gebeurt één keer per project.
+
+**Waar het staat.**
+
+| Onderdeel | Plek |
+|---|---|
+| Welke projecten hun beurt gehad hebben | tabel `plan_taak_auto_gezien` (`yoobi_code`, `gezien_op`, `taken_gemaakt`, `reden`); rijbeveiliging aan, alleen leesbaar voor rol `alles`, niet schrijfbaar vanuit de apps |
+| Het aanhangen | functie `plan_taken_auto_nieuw()`; geeft het aantal gemaakte taken terug; niet aanroepbaar door gebruikers |
+| Wanneer | trigger `trg_fin_werkvoorraad_taken_auto` (functie `plan_taken_auto_trg`), na elke insert of update op `fin_werkvoorraad` |
+| SQL-bestand | `claude_taken_30_lijstje_automatisch.sql`, live gedraaid op 29-11-2026 via de Supabase-koppeling (`execute_sql`, dus niet in `supabase_migrations`) |
+
+**Regels.**
+- `reden` zegt wat er gebeurd is: `start` = het project bestond al bij de invoering (233 codes: alles wat ooit in `fin_werkvoorraad` stond, in `plan_projecten` staat of al een gekoppelde taak had), `nieuw` = taken gemaakt, `paraplu` of `verborgen` = bewust overgeslagen.
+- Paraplu is dezelfde naamregel als `PARAPLU_REGEL` in planning.html. Die regel blijft naast "verborgen" nodig: een gloednieuw paraplu-project heeft nog geen rij in `plan_projecten` en staat dus nog niet als verborgen genoteerd.
+- Een taak die op naam al bij het project staat wordt niet nog eens gemaakt. Een taak die de gebruiker weghaalt komt niet terug, want het project is al gezien.
+- De taken zijn gewone taken: bron `eigen`, categorie Werkvoorbereiding, melding aan, persoon en dagen van het lijstje, `aangemaakt_door` leeg. De datum zet de trigger `taken_plan_zet` uit taken_29; zonder bekende start staat de taak zonder datum en krijgt hij die zodra de start er is.
+- Een project dat verborgen was toen het voor het eerst langskwam krijgt later geen automatische taken; dan de knop Standaardlijstje toevoegen in de planning.
+- De trigger vangt zijn eigen fout af en logt de waarschuwing `plan_taken_auto_trg` in de Postgres-log; de werkvoorraad-sync wordt nooit geblokkeerd. Na een fout is het project niet als gezien genoteerd en krijgt het zijn taken bij de volgende stand.
+
+**Eenmalige gegevensactie op dezelfde dag.** 50 taken "Materiaal klaarzetten/bestellen" (gian, 10 dagen vóór start) aangemaakt bij de zichtbare niet-paraplu-projecten met een start tussen 9-12-2026 en 31-12-2027, en de regel "Materiaal bestellen" (7 dagen) in het lijstje hernoemd naar "Materiaal klaarzetten/bestellen" met 10 dagen. Het lijstje had daarna twee regels: Voorschot nota sturen (14 dagen) en Materiaal klaarzetten/bestellen (10 dagen).
+
+**Nakijken.** `select * from plan_taak_auto_gezien where reden <> 'start' order by gezien_op desc;` laat zien welke projecten sinds de invoering zijn langsgekomen en hoeveel taken ze kregen.
+
+**Bij nood.** `alter table public.fin_werkvoorraad disable trigger trg_fin_werkvoorraad_taken_auto;` zet het automatisme uit zonder iets te verliezen. Bestaande taken blijven staan en de knop in de planning blijft werken.
+
+**Getest.** Lokaal op Postgres 16 naast taken_29: 20 controles geslaagd. Live: direct na invoering 0 taken aangemaakt en 0 projecten gemist; proefrit met een verzonnen project in een teruggedraaide transactie gaf 2 taken met de juiste datums. **Niet getest:** een echte Yoobi-verversing met een echt nieuw project.
