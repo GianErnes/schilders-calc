@@ -6,6 +6,79 @@ wat daar niet in stond, staat hier ook niet. Datums zijn alleen genoemd
 waar ze uit de code of uit de sessie bekend zijn. Geschiedenis vóór
 v0.13.2 is niet vastgelegd.
 
+## v0.29.0 — Top 5: hooguit vijf taken per dag met een cijfer (SQL taak_top5), 29-11-2026
+
+Gebouwd op v0.28.0, live opgehaald van GitHub op 29-11-2026 bij de start en
+opnieuw direct voor het klaarzetten (228.703 bytes, beide keren identiek).
+
+**Aanleiding.** Gian 29-11-2026: Actueel wordt lang als hij niet aan
+afwerken toekomt. Wens: een korte lijst van vijf punten die hij de avond
+ervoor kiest voor de dag erna. GEMETEN in v0.28.0: een taak die met de pijl
+naar Actueel is gehaald (`taak_dagkeuze.stand = 'gehaald'`) blijft daar staan
+tot hij af is, ongeacht de dag; daardoor groeit de lijst.
+
+**Besluiten (Gian, 29-11-2026).** Een punt dat niet af is verliest aan het
+eind van de dag zijn cijfer en blijft staan waar het stond. Alle taken mogen
+een cijfer krijgen, ook Yoobi-taken; dat de pijl daar sinds v0.22.0 niet
+staat had geen technische reden. Het cijfer 1 t/m 5 is de prioriteit, geen
+losse ster. Vijf is een harde grens. Na 16.00 uur een schakelaar
+Vandaag/Morgen.
+
+**Database (bestand `sql/taak_top5.sql`, op 29-11-2026 gedraaid via de
+Supabase-koppeling na uitdrukkelijk akkoord van Gian; migratie
+`20261129161518 taak_top5`).** Idempotent, raakt geen bestaande tabel.
+- Nieuwe tabel `taak_top5`: `persoon`, `dag`, `taak_id` (naar
+  `taken.crmtaskid`, `on delete cascade`), `positie` (1 t/m 5), `gezet_op`.
+  Sleutel op (`persoon`, `dag`, `taak_id`).
+- Trigger `taak_top5_max_vijf`: weigert een zesde punt per persoon per dag.
+- Rijbeveiliging met vier policies naar het voorbeeld van `taak_dagkeuze`.
+- Geen cronjob: een regel met een dag in het verleden telt niet meer mee.
+
+**App.**
+- Blok Top 5 bovenaan, boven Actueel, met schakelaar Vandaag/Morgen. Voor
+  16.00 uur staat hij bij het openen op Vandaag, daarna op Morgen.
+- Bij elke open taak een vakje: gestippeld met het cijfer dat hij zou
+  krijgen, gevuld als hij op de lijst van de gekozen dag staat. Ook bij
+  Yoobi-taken. Een tik zet hem erop of haalt hem eraf.
+- In het blok per punt omhoog en omlaag; een tik op het cijfer haalt het
+  punt eraf en de lagere cijfers schuiven op.
+- Afgevinkt blijft doorgestreept staan met zijn cijfer en telt mee in de kop.
+- Een herhaler die je afvinkt: het cijfer verhuist naar de voltooide kopie,
+  zodat het punt als klaar telt; Ongedaan maken zet het terug.
+- Bij het openen van de app klapt Actueel dicht zolang de Top 5 van vandaag
+  open punten heeft. Een tik op de balk opent hem weer.
+- Lukt het laden van de Top 5 niet, dan zegt het blok waarom en werkt de
+  rest van de app door.
+- Slaat de dag om terwijl de app open staat, dan laadt hij opnieuw.
+- De app meldt pas "gelukt" nadat de lijst opnieuw uit de database is
+  gelezen.
+
+**Niet gewijzigd.** Actueel, Taken, de pijl naar Actueel, afvinken, filters.
+De groei van Actueel zelf is hiermee niet weggenomen.
+
+**Tests (29-11-2026), op het gepatchte bestand zelf.**
+- Poorten: `node --check` op beide inline scriptblokken, div-balans 92/92,
+  scripttags 3/3, CSS-accolades 268/268.
+- `test_top5.js`: 72 controles in Node tegen een nagebootste database met
+  de regels van `sql/taak_top5.sql`.
+- `test_pagina.js`: 33 controles met de hele pagina in jsdom, knoppen echt
+  aangeklikt, om 10.00 en om 17.00 uur.
+- `test_herhaler.js`: 11 controles in jsdom, herhaler afvinken en ongedaan
+  maken via de echte knoppen.
+- Tegenproef: met opzettelijk stukgemaakte code vielen de tests om.
+- Chromium op 390 px breed, ochtend en avond: geen paginafouten.
+- SQL: twee keer gedraaid in een lokale PostgreSQL 16 plus 16 proeven;
+  live (PostgreSQL 17.6) is alleen de opbouw teruggelezen.
+- De testbestanden staan niet in de repo.
+
+**GEMETEN in Chromium.** De titel van een taak heeft door het extra vakje
+ongeveer 40 px minder breedte dan in v0.28.0.
+
+**Nog niet bewezen.** Niets is tegen de echte database of op een echte
+telefoon geprobeerd. De proeven A t/m H voor Gian staan in SYSTEEM.md, in de
+sectie van 29-11-2026 over v0.29.0. VERMOEDEN, niet gemeten: een Yoobi-taak
+die de sync weghaalt verdwijnt van de lijst in plaats van als klaar te tellen.
+
 ## v0.28.0 — Taak aan een project op de planning hangen (SQL taken_29), 19-11-2026
 
 **Aanleiding.** Gian 18-11-2026: voorbereidingstaken bij een project
