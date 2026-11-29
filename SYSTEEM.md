@@ -133,6 +133,11 @@ Op 22 november 2026 kwamen daar vijf triggers bij met
 `wagenpark_02_incident_taak_km.sql`, waarvan twee op `taken`. GEMETEN op
 22-11-2026 na die aanleg: 77 tabellen, 9 opslagbakken, 81 triggers op
 tabellen in `public`. Zie de sectie van die dag over bestand 02.
+Op 29 november 2026 kwam `taak_top5` erbij voor de Top 5 in de takenapp,
+met één trigger (`taak_top5_max_vijf`), aangelegd met `sql/taak_top5.sql`.
+GEMETEN op 29-11-2026 direct na die aanleg: 79 tabellen in `public` en 83
+triggers op tabellen in `public`. Zie de twee secties van 29 november 2026
+over `taak_top5` en `taken.html` v0.29.0 achteraan.
 
 > **Twee triggertellingen spreken elkaar tegen.** Hier staat 14, de
 > herbouwtabel in 4.8 komt op 13. Dat verschil bestond al voor de
@@ -832,6 +837,8 @@ Allemaal op tabellen in `schilders-calc`, allemaal actief. De twaalf hieronder z
 **De vijftien prullenbak-triggers** heten `<tabel>_prullenbak` en staan als `before delete` op `calculaties`, `hoofdgroepen`, `onderdelen`, `calc_regels`, `calc_regel_stappen`, `meetstaat`, `staart`, `calculatie_documenten`, `calculatie_fotos`, `offerte_accorderingen`, `onderhoudsplannen`, `onderhoudsplan_beurten`, `onderhoudsplan_externe_posten`, `todos` en `calculatie_tijd`. Ze roepen allemaal dezelfde functie `prullenbak_vang()` aan, die de rij als JSON in de tabel `prullenbak` legt en daarna het verwijderen gewoon laat doorgaan; gaat het kopiëren mis, dan komt er een NOTICE in het logboek en wordt er tóch verwijderd. Terugzetten: `prullenbak_herstel(id)`; opruimen: `prullenbak_opruimen(dagen)`; de app leest de view `prullenbak_overzicht`. Aangelegd met `prullenbak_01_tabellen.sql`, `_02_externe_posten.sql` en `_03_calculatie_tijd.sql`. Zie de sectie van 19 oktober 2026.
 
 **De vijf wagenpark-triggers** (sinds 21 november 2026, `wagenpark_01_tabellen.sql`) staan allemaal op de `wp_`-tabellen, geen enkele op `taken`: `wp_logboek_voor_insert` (before insert op `wp_logboek`: vult de melder in en maakt bij een incident een taak voor Gian), `wp_termijn_taak_zet` (before insert/update op `wp_termijnen`: maakt of werkt de gekoppelde taak bij), `wp_termijn_taak_weg` (after delete op `wp_termijnen`: haalt de open taak weg), `wp_aandachtspunt_voor_insert` (before insert op `wp_aandachtspunten`: vult de melder in) en `wp_aandachtspunten_naar_taak` (after insert/update/delete op `wp_aandachtspunten`: zet de open punten onderaan de notitie van de open onderhoudstaak). Ze schrijven wel ín `taken`, als `security definer`. Zie de sectie van 21 november 2026 achteraan. **Sinds 22 november 2026 klopt "geen enkele op `taken`" niet meer:** `wagenpark_02_incident_taak_km.sql` zet er twee op `taken` (`wp_incident_taak_gewijzigd`, after update of `voltooid_op`; `wp_incident_taak_verwijderd`, after delete), beide met een WHEN-voorwaarde op `bron_kenmerk like 'wagenpark-incident:%'`, en drie op `wp_logboek` (`wp_logboek_status_naar_taak`, `wp_logboek_taak_weg`, `wp_logboek_km_naar_voertuig`). Zie de sectie van 22 november 2026 over bestand 02.
+
+**De Top 5-bewaking** (sinds 29 november 2026, `sql/taak_top5.sql`): `taak_top5_max_vijf`, before insert op `taak_top5`, functie `public.taak_top5_max_vijf()`. Weigert een zesde punt voor dezelfde persoon op dezelfde dag met de melding "Top 5 is vol voor deze dag" (foutcode `check_violation`). Een bestaand punt verplaatsen telt niet als nieuw. Blijft binnen de database, belt niet naar buiten.
 
 Triggers zijn het makkelijkst te vergeten onderdeel van dit systeem,
 omdat ze nergens zichtbaar zijn en geen logboek bijhouden. Ze doen werk
@@ -7813,3 +7820,133 @@ where id = '...' and optie_afhandeling = 'bezig';
 | E | Bij de vraag van de app eerst DevTools op Offline, dan OK | Venster over het antwoord van de database, niet "zojuist elders"; na Online en herladen biedt de app het akkoord opnieuw aan |
 | F | Online akkoord met optie; calculatie openen; verwerken | Totaal gelijk aan de mail op info@; venster Accordeerlink zegt "Verwerkt in de calculatie op …" |
 | G | Claude zet de testlink via de koppeling op `bezig`; Gian opent de calculatie en kiest OK | Vraag "niet afgerond"; daarna verwerkt op de cent. Dit is de enige proef van het overnemen tegen de echte database |
+
+## Ook op 29 november 2026: de tabel taak_top5 voor de Top 5 in Taken (SQL taak_top5, geen Edge Function; de app-kant staat in de sectie hierna)
+
+**Wat het is.** De database-stap voor een Top 5 in de takenapp: per persoon per dag hooguit vijf taken met een cijfer 1 tot en met 5, bedoeld om de avond ervoor te kiezen wat de dag erna eerst moet. Aanleiding: Actueel groeit, omdat een taak die met de pijl is gehaald daar blijft staan tot hij af is (GEMETEN 29-11-2026 in `taken.html` v0.28.0: `taak_dagkeuze.stand = 'gehaald'` geldt ongeacht de dag).
+
+**Stand direct na de aanleg: alleen de tabel stond er.** `taken.html` v0.28.0 kent de tabel niet. De app-kant is dezelfde dag gebouwd als v0.29.0; zie de sectie hierna.
+
+**Wat Gian besloten heeft (29-11-2026).**
+
+- Een punt dat aan het eind van de dag niet af is, verliest zijn cijfer. De taak zelf blijft staan waar hij stond.
+- Alle taken mogen een cijfer krijgen, ook die uit Yoobi. Dat de pijl naar Actueel sinds v0.22.0 niet bij Yoobi-taken staat, had volgens Gian geen technische reden.
+- Het cijfer 1 tot en met 5 is de prioriteit; er komt geen aparte ster naast.
+- Vijf is een harde grens.
+
+**Wat er nieuw is in de database.** Tabel `public.taak_top5` (`sql/taak_top5.sql`, idempotent, gedraaid op 29-11-2026 via de koppeling na uitdrukkelijk akkoord van Gian; migratie `20261129161518 taak_top5`).
+
+| Kolom | Type | Betekenis |
+|---|---|---|
+| `persoon` | text | van wie de Top 5 is, zelfde waarde als in `taak_dagkeuze.persoon` |
+| `dag` | date | de dag waarvoor het punt geldt |
+| `taak_id` | text | verwijst naar `taken.crmtaskid`, `on delete cascade` |
+| `positie` | smallint | de prioriteit, 1 tot en met 5 |
+| `gezet_op` | timestamptz | wanneer het punt gekozen is |
+
+- Sleutel `taak_top5_pkey` op (`persoon`, `dag`, `taak_id`): één taak staat per persoon per dag hooguit één keer in de lijst. Er is geen `id`-kolom en dus geen reeks (sequence) die bij een herbouw apart moet worden gezet.
+- Check `taak_top5_positie_geldig`: de database weigert elke positie buiten 1 tot en met 5.
+- Er is bewust geen unieke sleutel op `positie`. Twee punten met hetzelfde cijfer kunnen dus bestaan; de app moet sorteren op `positie` en daarna op `gezet_op`.
+- Trigger `taak_top5_max_vijf`, zie 3.3.
+- Rijbeveiliging aan, vier policies naar het voorbeeld van `taak_dagkeuze`: `taak_top5_lezen` (eigen regels, of alles bij rol `alles`), `taak_top5_zetten`, `taak_top5_wijzigen` en `taak_top5_wissen` (alleen eigen regels), alle vier voor `authenticated` via `taken_mijn_persoon()` en `taken_mijn_rol()`. De rol `anon` heeft geen rechten op de tabel.
+
+**Hoe het vervallen werkt.** Er is geen cronjob en geen opruimtaak. Een regel met een `dag` in het verleden telt voor de app niet meer mee; meer is het niet. Oude regels blijven liggen als historie tot iemand besluit ze op te ruimen.
+
+**GEMETEN op 29-11-2026 direct na de aanleg, via de koppeling.** Vijf kolommen zoals in de tabel hierboven, vier policies, rijbeveiliging aan, één trigger, drie constraints (`taak_top5_pkey`, `taak_top5_positie_geldig`, `taak_top5_taak_id_fkey`), nul regels in de tabel. In `public` staan 79 tabellen en 83 triggers. De databaseversie is PostgreSQL 17.6.
+
+**Hoe het getest is.** Het bestand is twee keer achter elkaar gedraaid in een lokale proefdatabase (PostgreSQL 16) met nagemaakte versies van `taken`, `taken_mijn_persoon()` en `taken_mijn_rol()`, daarna zestien proeven: vijf punten erin, een zesde geweigerd, een andere dag is een eigen lijst, positie 6 geweigerd, dezelfde taak twee keer geweigerd, twee posities wisselen in één opdracht, verplaatsen op een volle dag via `on conflict`, een nieuw zesde punt via `on conflict` geweigerd, invoegen namens een ander geweigerd, een ander ziet, wijzigt en wist niets, rol `alles` leest alles, `anon` geweigerd, en een verwijderde taak neemt zijn punt mee. Alle zestien gaven de verwachte uitkomst.
+
+**Nog niet bewezen op 29-11-2026.** In de echte database is alleen de opbouw teruggelezen. Er is daar geen proefregel ingevoegd, dus dat de bewaking en de policies zich in PostgreSQL 17.6 met de echte functies net zo gedragen als in de proefdatabase is een AANNAME, te beslissen bij de eerste proef van de app-versie op de telefoon.
+
+**Backup.** Volgens de meting in de sectie van 8 september 2026 kiest `backup-dump` zijn tabellen dynamisch uit `public`, zodat een nieuwe tabel vanzelf meegaat. Voor `taak_top5` is dat op 29-11-2026 niet nagemeten: VERMOEDEN, te beslissen door in de eerstvolgende nachtelijke dump naar `taak_top5` te zoeken.
+
+**Als het misgaat of als het er weer uit moet.** Met `taken.html` v0.28.0 raakt weghalen niets anders. Met v0.29.0 werkt de app daarna gewoon door, maar zegt het Top 5-blok dat laden niet lukt (getest met een nagebootste database):
+
+```sql
+drop table if exists public.taak_top5;
+drop function if exists public.taak_top5_max_vijf();
+```
+
+Opnieuw aanleggen: `sql/taak_top5.sql` draaien; het bestand is idempotent.
+
+**Wat nog open staat.**
+
+- De app-kant in `taken.html`: gebouwd als v0.29.0, zie de sectie hierna.
+- `taak_top5.sql` staat nog niet in de map `sql` van de repo; Gian moet het daar neerzetten.
+- De oorzaak van de groei van Actueel is hiermee niet weggenomen: een gehaalde taak blijft daar staan tot hij af is.
+
+## Ook op 29 november 2026: de Top 5 in de takenapp (taken.html v0.29.0, SQL taak_top5 uit de sectie hiervoor, geen Edge Function)
+
+**Wat het is.** Een blok Top 5 bovenaan in `taken.html`, boven Actueel. Je kiest hooguit vijf taken voor een dag en geeft ze de cijfers 1 tot en met 5. Gebouwd op de live v0.28.0, opgehaald van GitHub bij de start en opnieuw direct voor het klaarzetten (228.703 bytes, beide keren identiek). Geen bestaand gedrag is weggehaald: Actueel, Taken, de pijl naar Actueel en het afvinken werken zoals in v0.28.0. De wijziging staat ook in `CHANGELOG_taken.md`.
+
+**Hoe het werkt.**
+
+| Wat | Hoe |
+|---|---|
+| Kiezen | Bij elke open taak staat een vakje. Gestippeld met het cijfer dat de taak zou krijgen; tik erop en hij staat op de lijst. Ook bij Yoobi-taken, waar de pijl naar Actueel niet staat |
+| Eraf halen | Tik op het gevulde cijfer, in het blok of bij de taak zelf. De lagere cijfers schuiven op |
+| Volgorde | In het blok twee knoppen per punt, omhoog en omlaag. Twee buren wisselen van cijfer |
+| Vol | Bij vijf punten weigert de app een zesde; het vakje bij de andere taken toont dan een punt in plaats van een cijfer. De database weigert het ook (trigger `taak_top5_max_vijf`) |
+| Vandaag of morgen | Schakelaar bovenin het blok. Voor 16.00 uur staat hij bij het openen op Vandaag, vanaf 16.00 uur op Morgen. Alles wat je kiest, verplaatst of eraf haalt geldt voor de dag waarop de schakelaar staat; ook de cijfers bij de taken buiten het blok |
+| Afgevinkt | Het punt blijft die dag met zijn cijfer staan, doorgestreept, en telt mee in "2 van 5 klaar" |
+| Herhaler afgevinkt | Een herhaler schuift door en blijft open. Stond hij vandaag op de lijst, dan verhuist het cijfer naar de voltooide kopie (`top5NaarKopie`), zodat het punt als klaar telt. Ongedaan maken zet het cijfer terug (`top5TerugVanKopie`) |
+| Niet af aan het eind van de dag | Het cijfer vervalt: de app leest alleen de regels van vandaag en morgen. De taak blijft staan waar hij stond. Er is geen cronjob |
+| Niets gekozen | Het blok zegt dat er niets gekozen is; Actueel werkt zoals altijd |
+| Actueel | Bij het openen van de app klapt Actueel dicht zolang de Top 5 van vandaag open punten heeft en de schakelaar op Vandaag staat. Alleen bij het openen; een tik op de balk opent Actueel weer |
+| Per persoon | Ieder ziet en wijzigt alleen zijn eigen Top 5, ook met rol `alles`. De persoonsknoppen en het categoriefilter bovenin filteren de Top 5 niet |
+
+**Waar het in de code zit.** Eén blok in `taken.html` met de kop "v0.29.0: Top 5": `haalTop5` (laden, in `laadTaken`), `top5Klik` (erop en eraf), `top5Schuif`, `top5Schrijf` (één schrijfhandeling tegelijk; daarna komt de lijst vers uit de database en pas dan de melding), `bouwTop5` (het blok) en een derde parameter aan `kaart`. Het cijfer in beeld is de plaats in de gesorteerde lijst (`positie`, dan `gezet_op`), niet de kale waarde uit de database; een gat of een dubbel cijfer breekt de weergave dus niet en wordt bij de eerstvolgende wijziging rechtgezet.
+
+**Als het misgaat.**
+
+- Het blok zegt "De Top 5 laden lukt niet", met de melding van de database erbij. De rest van de app werkt dan gewoon door en de cijfervakjes bij de taken zijn weg. Meest waarschijnlijke oorzaak: de tabel `taak_top5` bestaat niet in dit project of de policies ontbreken. Draai `sql/taak_top5.sql`; het bestand is idempotent.
+- Kijken wat er ligt:
+
+```sql
+select t5.persoon, t5.dag, t5.positie, t.onderwerp, t.voltooid_op
+from taak_top5 t5 left join taken t on t.crmtaskid = t5.taak_id
+where t5.dag >= current_date order by t5.persoon, t5.dag, t5.positie;
+```
+
+- Een lijst leegmaken voor één persoon en één dag (vul de naam in zoals hij in `taken_rollen.persoon` staat):
+
+```sql
+delete from taak_top5 where persoon = '...' and dag = current_date;
+```
+
+- Terug naar v0.28.0 kan zonder de database aan te raken: v0.28.0 kent de tabel niet en laat haar met rust.
+- Een taak die uit `taken` verdwijnt neemt zijn cijfer mee (`on delete cascade`). Voor een Yoobi-taak die de sync weghaalt betekent dat: het punt verdwijnt van de lijst in plaats van als klaar te tellen. VERMOEDEN, niet gemeten; te beslissen door een Yoobi-taak op de lijst in Yoobi af te handelen en daarna op te halen met de ophaalknop.
+
+**Wat bewust niet gebouwd is.**
+
+- Geen opruiming van oude regels in `taak_top5`.
+- Geen wijziging aan Actueel zelf: een gehaalde taak blijft daar staan tot hij af is. De Top 5 legt er een laag bovenop; de groei van Actueel is er niet mee weggenomen.
+- Vinkt een ander de herhaler af die op jouw lijst staat, dan verhuist jouw cijfer niet mee; het punt blijft dan open staan.
+
+**Hoe het getest is (29-11-2026).** Alle tests draaien op het gepatchte bestand zelf.
+
+| Test | Wat | Uitkomst |
+|---|---|---|
+| Poorten | `node --check` op beide inline scriptblokken, div-balans (92/92), scripttags (3/3), CSS-accolades (268/268), `APP_VERSION` v0.29.0 | goed |
+| `test_top5.js` | 72 controles in Node op functies die uit het bestand zijn gesneden, tegen een nagebootste database met de regels van `sql/taak_top5.sql`: datums rond maand- en jaareinde, sorteren, hernummeren, kiezen, vol, eraf, schuiven, morgen apart, fouten van de database, twee tikken tegelijk, herhaler, wat er in beeld komt | 72 van 72 |
+| `test_pagina.js` | 33 controles met de hele pagina in jsdom, de knoppen echt aangeklikt, om 10.00 en om 17.00 uur | 33 van 33 |
+| `test_herhaler.js` | 11 controles in jsdom: herhaler op de lijst afvinken met de echte knop, Ongedaan maken, gewone taak afvinken | 11 van 11 |
+| Tegenproef | Drie keer de code opzettelijk stukgemaakt; de tests vielen elke keer om. `test_pagina.js` op v0.28.0: valt om | goed |
+| Chromium | De pagina op telefoonbreedte (390 px) met een nagebootste database, ochtend en avond: geen paginafouten, geen zijwaarts schuiven | goed |
+
+De testbestanden staan niet in de repo.
+
+**GEMETEN in Chromium op 390 px breed.** Het cijfervakje is 30 bij 30 px, een schuifknop 34 bij 26 px. De titel van een taak in Actueel en Taken heeft door het extra vakje ongeveer 40 px minder breedte dan in v0.28.0 (179 px in de proef); lange titels breken dus een woord eerder af.
+
+**Nog niet bewezen op 29-11-2026.** Niets hiervan is tegen de echte database of op een echte telefoon geprobeerd. Dat de policies en de bewaking zich in PostgreSQL 17.6 gedragen zoals in de proefdatabase (versie 16) is een AANNAME. De proeven die Gian nog moet doen, op zijn iPhone:
+
+| Proef | Handeling | Verwacht |
+|---|---|---|
+| A | App openen voor 16.00 uur; bij een taak op het gestippelde vakje tikken | Blok Top 5 bovenaan, "Top 5 · vandaag"; de taak staat erin als nummer 1; melding "Top 5 vandaag: nummer 1" |
+| B | Vijf taken kiezen, waaronder een Yoobi-taak; dan een zesde proberen | De Yoobi-taak staat erop; bij de zesde de melding dat de Top 5 vol is |
+| C | In het blok een punt omhoog en omlaag schuiven; op een cijfer tikken | De cijfers wisselen; het aangetikte punt is eraf en de lagere schuiven op |
+| D | Een punt openen en afvinken | Doorgestreept met zijn cijfer; de kop telt "1 van … klaar" |
+| E | Een herhaler op de lijst afvinken; daarna Ongedaan maken | Eerst klaar in het blok; na ongedaan maken weer open met hetzelfde cijfer |
+| F | Na 16.00 uur de app openen en twee taken kiezen; de volgende ochtend openen | 's Avonds "Top 5 · morgen"; 's ochtends staan dezelfde twee onder vandaag en is Actueel dichtgeklapt |
+| G | Een collega opent de app | Die ziet zijn eigen, lege Top 5 en niets van Gian |
+| H | Een dag later kijken naar de punten die niet af waren | Het cijfer is weg; de taak staat nog in Actueel of Taken |

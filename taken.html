@@ -152,6 +152,33 @@
   }
   .kies.aan{border-color:var(--gian);color:var(--gian);background:#eef3ff}
   .kies:active{transform:scale(0.92)}
+  /* v0.29.0: Top 5 */
+  .section[data-key="top5"]{--balk:#fdf1d0;--balkrand:#eedba0;--vak:#fef8e6}
+  .t5{
+    flex:none;min-width:30px;height:30px;border-radius:9px;padding:0 6px;
+    display:inline-flex;align-items:center;justify-content:center;
+    border:1.5px dashed #d9c58a;background:#fff;color:#b9a56a;
+    font:inherit;font-size:14px;font-weight:800;line-height:1;cursor:pointer;margin-top:-2px;
+  }
+  .t5.aan{border:1.5px solid #b7791f;background:#b7791f;color:#fff}
+  .t5.vol{border-color:var(--line);color:var(--ink-faint)}
+  .t5:active{transform:scale(0.92)}
+  .t5:focus-visible,.t5schuif button:focus-visible,.t5dag button:focus-visible{outline:2.5px solid var(--gian);outline-offset:2px}
+  .t5schuif{display:flex;flex-direction:column;gap:4px;flex:none;margin-top:-4px}
+  .t5schuif button{
+    width:34px;height:26px;border-radius:8px;border:1px solid var(--line);background:#fff;
+    color:var(--ink-soft);font:inherit;font-size:11px;line-height:1;cursor:pointer;padding:0;
+  }
+  .t5schuif button:disabled{opacity:.3;cursor:default}
+  .card.t5klaar{background:#fbf9f1}
+  .card.t5klaar .ttl{text-decoration:line-through;color:var(--ink-faint)}
+  .card.t5klaar .t5.aan{background:#e8dcb8;border-color:#e8dcb8;color:#7a6a3a}
+  .t5dag{display:flex;gap:6px}
+  .t5dag button{
+    flex:1;font:inherit;font-size:13px;font-weight:700;padding:9px 6px;border-radius:10px;
+    border:1px solid #eedba0;background:#fff;color:var(--ink-soft);cursor:pointer;
+  }
+  .t5dag button.sel{background:#b7791f;border-color:#b7791f;color:#fff}
   .card .bell{flex:none;color:var(--ink-faint);font-size:15px;margin-top:1px}
   .card .bell.on{color:var(--gian)}
 
@@ -474,6 +501,7 @@
      twee kolommen; vanaf 1100 px is het taakvel een paneel rechts. */
   .rubrieken{display:flex;flex-direction:column}
   .kolom{display:contents}
+  .rubrieken .section[data-key="top5"]{order:0} /* v0.29.0 */
   .rubrieken .section[data-key="vandaag"]{order:1}
   .rubrieken .section[data-key="taken"]{order:2}
   .rubrieken .section[data-key="voltooid"]{order:3}
@@ -722,7 +750,7 @@
 /* ════════════════════════════════════════════════════════
    Taken — Ernes Schilders
    ════════════════════════════════════════════════════════ */
-const APP_VERSION = 'v0.28.0';
+const APP_VERSION = 'v0.29.0';
 /* v0.20.0: web push. Publieke VAPID-sleutel; de private staat als secret
    VAPID_PRIVATE_KEY in Supabase en komt nergens in de code. */
 const VAPID_PUBLIC_KEY = 'BJbfjpOe8ytIbmj_TMXhAkSMlYxFrkgsJctnz5Cx8eB5r2MDxXILtjESaCc3GBEKOsKPOMIgUYA5hvVD0CWoNuY';
@@ -1058,6 +1086,272 @@ async function haalTaken(){
 }
 
 /* ────────────────────────────────────────────────────────
+   v0.29.0: Top 5 (tabel taak_top5, sql/taak_top5.sql)
+   Per persoon per dag hooguit vijf taken met een cijfer 1 t/m 5, ook
+   Yoobi-taken. Een regel met een dag in het verleden telt niet meer
+   mee: zo vervalt het cijfer vanzelf, de taak blijft staan waar hij
+   stond. Het getoonde cijfer is de plaats in de gesorteerde lijst, dus
+   een gat of een dubbel cijfer in de database breekt de weergave niet.
+   Lukt het laden niet, dan werkt de rest van de app gewoon door en zegt
+   het blok waarom.
+   ──────────────────────────────────────────────────────── */
+const TOP5_MAX = 5;
+let TOP5 = {};            /* { 'jjjj-mm-dd': [ { taak_id, positie, gezet_op } ] } */
+let TOP5_FOUT = '';
+let TOP5_DAG = new Date().getHours() >= 16 ? 'morgen' : 'vandaag'; /* na 16.00 uur kies je voor morgen */
+let TOP5_BEZIG = false;
+let TOP5_EERSTE = true;
+let TOP5_GELADEN_OP = '';
+
+function top5Datums(nu){
+  const d = nu || new Date();
+  return {
+    vandaag: lokaalISO(d),
+    morgen: lokaalISO(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)),
+  };
+}
+
+function top5Sorteer(rijen){
+  return (rijen || []).slice().sort(function(a, b){
+    if(a.positie !== b.positie) return a.positie - b.positie;
+    const ga = String(a.gezet_op || ''), gb = String(b.gezet_op || '');
+    if(ga !== gb) return ga < gb ? -1 : 1;
+    const ia = String(a.taak_id), ib = String(b.taak_id);
+    return ia < ib ? -1 : ia > ib ? 1 : 0;
+  });
+}
+
+/* Van een gewenste volgorde naar de regels die daarvoor een ander cijfer
+   moeten krijgen. Leeg als alles al 1, 2, 3 … is. */
+function top5Verschil(volgorde){
+  const uit = [];
+  volgorde.forEach(function(r, i){
+    const nr = Math.min(i + 1, TOP5_MAX);
+    if(r.positie !== nr) uit.push({ taak_id: r.taak_id, positie: nr });
+  });
+  return uit;
+}
+
+/* Twee buren wisselen. richting -1 = omhoog, 1 = omlaag. Geeft de regels
+   terug die moeten wijzigen, of null als het niet kan. */
+function top5Verplaats(gesorteerd, id, richting){
+  const i = gesorteerd.findIndex(function(r){ return String(r.taak_id) === String(id); });
+  const j = i + richting;
+  if(i < 0 || j < 0 || j >= gesorteerd.length) return null;
+  const nieuw = gesorteerd.slice();
+  const x = nieuw[i]; nieuw[i] = nieuw[j]; nieuw[j] = x;
+  return top5Verschil(nieuw);
+}
+
+function top5Lijst(dagNaam){
+  return top5Sorteer(TOP5[top5Datums()[dagNaam || TOP5_DAG]] || []);
+}
+
+/* Het cijfer van een taak in de gekozen dag; 0 als hij er niet op staat. */
+function top5Nummer(id){
+  return top5Lijst().findIndex(function(r){ return String(r.taak_id) === String(id); }) + 1;
+}
+
+function top5IsKlaar(t){
+  return !!(t && (t.voltooid_op || t.status === 'vervallen'));
+}
+
+function top5Stand(dagNaam){
+  const lijst = top5Lijst(dagNaam);
+  let klaar = 0;
+  lijst.forEach(function(r){
+    const t = TAKEN.find(function(x){ return String(x.crmtaskid) === String(r.taak_id); });
+    if(top5IsKlaar(t)) klaar++;
+  });
+  return { n: lijst.length, klaar: klaar, open: lijst.length - klaar };
+}
+
+async function haalTop5(){
+  TOP5 = {};
+  TOP5_FOUT = '';
+  if(!IK) return;
+  const d = top5Datums();
+  TOP5_GELADEN_OP = d.vandaag;
+  const { data, error } = await sb.from('taak_top5')
+    .select('taak_id, dag, positie, gezet_op')
+    .eq('persoon', IK.persoon)
+    .in('dag', [d.vandaag, d.morgen]);
+  if(error){ TOP5_FOUT = error.message || String(error); return; }
+  (data || []).forEach(function(r){
+    const dag = String(r.dag).slice(0, 10);
+    if(!TOP5[dag]) TOP5[dag] = [];
+    TOP5[dag].push({ taak_id: String(r.taak_id), positie: Number(r.positie), gezet_op: r.gezet_op || '' });
+  });
+}
+
+/* Eén schrijfhandeling tegelijk. Na afloop komt de lijst altijd vers uit
+   de database; de melding wordt pas daarna bepaald, zodat de app alleen
+   "gelukt" zegt als het er ook echt staat. */
+async function top5Schrijf(werk){
+  if(TOP5_BEZIG) return;
+  if(!IK){ toast('Geen profiel geladen'); return; }
+  TOP5_BEZIG = true;
+  const dagNaam = TOP5_DAG;
+  const dag = top5Datums()[dagNaam];
+  let uitkomst = null;
+  try{
+    uitkomst = await werk(dag, dagNaam);
+  }catch(e){
+    uitkomst = { fout: 'Top 5 bijwerken lukt niet: ' + ((e && e.message) || e) };
+  }
+  try{ await haalTop5(); }
+  catch(e){ TOP5 = {}; TOP5_FOUT = (e && e.message) || String(e); }
+  TOP5_BEZIG = false;
+  render();
+  let tekst = '';
+  if(uitkomst && uitkomst.fout) tekst = uitkomst.fout;
+  else if(TOP5_FOUT) tekst = 'Top 5 opnieuw laden lukt niet: ' + TOP5_FOUT;
+  else if(uitkomst && uitkomst.controle) tekst = uitkomst.controle(top5Sorteer(TOP5[dag] || []));
+  if(tekst) toast(tekst);
+}
+
+function top5Rijen(dag, standen){
+  return standen.map(function(a){
+    return { persoon: IK.persoon, dag: dag, taak_id: a.taak_id, positie: a.positie };
+  });
+}
+
+/* Tik op het cijfervakje: erop als hij er niet op staat, eraf als wel. */
+function top5Klik(id){
+  return top5Schrijf(async function(dag, dagNaam){
+    const lijst = top5Sorteer(TOP5[dag] || []);
+    const staatErop = lijst.some(function(r){ return String(r.taak_id) === String(id); });
+    if(staatErop){
+      const { error } = await sb.from('taak_top5').delete()
+        .eq('persoon', IK.persoon).eq('dag', dag).eq('taak_id', id);
+      if(error) return { fout: 'Van de Top 5 halen lukt niet: ' + error.message };
+      /* de lagere cijfers schuiven op */
+      const anders = top5Verschil(lijst.filter(function(r){ return String(r.taak_id) !== String(id); }));
+      if(anders.length){
+        const { error: e2 } = await sb.from('taak_top5')
+          .upsert(top5Rijen(dag, anders), { onConflict: 'persoon,dag,taak_id' });
+        if(e2) return { fout: 'Van de Top 5 gehaald, maar de cijfers opschuiven lukt niet: ' + e2.message };
+      }
+      return { controle: function(nu){
+        return nu.some(function(r){ return String(r.taak_id) === String(id); })
+          ? 'Van de Top 5 halen is niet gelukt: de taak staat er nog op'
+          : 'Van de Top 5 van ' + dagNaam + ' af';
+      } };
+    }
+    if(lijst.length >= TOP5_MAX) return { fout: 'De Top 5 van ' + dagNaam + ' is vol. Haal er eerst een af.' };
+    const { error } = await sb.from('taak_top5')
+      .insert({ persoon: IK.persoon, dag: dag, taak_id: id, positie: Math.min(lijst.length + 1, TOP5_MAX) });
+    if(error){
+      return { fout: /Top 5 is vol/.test(error.message || '')
+        ? 'De Top 5 van ' + dagNaam + ' is vol. Haal er eerst een af.'
+        : 'Op de Top 5 zetten lukt niet: ' + error.message };
+    }
+    return { controle: function(nu){
+      const nr = nu.findIndex(function(r){ return String(r.taak_id) === String(id); }) + 1;
+      return nr ? 'Top 5 ' + dagNaam + ': nummer ' + nr
+                : 'Op de Top 5 zetten is niet gelukt: de taak staat er niet op';
+    } };
+  });
+}
+
+function top5Schuif(id, richting){
+  return top5Schrijf(async function(dag){
+    const anders = top5Verplaats(top5Sorteer(TOP5[dag] || []), id, richting);
+    if(!anders || !anders.length) return null;
+    const { error } = await sb.from('taak_top5')
+      .upsert(top5Rijen(dag, anders), { onConflict: 'persoon,dag,taak_id' });
+    if(error) return { fout: 'Volgorde wijzigen lukt niet: ' + error.message };
+    return null;
+  });
+}
+
+/* Een herhaler die je afvinkt schuift door naar de volgende keer en blijft
+   dus open. Stond hij vandaag op mijn Top 5, dan gaat het cijfer mee naar
+   de voltooide kopie, zodat het punt als klaar telt. Geeft de dag terug als
+   dat gedaan is, anders null. Een fout hier houdt het afvinken niet tegen. */
+async function top5NaarKopie(vanId, naarId){
+  try{
+    if(!IK) return null;
+    const dag = top5Datums().vandaag;
+    if(!(TOP5[dag] || []).some(function(r){ return String(r.taak_id) === String(vanId); })) return null;
+    const { data, error } = await sb.from('taak_top5').update({ taak_id: naarId })
+      .eq('persoon', IK.persoon).eq('dag', dag).eq('taak_id', vanId).select('taak_id');
+    if(error || !data || !data.length){
+      console.warn('Top 5 meenemen naar de voltooide kopie lukt niet:', error || 'geen regel geraakt');
+      return null;
+    }
+    return dag;
+  }catch(e){
+    console.warn('Top 5 meenemen naar de voltooide kopie lukt niet:', e);
+    return null;
+  }
+}
+
+/* Het omgekeerde, bij Ongedaan maken: het cijfer terug naar de herhaler
+   voordat de kopie verdwijnt (anders neemt de kopie het cijfer mee). */
+async function top5TerugVanKopie(kopieId, taakId, dag){
+  try{
+    if(!IK || !dag) return;
+    const { error } = await sb.from('taak_top5').update({ taak_id: taakId })
+      .eq('persoon', IK.persoon).eq('dag', dag).eq('taak_id', kopieId);
+    if(error) console.warn('Top 5 terugzetten naar de herhaler lukt niet:', error);
+  }catch(e){
+    console.warn('Top 5 terugzetten naar de herhaler lukt niet:', e);
+  }
+}
+
+function bouwTop5(){
+  if(!IK) return '';
+  const open = OPEN_STAND['top5'];
+  const lijst = top5Lijst();
+  const sv = top5Stand('vandaag'), sm = top5Stand('morgen');
+  const st = TOP5_DAG === 'vandaag' ? sv : sm;
+  const vrij = TOP5_MAX - st.n;
+
+  let sub;
+  if(TOP5_FOUT) sub = 'laden lukt niet';
+  else if(!st.n) sub = 'nog niets gekozen';
+  else if(TOP5_DAG === 'morgen') sub = st.n + ' gekozen' + (vrij > 0 ? ' \u00b7 nog ' + vrij + ' vrij' : ' \u00b7 vol');
+  else if(st.klaar === st.n) sub = (st.n === 1 ? 'het ene punt is' : 'alle ' + st.n + ' punten zijn') + ' klaar';
+  else sub = st.klaar + ' van ' + st.n + ' klaar' + (vrij > 0 ? ' \u00b7 nog ' + vrij + ' vrij' : '');
+
+  const knop = function(naam, tekst, s, morgen){
+    const bij = !s.n ? 'leeg' : morgen ? s.n + ' gekozen' : s.klaar + ' van ' + s.n + ' klaar';
+    return '<button type="button" data-t5dag="' + naam + '" class="' + (TOP5_DAG === naam ? 'sel' : '') +
+      '" aria-pressed="' + (TOP5_DAG === naam) + '">' + tekst + ' \u00b7 ' + bij + '</button>';
+  };
+  const schakelaar = '<div class="t5dag">' + knop('vandaag', 'Vandaag', sv, false) + knop('morgen', 'Morgen', sm, true) + '</div>';
+
+  let kaarten;
+  if(TOP5_FOUT){
+    kaarten = '<div class="hidnote">De Top 5 laden lukt niet: ' + esc(TOP5_FOUT) +
+      '. Actueel en Taken werken gewoon door.</div>';
+  } else if(!lijst.length){
+    kaarten = '<div class="hidnote">' + (TOP5_DAG === 'morgen'
+      ? 'Nog niets gekozen voor morgen. Tik bij een taak op het vakje met het cijfer; vijf is het maximum.'
+      : 'Nog niets gekozen voor vandaag. Tik bij een taak op het vakje met het cijfer; vijf is het maximum. Actueel hieronder werkt zoals altijd.') +
+      '</div>';
+  } else {
+    kaarten = lijst.map(function(r, i){
+      const t = TAKEN.find(function(x){ return String(x.crmtaskid) === String(r.taak_id); });
+      const info = { nr: i + 1, eerste: i === 0, laatste: i === lijst.length - 1, klaar: top5IsKlaar(t) };
+      if(t) return kaart(t, false, info);
+      /* de taak is hier niet (meer) te zien; het cijfer moet er wel af kunnen */
+      return '<div class="card t5klaar"><span class="body"><div class="ttl">Taak niet meer zichtbaar</div></span>' +
+        '<button type="button" class="t5 aan" data-t5="' + esc(r.taak_id) + '" aria-label="Nummer ' + info.nr +
+        ', van de Top 5 halen" title="Van de Top 5 halen">' + info.nr + '</button></div>';
+    }).join('');
+  }
+
+  return '<div class="section top5' + (open ? ' open' : '') + '" data-key="top5">' +
+    '<button class="head" aria-expanded="' + open + '">' +
+    '<span class="title"><span class="t">Top 5 \u00b7 ' + TOP5_DAG + '</span><span class="sub">' + sub + '</span></span>' +
+    '<span class="count">' + st.n + '</span><span class="chev"></span>' +
+    '</button>' +
+    '<div class="cards"><div class="inner">' + schakelaar + kaarten + '</div></div></div>';
+}
+
+/* ────────────────────────────────────────────────────────
    Rubrieken, van boven naar beneden
    ──────────────────────────────────────────────────────── */
 const NA_VIER = new Date().getHours() >= 16;
@@ -1069,6 +1363,7 @@ const RUBRIEKEN = [
   { key:'vervallen', titel:'Vervallen',      sub:'niet meer nodig, blijft als historie',     open:false,   klasse:'lapsed' },
 ];
 RUBRIEKEN.forEach(r => { OPEN_STAND[r.key] = r.open; });
+OPEN_STAND['top5'] = true; /* v0.29.0: eigen blok, geen gewone rubriek */
 const KOLOM_LINKS = ['vandaag', 'voltooid', 'vervallen']; /* v0.23.0: Taken alleen rechts (was Actueel + Herhalend links) */
 
 /* ────────────────────────────────────────────────────────
@@ -1118,7 +1413,7 @@ function pillen(t){
   return p.join('');
 }
 
-function kaart(t, hero){
+function kaart(t, hero, t5){ /* v0.29.0: t5 = kaart in het Top 5-blok */
   const metKlant = t.klantnaam && t.bron === 'yoobi';
   const titel = metKlant ? esc(t.onderwerp) + ' — ' + esc(t.klantnaam) : esc(t.onderwerp);
   /* v0.16.4: de projectnaam uit Yoobi als tweede regel, alleen als de
@@ -1141,15 +1436,39 @@ function kaart(t, hero){
       '" title="' + (inVandaag ? 'Uit Actueel' : 'Naar Actueel') + '">' +
       (inVandaag ? '↓' : '↑') + '</span>'
     : '';
+  /* v0.29.0: Top 5. In het Top 5-blok staat het cijfer met de schuifknoppen
+     (tik op het cijfer haalt hem eraf). Daarbuiten staat bij elke open taak
+     het vakje: gevuld met zijn cijfer als hij op de lijst van de gekozen dag
+     staat, anders gestippeld met het cijfer dat hij zou krijgen. */
+  let top5 = '';
+  if(t5){
+    const sid = esc(t.crmtaskid);
+    top5 = (t5.klaar ? '' :
+        '<span class="t5schuif">' +
+        '<button type="button" data-t5schuif="' + sid + '" data-richting="op" aria-label="Omhoog" title="Omhoog"' + (t5.eerste ? ' disabled' : '') + '>\u25b2</button>' +
+        '<button type="button" data-t5schuif="' + sid + '" data-richting="neer" aria-label="Omlaag" title="Omlaag"' + (t5.laatste ? ' disabled' : '') + '>\u25bc</button>' +
+        '</span>') +
+      '<button type="button" class="t5 aan" data-t5="' + sid + '" aria-label="Nummer ' + t5.nr +
+      ', van de Top 5 halen" title="Van de Top 5 halen">' + t5.nr + '</button>';
+  } else if(IK && !TOP5_FOUT && t._rubriek !== 'voltooid' && t._rubriek !== 'vervallen'){
+    const nr = top5Nummer(t.crmtaskid);
+    const aantal = top5Lijst().length;
+    const vol = !nr && aantal >= TOP5_MAX;
+    const uitleg = nr ? 'Top 5 ' + TOP5_DAG + ': nummer ' + nr + ', tik om eraf te halen'
+                 : vol ? 'De Top 5 van ' + TOP5_DAG + ' is vol'
+                 : 'Op de Top 5 van ' + TOP5_DAG + ' zetten als nummer ' + (aantal + 1);
+    top5 = '<button type="button" class="t5' + (nr ? ' aan' : vol ? ' vol' : '') + '" data-t5="' + esc(t.crmtaskid) +
+      '" aria-label="' + uitleg + '" title="' + uitleg + '">' + (nr || (vol ? '\u00b7' : aantal + 1)) + '</button>';
+  }
   /* v0.24.0: rode arcering alleen in de rubriek Taken. */
   const urg = (t._rubriek === 'taken' && t._urgentie) ? ' urg-' + t._urgentie : '';
-  return '<div class="card' + (hero ? ' hero' : '') + urg + '" tabindex="0" data-id="' + esc(t.crmtaskid) + '">' +
+  return '<div class="card' + (hero ? ' hero' : '') + urg + ((t5 && t5.klaar) ? ' t5klaar' : '') + '" tabindex="0" data-id="' + esc(t.crmtaskid) + '">' +
     (hero ? '<span class="now">Nu</span>' : '') +
     '<span class="who" style="background:' + pInfo(t._persoon).css + '"></span>' +
     '<span class="body"><div class="ttl">' + titel + '</div>' +
     (project ? '<div class="proj">' + project + '</div>' : '') +
     (meta ? '<div class="meta">' + meta + '</div>' : '') +
-    '</span>' + kies + bel + '</div>';
+    '</span>' + (t5 ? top5 : top5 + kies + bel) + '</div>'; /* v0.29.0 */
 }
 
 /* De Nu-badge: de taak waarvan het tijdstip het dichtst bij dit
@@ -1669,7 +1988,7 @@ function render(){
       /* v0.22.0: twee kolommen op een breed scherm; op de telefoon zet de
          CSS alles in vaste volgorde onder elkaar. */
       const rubs = RUBRIEKEN.filter(r => r.key !== 'vervallen' || zicht.some(t => t._rubriek === 'vervallen'));
-      const links = rubs.filter(r => KOLOM_LINKS.indexOf(r.key) >= 0).map(bouwRubriek).join('');
+      const links = bouwTop5() + rubs.filter(r => KOLOM_LINKS.indexOf(r.key) >= 0).map(bouwRubriek).join(''); /* v0.29.0: Top 5 bovenaan */
       const rechts = rubs.filter(r => KOLOM_LINKS.indexOf(r.key) < 0).map(bouwRubriek).join('');
       lijst.innerHTML = '<div class="rubrieken"><div class="kolom">' + links + '</div><div class="kolom">' + rechts + '</div></div>' +
         bouwMeetstrook() + bouwVoet();
@@ -2344,13 +2663,15 @@ async function vinkAf(){
         push_op: null, /* v0.22.0: mee gewist, zoals sinds v0.21.0 bij bewaren */
       });
       eisRij(await sb.from('taken').update(herhalerUpdate).eq('crmtaskid', t.crmtaskid).select('crmtaskid'), 'Doorschuiven'); /* v0.26.3 */
+      /* v0.29.0: stond de herhaler vandaag op mijn Top 5, dan telt het punt als klaar */
+      const top5Dag = await top5NaarKopie(t.crmtaskid, nieuw.crmtaskid);
       /* v0.15.0: de ronde is klaar, dus de doorschuifhistorie van deze taak
          gaat op nul. Anders telt de volgende ronde door op de vorige. */
       const stondInMijnVandaag = MIJN_VANDAAG.has(String(t.crmtaskid));
       await sb.rpc('taken_dagkeuze_wis_taak', { p_taak: t.crmtaskid });
       MIJN_VANDAAG.delete(String(t.crmtaskid));
       LAATSTE_AFVINK = { type:'herhaler', kopieId: nieuw.crmtaskid, taakId: t.crmtaskid,
-        oudeDatum: t.gepland_op, oudePiepOp: t.piep_op, mijnKeuze: stondInMijnVandaag };
+        oudeDatum: t.gepland_op, oudePiepOp: t.piep_op, mijnKeuze: stondInMijnVandaag, top5Dag: top5Dag };
       sluitVel();
       toastMetActie('Afgevinkt, volgende keer ' + datumTekst(volgende), 'Ongedaan maken', maakOngedaan);
     } else {
@@ -2378,6 +2699,7 @@ async function maakOngedaan(){
       const { error } = await sb.from('taken').update({ voltooid_op: null, voltooid_door: null }).eq('crmtaskid', u.taakId);
       if(error) throw error;
     } else {
+      if(u.top5Dag) await top5TerugVanKopie(u.kopieId, u.taakId, u.top5Dag); /* v0.29.0 */
       const { error: e1 } = await sb.from('taken').delete().eq('crmtaskid', u.kopieId);
       if(e1) throw e1;
       const { error: e2 } = await sb.from('taken').update({
@@ -2816,6 +3138,8 @@ async function laadProfiel(){
 async function laadTaken(){
   try{
     await haalDagkeuze();
+    /* v0.29.0: Top 5. Lukt dit niet, dan werkt de rest gewoon door. */
+    try{ await haalTop5(); }catch(e){ console.warn('Top 5 laden:', e); TOP5 = {}; TOP5_FOUT = (e && e.message) || String(e); }
     try{ await laadCategorieen(); }catch(e){ console.warn('categorieën laden:', e); CATEGORIEEN = []; }
     /* v0.28.0: projectlijst voor het veld Project. Lukt dit niet, dan werkt de rest gewoon door. */
     try{ await laadProjecten(); }catch(e){ console.warn('projectlijst laden:', e); PROJECTEN = []; PROJECTEN_FOUT = (e && e.message) || String(e); }
@@ -2825,6 +3149,13 @@ async function laadTaken(){
     (docRijen || []).forEach(function(d){
       DOCS_TELLING[d.taak_id] = (DOCS_TELLING[d.taak_id] || 0) + 1;
     });
+    /* v0.29.0: bij het openen van de app klapt Actueel dicht zolang de Top 5
+       van vandaag nog open punten heeft. Alleen de eerste keer; daarna
+       bepaalt je eigen tik op de balk. */
+    if(TOP5_EERSTE){
+      TOP5_EERSTE = false;
+      if(TOP5_DAG === 'vandaag' && !TOP5_FOUT && top5Stand('vandaag').open > 0) OPEN_STAND['vandaag'] = false;
+    }
   }catch(e){
     toonMelding('Taken laden lukt niet: ' + esc(e.message || String(e)), true);
     return;
@@ -3051,6 +3382,26 @@ document.getElementById('lijst').addEventListener('click', async function(e){
     head.blur();
     return;
   }
+  /* v0.29.0: Top 5 */
+  const t5Dag = e.target.closest('[data-t5dag]');
+  if(t5Dag){
+    e.stopPropagation();
+    TOP5_DAG = t5Dag.dataset.t5dag === 'morgen' ? 'morgen' : 'vandaag';
+    render();
+    return;
+  }
+  const t5Schuif = e.target.closest('[data-t5schuif]');
+  if(t5Schuif){
+    e.stopPropagation();
+    await top5Schuif(t5Schuif.dataset.t5schuif, t5Schuif.dataset.richting === 'op' ? -1 : 1);
+    return;
+  }
+  const t5Knop = e.target.closest('[data-t5]');
+  if(t5Knop){
+    e.stopPropagation();
+    await top5Klik(t5Knop.dataset.t5);
+    return;
+  }
   const kiesKnop = e.target.closest('[data-kies]');
   if(kiesKnop){
     e.stopPropagation();
@@ -3066,6 +3417,9 @@ document.getElementById('lijst').addEventListener('click', async function(e){
 
 document.getElementById('lijst').addEventListener('keydown', async function(e){
   if(e.key !== 'Enter' && e.key !== ' ') return;
+  /* v0.29.0: de Top 5-knoppen zijn echte knoppen; de browser maakt van
+     Enter en spatie zelf een klik. Hier dus niet de taak openen. */
+  if(e.target.closest('[data-t5],[data-t5schuif],[data-t5dag]')) return;
   const kiesKnop = e.target.closest('[data-kies]');
   if(kiesKnop){
     e.preventDefault();
@@ -3208,6 +3562,8 @@ document.getElementById('l_wachtwoord').addEventListener('keydown', function(e){
 
 setInterval(function(){
   if(document.hidden || !TAKEN.length) return;
+  /* v0.29.0: is de dag omgeslagen, dan is morgen vandaag geworden */
+  if(IK && TOP5_GELADEN_OP && top5Datums().vandaag !== TOP5_GELADEN_OP){ laadTaken(); return; }
   document.getElementById('datumVandaag').textContent = datumKort();
   const vandaagLijst = TAKEN.filter(function(t){ return t._rubriek === 'vandaag'; });
   if(actueleHero(vandaagLijst) !== LAATSTE_HERO) render();
