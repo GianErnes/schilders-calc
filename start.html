@@ -112,7 +112,7 @@
    start.html — startpagina Ernes Schilders
    Geen functies van de apps zelf; alleen tegels, versies, tellers.
    ════════════════════════════════════════════════════════ */
-const APP_VERSION = 'v0.4.0';
+const APP_VERSION = 'v0.5.0';
 const SUPABASE_URL = 'https://gjcjpigirqbpkjkymbio.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Hwl9kLXKLN6xQ3qoxDjqOw_QgH8ksOQ';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'sb-start-auth' } });
@@ -122,7 +122,9 @@ const VOORRAAD_SUPA = 'https://rcwlbcfuvfprnnkypbba.supabase.co';
 const VOORRAAD_KEY  = 'sb_publishable_1z1Igz3u6xBMvDFxpHiQmA_KJlhzbwW';
 
 /* Tegels. bestand = waar APP_VERSION staat; changelog = waar de bovenste entry staat.
-   Beide relatief aan deze pagina (schilders-calc) of absoluut (voorraad-app). */
+   Beide relatief aan deze pagina (schilders-calc) of absoluut (voorraad-app).
+   extern = tekst voor het versievak bij een tegel die alleen een link is naar iets buiten
+   GitHub en Supabase (geen bestand, geen changelog, dus geen versiecheck). */
 const APPS = [
   { id:'calc',       naam:'Calculatie',  wat:'Calculaties, offertes, onderhoudsplannen', link:'index.html',      bestand:'index.html',      changelog:'CHANGELOG.md',            kleur:'#e63329' },
   { id:'planning',   naam:'Planning',    wat:'Jaarbord: wie werkt waar en wanneer',      link:'planning.html',   bestand:'planning.html',   changelog:'CHANGELOG_planning.md',   kleur:'#2563eb' },
@@ -138,6 +140,10 @@ const APPS = [
     bestand:'https://gianernes.github.io/voorraad-app/voorraad-app_2.html',
     changelog:'banner',   /* geen los bestand: de versie in de banner bovenin moet gelijk zijn aan APP_VERSION */
     kleur:'#4b5563' },
+  { id:'verzekeringen', naam:'Verzekeringen', wat:'Polissen, premies, opzegdata en advies',
+    link:'https://claude.ai/artifact/9pAMGPyJnXFFGfXYjsKmce',
+    extern:'in Claude',   /* de Verzekeringsmap draait in Claude, niet in de repo: geen APP_VERSION om op te halen */
+    kleur:'#1e3a8a' },
 ];
 
 const $ = id => document.getElementById(id);
@@ -160,6 +166,11 @@ function tekenTegels(){
 
 async function haalVersie(a){
   const vEl = $('v_' + a.id), sEl = $('s_' + a.id);
+  if(a.extern){   /* alleen een link: niets ophalen, geen foutregel */
+    vEl.textContent = a.extern; vEl.classList.remove('laden');
+    sEl.textContent = 'buiten de suite · geen versiecheck'; sEl.className = 'sync';
+    return;
+  }
   let code = null, log = null, fout = null;
   try{
     const r = await fetch(bust(a.bestand), { cache: 'no-store' });

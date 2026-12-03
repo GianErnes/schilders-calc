@@ -42,9 +42,10 @@ rechtstreeks met Supabase.
 | Personeel | `personeel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/personeel.html | v0.5.0 |
 | Klanten | `klanten.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/klanten.html | v0.4.0 |
 | Klantenkaart | `kaart.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/kaart.html | v0.1.0 (15-10-2026) |
-| Start | `start.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/start.html | v0.4.0 (22-11-2026) |
+| Start | `start.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/start.html | v0.5.0 (03-12-2026) |
 | Wagenpark | `wagenpark.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/wagenpark.html | v0.1.0 (22-11-2026) |
 | Voorraad | `voorraad-app_2.html` | `GianErnes/voorraad-app` | https://gianernes.github.io/voorraad-app/voorraad-app_2.html | [TE CONTROLEREN] |
+| Verzekeringsmap | geen bestand in een repo | geen: draait in Claude (claude.ai), account van Gian | https://claude.ai/artifact/9pAMGPyJnXFFGfXYjsKmce | geen `APP_VERSION`; zie de sectie van 3 december 2026 |
 
 Versies in deze tabel zijn op 14 september 2026 uit de live bestanden
 gelezen (`APP_VERSION`); Personeel, Klanten en Start ontbraken tot dan in
@@ -7981,3 +7982,34 @@ Vervolg op de sectie van 19 november 2026 over voorbereidingstaken per plannings
 **Bij nood.** `alter table public.fin_werkvoorraad disable trigger trg_fin_werkvoorraad_taken_auto;` zet het automatisme uit zonder iets te verliezen. Bestaande taken blijven staan en de knop in de planning blijft werken.
 
 **Getest.** Lokaal op Postgres 16 naast taken_29: 20 controles geslaagd. Live: direct na invoering 0 taken aangemaakt en 0 projecten gemist; proefrit met een verzonnen project in een teruggedraaide transactie gaf 2 taken met de juiste datums. **Niet getest:** een echte Yoobi-verversing met een echt nieuw project.
+
+## Wat er op 3 december 2026 gedaan is: tegel Verzekeringen op de startpagina, een link naar Claude (start.html v0.5.0, geen SQL, geen Edge Function)
+
+**Wat het is.** De startpagina heeft een elfde tegel, **Verzekeringen**, na Voorraad. De tegel opent de Verzekeringsmap: het overzicht van de bedrijfsverzekeringen (polissen, premies, opzegdata, advies). Besluit Gian 3-12-2026: alleen een tegel met een link, de map wordt niet omgebouwd naar de suite.
+
+**Dit is de eerste app op de startpagina die niet op GitHub en niet in Supabase staat.** De Verzekeringsmap is een pagina (artifact) in Claude, op het Claude-account van Gian. Gevolgen:
+
+- De code en de gegevens van de map zitten niet in `GianErnes/schilders-calc`, niet in de Supabase-database en dus ook **niet in de spiegelbackup**. Wat in dit document over backup en herstel staat, geldt niet voor de map.
+- De map staat in Claude op alleen-eigenaar (GEMETEN 3-12-2026 in de artifact-gegevens: `read: owner`). De tegel werkt alleen in een browser waarin Gian bij Claude is ingelogd. AANNAME, niet getest: een collega die klikt krijgt een inlog- of geen-toegang-pagina van Claude.
+- De onderliggende stukken (polissen, facturen) bewaart Gian in de map "Verzekeringen" op de Google Drive van administratie@ernes.nl. Die map is de bron als de pagina in Claude niet bereikbaar is.
+
+**Waar het staat.**
+
+| Onderdeel | Plek |
+|---|---|
+| De tegel | `start.html`, lijst `APPS`, de regel met `id:'verzekeringen'` |
+| Het adres | `https://claude.ai/artifact/9pAMGPyJnXFFGfXYjsKmce` (veld `link`) |
+| Geen versiecheck | veld `extern:'in Claude'` op de tegel; `haalVersie` keert daarbij direct terug zonder iets op te halen en toont "in Claude" met eronder "buiten de suite · geen versiecheck" |
+
+**Regels.**
+- De tegel staat er voor iedereen, ook uitgelogd, net als de andere tegels (besluit Gian 3-12-2026). De startpagina kent geen tegels per rol.
+- Een volgende tegel naar iets buiten de suite krijgt hetzelfde veld `extern` met de tekst die in het versievak moet staan. Zonder `extern` en zonder `bestand` toont een tegel "onbekend" met een rode regel.
+- Verandert het adres van de map in Claude (bijvoorbeeld als de pagina opnieuw wordt aangemaakt), dan moet `link` in `start.html` mee. De startpagina kan dat niet zelf merken: er is geen controle of de link nog werkt.
+
+**Bij nood.**
+- De tegel weghalen: in `start.html` de regel met `id:'verzekeringen'` (vier regels, tot en met de `},`) uit de lijst `APPS` halen. Verder hangt er niets aan.
+- De map zelf onbereikbaar: de stukken staan op de Drive van administratie@ernes.nl, map "Verzekeringen".
+
+**Getest.** `node --check` op het scriptblok van `start.html`, div- en scripttagbalans, `APP_VERSION` gelijk aan de bovenste entry van `CHANGELOG_start.md`; `haalVersie` uit het gepatchte bestand gesneden en gedraaid met een nagemaakte pagina: de externe tegel doet geen fetch en krijgt geen foutklasse, een gewone tegel gedraagt zich als in v0.4.0. **Niet getest:** in de browser, op de iMac, en met een tweede account.
+
+**Los punt, niet opgelost.** Op 3-12-2026 om 15:38 stond onderaan de startpagina in rood "Status ophalen mislukt: canceling statement due to statement timeout" (GEMETEN op een schermafbeelding van Gian). De functie `systeem_status()` liep tegen de tijdslimiet van de database. Oorzaak niet onderzocht. Geleverd is alleen een meetbestand dat niets wijzigt, `start_02_meting_status_timeout.sql`; de uitslag bepaalt de volgende stap. `start_01_systeem_status.sql` staat niet in de openbare repo (GEMETEN 3-12-2026: 404 in de hoofdmap en in `sql/`).

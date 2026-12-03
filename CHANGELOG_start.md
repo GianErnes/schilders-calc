@@ -5,6 +5,24 @@ synchroon-check tegen de changelog, drie ochtendtellers na inloggen, en het
 systeemstatus-blok "Achter de schermen" (opruimpunt 5 uit SYSTEEM.md).
 Hoort bij `sql/start_01_systeem_status.sql`.
 
+## v0.5.0 — Tegel Verzekeringen, link naar Claude (03-12-2026)
+
+- Nieuwe tegel **Verzekeringen** na Voorraad, kleur donkerblauw `#1e3a8a`.
+  De tegel is alleen een link naar de Verzekeringsmap in Claude
+  (`https://claude.ai/artifact/9pAMGPyJnXFFGfXYjsKmce`). De map zelf is niet
+  gewijzigd en staat niet in de repo of in Supabase.
+- Nieuw veld `extern` op een tegel in `APPS`. Staat het er, dan haalt
+  `haalVersie` niets op: het versievak toont de tekst uit `extern`
+  ("in Claude") en de regel eronder "buiten de suite · geen versiecheck",
+  zonder foutkleur. Tegels zonder `extern` werken als voorheen.
+- De tegel staat er voor iedereen, ook uitgelogd (besluit Gian 03-12-2026).
+  De map is in Claude alleen voor Gian open: de tegel werkt alleen in een
+  browser waarin hij bij Claude is ingelogd.
+- Getest: JS parse (node), div- en scripttagbalans, en `haalVersie` uit het
+  gepatchte bestand gesneden en gedraaid met een nagemaakte pagina
+  (externe tegel: geen fetch, geen foutklasse; gewone tegel: als voorheen).
+  Niet in de browser en niet op de iMac getest.
+
 ## v0.4.0 — Tegel Wagenpark (22-11-2026)
 
 - Nieuwe tegel **Wagenpark** (`wagenpark.html`, changelog `CHANGELOG_wagenpark.md`) na Personeel. Verder ongewijzigd.
