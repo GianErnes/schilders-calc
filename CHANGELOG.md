@@ -1,3 +1,36 @@
+## v4.132.1 — Controle: de melding over online akkoord bij opties klopte niet meer (2026-12-03)
+
+Gebouwd op v4.132.0, live opgehaald van GitHub op 3-12-2026 rond 21:58 uur bij de start en opnieuw om 22:01 uur direct voor het patchen (2.255.537 bytes, beide keren identiek). De projectkopie stond op v4.128.0 en is niet gebruikt. Alleen `index.html`. Geen SQL, geen Edge Function.
+
+**Aanleiding**
+- Gian, 3-12-2026, met een schermafbeelding van het controlepaneel: onder Ter overweging stond "De offerte heeft 6 opties. Online akkoord geven kan alleen op de basis; kiest de klant een optie, leg die dan vast in het blok Opties voor de klant." Zijn vraag: "Waarom, het kan toch wel?"
+- GEMETEN 3-12-2026 in de live index.html v4.132.0: de zin stond als vaste tekst in de harde controle (`_controleerVerzamel`, r.6185) en dateert van v4.125.0, toen online kiezen nog niet bestond. De voorwaarde was: opties aanwezig, geen keuze vastgelegd, niets aangevinkt. `_optTabelVoorLink` (r.17061) geeft de link in precies die situatie het merkteken `online = 1`, mits er geen fouten zijn en elke samenstelling is doorgerekend. De melding zei dus het omgekeerde van wat de app sinds v4.131.0 doet.
+- GEMETEN, zelfde bestand: de melding komt niet van de leescontrole (Claude, Edge Function `offerte-leescontrole`). Die krijgt via `_leescontroleVerzamel` geen opties mee. Beide lagen tonen wel hetzelfde kopje "Ter overweging · kan kloppen, maar sta er even bij stil"; daardoor leek het een melding van Claude.
+- GEMETEN, zelfde bestand: een tweede verouderde zin op r.17228, onder het veld "Zin onder de opties op de offerte": "online zelf kiezen volgt in stap 2".
+- Besluit Gian 3-12-2026: "foute melding weg". De omgekeerde waarschuwing (opties aanwezig, maar de klant kan op deze link niet online kiezen) is voorgesteld en niet gekozen; die is niet gebouwd.
+
+**Over het versienummer**
+- Het nummer v4.132.1 was op 29-11-2026 toegezegd aan "venster Accordeerlink zegt de reden" (uploadtaak van die dag in de Takenapp). Die versie is nooit op GitHub gekomen (GEMETEN 3-12-2026: live v4.132.0, `test_reden_v4.132.1.js` geeft 404) en Gian vond de bestanden niet terug. In de chatgeschiedenis is het laatste antwoord van die chat leeg (GEMETEN 3-12-2026); VERMOEDEN: de levering is nooit bij Gian aangekomen. Het nummer is hier opnieuw gebruikt. De wijziging aan het venster Accordeerlink zit dus NIET in deze versie en moet opnieuw gebouwd worden. Duiken de bestanden van 29-11 alsnog op: niet uploaden.
+
+**Gewijzigd**
+- `_controleerVerzamel`: de melding onder Ter overweging is vervallen. De rest van het optieblok in de controle is ongewijzigd: fouten in de opties blijven blokkerend, waarschuwingen en een optie zonder omschrijving voor de klant blijven onder Controleer.
+- Blok Opties voor de klant, onder het veld "Zin onder de opties op de offerte": "Leeg laten = geen zin. De klant kiest online zelf bij zijn digitale akkoord. Heb jij hieronder al een keuze vastgelegd, dan geldt het akkoord voor die keuze."
+- Versieankers: `APP_VERSION`, welkomstkop, een nieuwe eerste introalinea en de bovenste regel van `RELEASE_HIGHLIGHTS`.
+
+**Niet gewijzigd**
+- De rekenkern, `_optBereken`, `_optTabelVoorLink`, de link, de klantpagina, de leescontrole en alle Edge Functions. In het hele bestand zijn 6 regels nieuw of gewijzigd en is het 2 regels langer (GEMETEN door de test).
+
+**Getest**
+- `test_melding_v4.132.1.js`: 20 controles, 20 goed. Aanroep: `node test_melding_v4.132.1.js <index.html v4.132.0> <index.html v4.132.1>`.
+  - Poorten: `node --check` op het inline scriptblok; div-balans en scripttagbalans gelijk aan v4.132.0; de vier ankers in index.html op v4.132.1.
+  - Het optieblok van de controle, uit beide bestanden gesneden en gedraaid. IJkpunt: v4.132.0 geeft bij zes opties op de basis de melding van de schermafbeelding; v4.132.1 geeft daar geen enkele melding. Verder: een optie op de basis, een vastgelegde keuze, een fout in de opties, een waarschuwing, een optie zonder omschrijving en een calculatie zonder opties; daar is de uitkomst gelijk aan v4.132.0.
+  - De oude zinnen komen niet meer voor; de nieuwe regel staat er precies een keer.
+- In die test is `_optBereken` nagemaakt (de uitkomst wordt aangereikt). Dat is voldoende voor wat hier is gewijzigd: de regel die de melding maakte las alleen `n`, `keuze` en `huidig` uit die uitkomst.
+
+**Niet getest**
+- **In de echte browser.** Af is het pas als Gian de controle opent op een offerte met opties waar niets is vastgelegd en de melding daar niet meer ziet, en in het blok Opties voor de klant de nieuwe regel onder het zinveld leest.
+- De bestaande testsets (`test_keuzes_v4.128.0.js`, `test_posten_v4.129.0.js`, `test_optieregel_v4.129.1.js`, `test_veilig_v4.132.0.js`) zijn niet opnieuw gedraaid. Er is geen rekenende of schrijvende code gewijzigd; dat is gemeten met de regeltelling hierboven.
+
 ## v4.132.0 — Opties veilig: de app zegt alleen "gelukt" als het in de database staat (2026-11-29)
 
 Gebouwd op v4.131.2, live opgehaald van GitHub op 29-11-2026 bij de start en opnieuw direct voor het patchen (2.237.739 bytes, beide keren identiek). Stap 2 uit het Controlerapport 2026-11-29: bevindingen 3, 5, 6, 7, 8 en 9. `index.html` en één kolom in de database. Geen Edge Function.

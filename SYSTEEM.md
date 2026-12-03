@@ -8022,3 +8022,26 @@ Vervolg op de sectie van 19 november 2026 over voorbereidingstaken per plannings
 - Zeker is wel: blok 4 wordt met elke cronrun trager, want de tabel groeit en wordt niet opgeruimd.
 
 Er is niets gebouwd. Het meetbestand `start_02_meting_status_timeout.sql` (alleen lezen) is op 3-12-2026 geleverd en hoeft niet in de repo. `start_01_systeem_status.sql` staat niet in de openbare repo (GEMETEN 3-12-2026: 404 in de hoofdmap en in `sql/`); de geldende tekst van de functie is die uit `pg_get_functiondef`.
+
+## Ook op 3 december 2026: de melding over online akkoord bij opties is weg (index.html v4.132.1, geen SQL, geen Edge Function)
+
+**Wat er was.** In het controlepaneel van een calculatie met opties stond onder Ter overweging: "Online akkoord geven kan alleen op de basis; kiest de klant een optie, leg die dan vast in het blok Opties voor de klant." Die zin kwam uit v4.125.0 (20-11-2026). Sinds v4.131.0 (25-11-2026) kiest de klant bij zijn digitale akkoord zelf; de zin is toen blijven staan (GEMETEN 3-12-2026 in index.html v4.132.0, r.6185 en r.17061).
+
+**Wat er nu is.** De melding is weg. De regel onder het veld "Zin onder de opties op de offerte" zegt nu dat de klant online zelf kiest, en dat het akkoord voor jouw keuze geldt als jij er al een hebt vastgelegd. Verder is er niets gewijzigd: niet aan het rekenen, niet aan de link, niet aan de klantpagina.
+
+**Goed om te weten: het controlepaneel heeft twee lagen met hetzelfde kopje.**
+
+| Laag | Wat het is | Waar het staat | Kosten |
+|---|---|---|---|
+| 1. Harde controles | Vaste regels in de app. Geen AI. De tekst van elke melding staat letterlijk in `index.html`. | `_controleerVerzamel`, getoond door `_ctlRenderLaag1` | Geen |
+| 2. Leescontrole | Claude leest de teksten voor de klant na. | Edge Function `offerte-leescontrole`, aangeroepen door `_leescontroleStart`; wat er meegaat staat in `_leescontroleVerzamel` | Per beurt, gelogd in `offerte_controle_log` |
+
+Beide lagen tonen "Ter overweging · kan kloppen, maar sta er even bij stil". Klopt een melding niet, zoek dan eerst de zin op in `index.html`: staat hij er letterlijk, dan is het laag 1 en volstaat een tekstwijziging in de app. De leescontrole krijgt geen opties mee en kan er dus niets over zeggen (GEMETEN 3-12-2026, `_leescontroleVerzamel`).
+
+**Als het misgaat.** Terug naar v4.132.0 kan zonder iets anders aan te raken; dan staat de oude melding er weer.
+
+**Niet gebouwd (voorgesteld, niet gekozen).** Een waarschuwing voor het omgekeerde geval: de offerte heeft opties, maar de klant kan op deze link niet online kiezen (een keuze is al vastgelegd, of er zit een fout in de opties). Het venster Accordeerlink zegt bij een open link al of de klant online kan kiezen (sinds v4.131.0).
+
+**Let op het versienummer.** Op 29-11-2026 was v4.132.1 toegezegd aan "venster Accordeerlink zegt de reden". Die versie is nooit op GitHub gekomen en de bestanden zijn op 3-12-2026 niet teruggevonden; het nummer is voor deze wijziging gebruikt. Wat toen ook in SYSTEEM.md zou komen, staat er dus nog niet: dat proef F van v4.132.0 op 29-11-2026 geslaagd is, en dat de klacht over opnieuw inloggen op de iPhone over de voorraad-app ging en niet over deze suite. Dat hoort bij de herbouw van die wijziging. Een oudere `index.html` of `SYSTEEM.md` met het opschrift v4.132.1 van 29-11 niet meer uploaden.
+
+**Getest.** `test_melding_v4.132.1.js` (20 controles): `node test_melding_v4.132.1.js <index.html v4.132.0> <index.html v4.132.1>`. **Niet getest:** in de echte browser; dat doet Gian op een offerte met opties.
