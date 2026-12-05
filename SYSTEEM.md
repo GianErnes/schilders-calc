@@ -34,7 +34,7 @@ rechtstreeks met Supabase.
 
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
-| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.119.0 (13-11-2026) |
+| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.132.2 (05-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
@@ -747,7 +747,7 @@ notitie tijdens de opname over. Dit is gekozen en geen vergeten risico.
 | `offerte-wachtrij` | Calc | verstuurt ingeplande offertes uit `offerte_verzendwachtrij` door `offerte-verzenden` aan te roepen (v4.110.0, 6 november 2026) |
 | `onderaannemer-aanvraag` | Calc | offerteaanvraag per mail aan een vaste onderaannemer (steiger, timmerwerk, glas, installatie) met foto's; logrij in `calculatie_aanvragen` en opvolgtaak; sinds 29-10-2026, vervangt `steiger-aanvraag` (26-09) |
 | `reisafstand` | Calc | rijafstand naar het werkadres |
-| `yoobi-klant` | Calc | klantgegevens uit Yoobi lezen; sinds v4.112.0 ook relatie + contactpersoon aanmaken vanuit een boeking (aparte schrijfkoppeling, alleen POST customers/getCustomerByEmail; poort `YOOBI_SCHRIJF_AAN=1`, anders droogloop). Functieversie 38 (08-11-2026): slot `opname_boekingen.yoobi_bezig_op` tegen dubbel aanmaken, status `aangemaakt_niet_teruggeschreven` |
+| `yoobi-klant` | Calc | klantgegevens uit Yoobi lezen; sinds v4.112.0 ook relatie + contactpersoon aanmaken vanuit een boeking (aparte schrijfkoppeling, alleen POST customers/getCustomerByEmail; poort `YOOBI_SCHRIJF_AAN=1`, anders droogloop). Functieversie 38 (08-11-2026): slot `opname_boekingen.yoobi_bezig_op` tegen dubbel aanmaken, status `aangemaakt_niet_teruggeschreven`. Functieversie 41 (01-12-2026): de leesroute `?code=` geeft per contactpersoon ook `voorletters`, `voornaam`, `tussenvoegsel` en `achternaam` los mee; `naam` blijft erbij voor een app van voor v4.132.2 |
 | `yoobi-taken-sync` | Taken | taken en projectnamen uit Yoobi |
 
 `offerte-herinnering` wordt zowel door cron als vanuit de app aangeroepen.
@@ -8100,3 +8100,50 @@ De proeftaak is na de proef verwijderd. De testbestanden staan niet in de repo.
 3. Meld in de chat hoe de taak heette; Claude leest dan `vooraf_min`, `vooraf_gemeld_voor`, `mail_op` en `push_op` na in de database.
 
 **Open.** VERMOEDEN, niet gemeten: een melding vooraf van 1 dag bij een taak op maandagochtend komt op zondagochtend; of dat gewenst is moet het gebruik uitwijzen.
+
+## Ook op 5 december 2026: de voornaam van de contactpersoon komt niet meer op de offerte (index.html v4.132.2, Edge Function yoobi-klant functieversie 41 van 1 december, geen SQL)
+
+**Wat er was.** Bij Klant uit Yoobi kreeg de app de naam van de contactpersoon als één stuk tekst (voornaam, tussenvoegsel en achternaam aan elkaar, zonder voorletters) en raadde hij wat wat was. De voornaam kwam daardoor in het vakje Tussenvoegsel, en zo op de offerte achter t.a.v. en in de aanhef (gemeld door Gian op 1-12-2026).
+
+**Hoe het nu loopt.**
+
+| Stap | Waar | Wat |
+|---|---|---|
+| 1 | Yoobi | Kent `initials`, `firstname`, `infix` en `lastname` als losse velden per contactpersoon |
+| 2 | Edge Function `yoobi-klant`, route `?code=`, `mapContacten` (functieversie 41, live sinds 1-12-2026 14:30 uur) | Geeft per contactpersoon `naam`, `email`, `telefoon` en los `voorletters`, `voornaam`, `tussenvoegsel`, `achternaam` |
+| 3 | `index.html`, `_yoobiRenderDetail` | Toont de contactpersonen en onthoudt de lijst in `_yoobiContactenHuidig`; onder elke naam de regel "Op de offerte: ..." |
+| 4 | `index.html`, `_yoobiVulIn` → `_yoobiContactDelen` | Zet voorletters, tussenvoegsel en achternaam in `offerte_config.contactpersoon`. De voornaam wordt niet bewaard |
+| 5 | `_offContactVol`, `_offAanhef` (ongewijzigd) | Maken de t.a.v.-regel en de aanhef uit die drie vakjes |
+
+**De regels in stap 4.**
+- Yoobi heeft voorletters: die gaan er letterlijk in, ook als ze slordig zijn ingevoerd (zonder punt, of een voornaam in het voorlettersveld). Verbeteren doe je in Yoobi.
+- Yoobi heeft geen voorletters maar wel een voornaam: de voorletter komt uit de voornaam (`_yoobiVoorletterUitVoornaam`, die `_yoobiInitialen` van het venster Naar Yoobi gebruikt). Nick wordt N., twee voornamen geven twee letters, voorletters in het voornaamveld blijven. Het venster zegt dan "(voorletters uit de voornaam)".
+- Yoobi heeft geen van beide, of de voornaam is geen naam: het vakje Voorletters blijft leeg; het venster zegt "(geen voorletters in Yoobi)" en de controle van de offerte meldt de ontbrekende voorletters.
+- De losse delen komen niet mee (oudere koppeling, of een lege achternaam): terugval op `_yoobiSplitContactVeilig`. Die raadt uit de aaneengeplakte naam, maar zet alleen echte tussenvoegsels (lijst `YOOBI_TUSSENVOEGSELS`) in dat vakje. Het venster zegt dan "(naam geraden, controleer de vakjes)".
+
+**De stand in Yoobi (GEMETEN 5-12-2026 in de spiegel `yoobi_klanten`, kolom `ruw`).** 850 contactpersonen: 644 met voorletters, 132 met alleen een voornaam, 74 zonder beide. Zo tel je het na:
+
+```sql
+with cp as (
+  select jsonb_array_elements(k.ruw->'contactpersons') as p
+  from yoobi_klanten k where jsonb_typeof(k.ruw->'contactpersons') = 'array'
+)
+select count(*) as contactpersonen,
+  count(*) filter (where coalesce(trim(p->>'initials'),'') <> '') as met_voorletters,
+  count(*) filter (where coalesce(trim(p->>'initials'),'') = '' and coalesce(trim(p->>'firstname'),'') <> '') as alleen_voornaam,
+  count(*) filter (where coalesce(trim(p->>'initials'),'') = '' and coalesce(trim(p->>'firstname'),'') = '') as geen_van_beide
+from cp;
+```
+
+**Niet gemeten.** Of de detailroute van Yoobi (`customers/{code}?expand=all`, die de import gebruikt) de voorletters net zo meegeeft als de lijstroute van de spiegel. Vanuit de bouwsessie was de koppeling niet aan te roepen. Het venster beslist het: staat er bij een contactpersoon die in Yoobi voorletters heeft "(voorletters uit de voornaam)", dan geeft de detailroute ze niet mee. De offerte is dan nog steeds goed, omdat de voorletter uit de voornaam komt.
+
+**Als het misgaat.**
+- Het venster zegt overal "(naam geraden, controleer de vakjes)": de koppeling levert de delen niet. Kijk welke functieversie van `yoobi-klant` live staat; het moet 41 of nieuwer zijn. Tot die tijd werkt de app door op de terugval en zet hij geen voornaam meer in het tussenvoegsel.
+- Terug naar v4.132.1 kan zonder iets anders aan te raken; de koppeling geeft de oude vorm `naam` nog steeds mee. Dan komt de voornaam weer in het tussenvoegsel.
+- Bestaande calculaties zijn niet omgezet. Staat er nog een voornaam in het vakje Tussenvoegsel: leegmaken, of de klant opnieuw ophalen.
+
+**Bewust niet gedaan.** De klantnaam van een particulier komt nog uit de relatienaam via de oude splitser (`_yoobiKlantAchternaam`). De aanspreekvorm wordt niet uit het geslacht in Yoobi gehaald. De twee oude VvE-calculaties op verloren met een voornaam in het tussenvoegsel zijn niet aangepast.
+
+**Open.** Of de bron van functieversie 41 ook in de besloten repo `ernes-edge-functions` staat, is vanuit deze sessie niet te zien.
+
+**Getest.** `test_voorletter_v4.132.2.js` (76 controles, met een tegenproef): `node test_voorletter_v4.132.2.js <index.html v4.132.1> <index.html v4.132.2>`. **Niet getest:** in de echte browser met de echte koppeling; dat doet Gian met de VvE van de aanleiding.

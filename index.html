@@ -2550,8 +2550,9 @@
 
   <section class="panel active" id="dashboard">
     <div class="intro intro-collapsible collapsed" id="introBlock">
-      <h2 onclick="document.getElementById('introBlock').classList.toggle('collapsed')" style="cursor:pointer; user-select:none;"><span class="intro-caret">▸</span> Welkom bij v4.132.1</h2>
+      <h2 onclick="document.getElementById('introBlock').classList.toggle('collapsed')" style="cursor:pointer; user-select:none;"><span class="intro-caret">▸</span> Welkom bij v4.132.2</h2>
       <div class="intro-body">
+        <p><strong>◇ Klant uit Yoobi: de voornaam komt niet meer op de offerte (v4.132.2).</strong> Op een offerte stond achter t.a.v. de voorletter én de voornaam van de contactpersoon, bijvoorbeeld <em>de heer J. Jan Jansen</em>. De app kreeg de naam van de contactpersoon als één stuk tekst en moest raden wat de voornaam was; die belandde in het vakje Tussenvoegsel. Yoobi kent voorletters, voornaam, tussenvoegsel en achternaam als losse velden, en de koppeling geeft ze sinds 1 december ook los door. De app zet ze nu één op één in de vakjes Voorletters, Tussenvoegsel en Achternaam; de voornaam komt nergens meer. Staat er in Yoobi wel een voornaam maar geen voorletters, dan maakt de app de voorletter uit de voornaam: Nick wordt N. In het venster <strong>Klant uit Yoobi</strong> zie je onder elke contactpersoon hoe de naam op de offerte komt. Bestaande calculaties veranderen niet; daar maak je het vakje Tussenvoegsel zelf leeg of haal je de klant opnieuw op. Geen SQL nodig.</p>
         <p><strong>◇ Controle: de melding over online akkoord bij opties klopte niet meer (v4.132.1).</strong> Bij een offerte met opties stond in de controle onder <em>Ter overweging</em> dat de klant online alleen akkoord kan geven op de basis. Dat was zo tot 25 november; sindsdien kiest de klant bij zijn digitale akkoord zelf zijn opties. De melding is weg. Ook de kleine regel onder het veld <strong>Zin onder de opties op de offerte</strong> zei nog dat online kiezen later zou komen; daar staat nu hoe het werkt. Aan het rekenen, de link en de klantpagina is niets veranderd.</p>
         <p><strong>◇ Opties: de app zegt alleen “gelukt” als het in de database staat (v4.132.0).</strong> Een keuze vastleggen is voortaan alles of niets. Mislukt er onderweg iets, bijvoorbeeld doordat de verbinding wegvalt, dan zet de app de regels en de posten onderaan terug zoals ze stonden en meldt hij dat er niets is gewijzigd. Lukt ook het terugzetten niet, dan zegt de app eerlijk dat hij de stand niet kent en wat je moet doen. Bij een online akkoord van de klant krijgt elke storing haar eigen melding: geen antwoord van de database is iets anders dan een collega die je voor was. In het venster <strong>Accordeerlink</strong> staat nu hoe de keuze van de klant is afgehandeld: verwerkt in de calculatie, stond er al, of met de hand geregeld. Blijft een verwerking halverwege hangen, dan vraagt de app bij het volgende openen of hij haar moet afmaken. De app kijkt naar een online akkoord als je de calculatie opent en als je er iets in doet; hij kijkt niet uit zichzelf elke vijf minuten, zoals eerder was opgeschreven. Bij elk akkoord krijg je de mail op info@.</p>
         <p><strong>◇ Bij elke optie staat waar ze voor geldt (v4.131.2).</strong> Een optie toonde alleen haar titel, jouw omschrijving en de meerprijs. Bij twee opties met bijna dezelfde titel wist de klant niet meer welke bij welk deel van het werk hoorde. Voortaan zet de app onder de titel vanzelf een regel <em>Geldt voor</em>, met hoofdgroep, onderdeel en (als je die hebt ingevuld) de omschrijving van de regel, bijvoorbeeld <em>Geldt voor: Buiten › Voorgevel › Kozijnen</em>. Het verfsysteem staat er nooit in. De regel staat op het offertedocument, bij de vinkjes op de klantpagina, in de bevestigingsmail, in het seintje naar info@ en op de akkoordbevestiging. In het blok <strong>Opties voor de klant</strong> zie je onder de omschrijving wat de klant te lezen krijgt, en er komt een melding als twee opties dezelfde titel hebben. Geldt voor links die je vanaf nu maakt. Op de telefoon staat het vinkje weer naast de titel.</p>
@@ -4172,7 +4173,7 @@ Hout binnen;Gronden;m²;6;0,10</div>
 // ============================================================
 // VERSIE — één plek voor alle UI-versie-displays
 // ============================================================
-const APP_VERSION = 'v4.132.1';
+const APP_VERSION = 'v4.132.2';
 // v4.64.0 - Alleen dit account mag de Calculatie-app gebruiken. Andere accounts
 // worden bij inloggen of sessieherstel direct weer uitgelogd (zie _showApp).
 // Dit is een controle in de app, geen database-beveiliging: de policies op de
@@ -4595,6 +4596,7 @@ const MATERIAAL_GROEPEN = [
 // v3.18.0 — Versie-geschiedenis: 1-regel highlights per versie sinds v3.8.
 // Newest first. Bij elke nieuwe versie 1 regel BOVENAAN toevoegen.
 const RELEASE_HIGHLIGHTS = [
+  { v: '4.132.2', d: '2026-12-05', h: 'Klant uit Yoobi: voorletters, tussenvoegsel en achternaam van de contactpersoon komen los uit Yoobi in de vakjes; de voornaam komt niet meer in het tussenvoegsel en dus niet meer op de offerte. Geen voorletters in Yoobi: de eerste letter van de voornaam. Het venster toont hoe de naam op de offerte komt. Edge Function yoobi-klant functieversie 41 (staat al live).' },
   { v: '4.132.1', d: '2026-12-03', h: 'Controle: de verouderde melding dat online akkoord bij opties alleen op de basis kan is weg; de regel onder het veld Zin onder de opties zegt nu dat de klant online zelf kiest.' },
   { v: '4.132.0', d: '2026-11-29', h: 'Opties veilig: keuze vastleggen is alles of niets (regels, staartposten en aantekening), elke schrijfopdracht wordt afgewacht en gecontroleerd; online akkoord: eigen melding per storing, zoeken met tijdslimiet, het venster Accordeerlink zegt hoe de keuze is afgehandeld, een blijven hangen verwerking wordt bij het openen herkend en afgemaakt. Eén kolom (sql/opties_05_afhandeling.sql). Geen Edge Function.' },
   { v: '4.131.2', d: '2026-11-25', h: 'Opties: onder elke titel de regel Geldt voor (hoofdgroep, onderdeel, omschrijving van de regel) op het document, de klantpagina, in mail B en C en op de akkoordbevestiging; melding bij twee opties met dezelfde titel; vinkje naast de titel op de telefoon. Nieuwe versie van Edge Function offerte-accord (45).' },
@@ -7113,10 +7115,14 @@ function ctlLogToggle(i) {
 const YOOBI_FUNCTIE_URL = SUPABASE_URL + '/functions/v1/yoobi-klant';
 const CRAFT_FUNCTIE_URL = SUPABASE_URL + '/functions/v1/craft-werkvoorbereiding';
 let _yoobiHuidig = null; // laatst opgehaalde relatie-detail
+// v4.132.2 — de contactpersonen van het laatst getoonde detail, in de volgorde van de
+// keuzerondjes. _yoobiVulIn haalt hier de losse naamdelen van de gekozen persoon uit.
+let _yoobiContactenHuidig = [];
 
 function openYoobiZoek() {
   if (!data.calc) { _toast('Open eerst een calculatie.'); return; }
   _yoobiHuidig = null;
+  _yoobiContactenHuidig = [];
   const veld = document.getElementById('yoobiZoekVeld');
   if (veld) veld.value = '';
   const res = document.getElementById('yoobiResultaten'); if (res) res.innerHTML = '';
@@ -7916,6 +7922,8 @@ function _yoobiRenderDetail(r) {
   // v3.99.0 — alle contactpersonen; terugval op de oude enkele contactpersoon.
   let contacten = Array.isArray(r.contacten) ? r.contacten.filter(c => c && (c.naam || c.email)) : [];
   if (!contacten.length && (r.contactpersoon || r.emailContactpersoon)) contacten = [{ naam: r.contactpersoon || '', email: r.emailContactpersoon || '', telefoon: r.telefoon || '' }];
+  // v4.132.2 — dezelfde lijst, in dezelfde volgorde als de keuzerondjes, voor _yoobiVulIn.
+  _yoobiContactenHuidig = contacten;
   const ktLabel = _offKlanttypeLabel(_yoobiMapKlanttype(r.klanttype));
   const _rij = (label, waarde) => `<div style="display:flex; gap:0.6rem; padding:0.15rem 0;"><span style="min-width:9rem; color:var(--muted);">${_offEsc(label)}</span><span>${waarde ? _offEsc(waarde) : '<span style=\"color:var(--muted);\">—</span>'}</span></div>`;
   // v4.10.3 — contactpersonen als keuzelijst, maar bij maar één mogelijkheid geen keuzerondje:
@@ -7931,9 +7939,10 @@ function _yoobiRenderDetail(r) {
     const telTxt = co.telefoon ? `<span style="color:var(--muted);">, ${_offEsc(co.telefoon)}</span>` : '';
     contactBlok = `<div style="margin:0.5rem 0 0.2rem; font-weight:600;">Contactpersoon</div>`
       + `<input type="radio" name="yoobiContactKeuze" value="0" data-naam="${_offEsc(co.naam || '')}" data-email="${_offEsc(co.email || '')}" data-telefoon="${_offEsc(co.telefoon || '')}" checked style="display:none;">`
-      + `<div style="font-size:0.85rem;"><strong>${_offEsc(co.naam || '(naamloos)')}</strong>${mailTxt}${telTxt}</div>`;
+      + `<div style="font-size:0.85rem;"><strong>${_offEsc(co.naam || '(naamloos)')}</strong>${mailTxt}${telTxt}</div>`
+      + _yoobiContactOfferteRegel(co, false);
   } else {
-    const lijst = contacten.map((co, i) => `<label style="display:flex; align-items:center; gap:0.45rem; font-weight:400; font-size:0.85rem; cursor:pointer; padding:0.12rem 0;"><input type="radio" name="yoobiContactKeuze" value="${i}" data-naam="${_offEsc(co.naam || '')}" data-email="${_offEsc(co.email || '')}" data-telefoon="${_offEsc(co.telefoon || '')}" ${i === 0 ? 'checked' : ''} style="width:auto; margin:0;"> <strong>${_offEsc(co.naam || '(naamloos)')}</strong>${co.email ? ` <span style="color:var(--muted);">${_offEsc(co.email)}</span>` : ' <span style="color:var(--muted);">(geen e-mail)</span>'}${co.telefoon ? ` <span style="color:var(--muted);">✆ ${_offEsc(co.telefoon)}</span>` : ''}</label>`).join('');
+    const lijst = contacten.map((co, i) => `<label style="display:flex; align-items:center; gap:0.45rem; font-weight:400; font-size:0.85rem; cursor:pointer; padding:0.12rem 0;"><input type="radio" name="yoobiContactKeuze" value="${i}" data-naam="${_offEsc(co.naam || '')}" data-email="${_offEsc(co.email || '')}" data-telefoon="${_offEsc(co.telefoon || '')}" ${i === 0 ? 'checked' : ''} style="width:auto; margin:0;"> <strong>${_offEsc(co.naam || '(naamloos)')}</strong>${co.email ? ` <span style="color:var(--muted);">${_offEsc(co.email)}</span>` : ' <span style="color:var(--muted);">(geen e-mail)</span>'}${co.telefoon ? ` <span style="color:var(--muted);">✆ ${_offEsc(co.telefoon)}</span>` : ''}</label>${_yoobiContactOfferteRegel(co, true)}`).join('');
     contactBlok = `<div style="margin:0.5rem 0 0.2rem; font-weight:600;">Contactpersoon (kies wie op de offerte komt)</div>${lijst}`;
   }
   // E-mailkeuze: alleen een keuzerondje tonen als er echt iets te kiezen valt (apart factuuradres).
@@ -7992,6 +8001,79 @@ function _yoobiSplitContact(s) {
   const achternaam = tokens.pop() || '';
   const tussenvoegsel = tokens.join(' ');
   return { voorletters: vl.join(' '), tussenvoegsel, achternaam };
+}
+
+// v4.132.2 — voorletters uit de voornaam, voor een contactpersoon die in Yoobi wel een
+// voornaam maar geen voorletters heeft (besluit Gian 01-12-2026: Nick wordt N.). Zelfde
+// regel als bij Naar Yoobi (_yoobiInitialen): twee voornamen geven twee letters, en staan
+// er in het voornaamveld al voorletters (R., A.J.M.), dan blijven die. Een aanhef vooraan
+// (Mevrouw P.) telt niet mee. Is er niets betrouwbaars van te maken (titel en naam door
+// elkaar, cijfers), dan blijft het leeg en meldt de controle de ontbrekende voorletters.
+function _yoobiVoorletterUitVoornaam(voornaam) {
+  let s = (voornaam == null ? '' : String(voornaam)).trim();
+  s = s.replace(/^(de\s+heer|dhr\.?|heer|mevrouw|mevr\.?|mw\.?|familie|fam\.?)\s+/i, '').trim();
+  if (!s) return '';
+  const w = s.split(/\s+/);
+  const letter = /[A-Za-zÀ-ÖØ-öø-ÿ]/;
+  if (!w.every(x => /^[A-Za-zÀ-ÖØ-öø-ÿ.'’-]+$/.test(x) && letter.test(x))) return '';
+  const metPunt = w.filter(x => /\./.test(x)).length;
+  if (metPunt > 0 && metPunt < w.length) return '';
+  return _yoobiInitialen(w);
+}
+
+// v4.132.2 — terugval als de koppeling de losse naamdelen niet levert: het raden van
+// voorheen, maar een voornaam komt niet meer in het tussenvoegsel. In dat vakje komen
+// alleen echte tussenvoegsels (van, de, van der); woorden daarvoor zijn voornamen en
+// vervallen. Voorletters alleen als ze er als voorletters staan. Zonder tussenvoegsel is
+// het laatste woord de achternaam.
+function _yoobiSplitContactVeilig(s) {
+  s = (s == null ? '' : String(s)).trim();
+  const leeg = { voorletters: '', tussenvoegsel: '', achternaam: '' };
+  if (!s) return leeg;
+  const tokens = s.split(/\s+/);
+  const isInit = t => { const x = t.replace(/\./g, ''); return x.length >= 1 && x.length <= 4 && /^[A-Za-z]+$/.test(x) && x === x.toUpperCase(); };
+  const vl = [];
+  while (tokens.length > 1 && isInit(tokens[0])) vl.push(tokens.shift());
+  const voorletters = vl.join(' ');
+  let i = -1;
+  for (let k = 0; k < tokens.length - 1; k++) { if (_yoobiIsTussenvoegsel(tokens[k])) { i = k; break; } }
+  if (i < 0) return { voorletters, tussenvoegsel: '', achternaam: tokens[tokens.length - 1] || '' };
+  let j = i;
+  while (j < tokens.length - 1 && _yoobiIsTussenvoegsel(tokens[j])) j++;
+  return { voorletters, tussenvoegsel: tokens.slice(i, j).join(' '), achternaam: tokens.slice(j).join(' ') };
+}
+
+// v4.132.2 — naamdelen van een Yoobi-contactpersoon voor het Offerte-blok. Levert de
+// koppeling (yoobi-klant functieversie 41 of nieuwer) de delen los, dan gaan die een op
+// een in de vakjes en wordt er niet geraden. De voornaam wordt nergens bewaard.
+// bron zegt hoe het is gegaan:
+//   'yoobi'            voorletters, tussenvoegsel en achternaam uit Yoobi
+//   'voornaam'         als 'yoobi', maar de voorletters komen uit de voornaam
+//   'geen-voorletter'  als 'yoobi', maar Yoobi heeft geen voorletters en geen bruikbare voornaam
+//   'geraden'          de delen kwamen niet mee; terugval op _yoobiSplitContactVeilig
+function _yoobiContactDelen(co) {
+  const t = v => (v == null ? '' : String(v).trim());
+  const los = !!co && typeof co === 'object' && typeof co.achternaam === 'string' && t(co.achternaam) !== '';
+  if (!los) return { delen: _yoobiSplitContactVeilig(co && co.naam), bron: 'geraden' };
+  let voorletters = t(co.voorletters);
+  let bron = 'yoobi';
+  if (!voorletters) {
+    voorletters = _yoobiVoorletterUitVoornaam(co.voornaam);
+    bron = voorletters ? 'voornaam' : 'geen-voorletter';
+  }
+  return { delen: { voorletters, tussenvoegsel: t(co.tussenvoegsel), achternaam: t(co.achternaam) }, bron };
+}
+
+// v4.132.2 — regel in het venster Klant uit Yoobi: zo komt de naam in de vakjes van de
+// contactpersoon, en waar de voorletters vandaan komen als dat niet Yoobi zelf is.
+function _yoobiContactOfferteRegel(co, inspringen) {
+  const r = _yoobiContactDelen(co);
+  const naam = [r.delen.voorletters, r.delen.tussenvoegsel, r.delen.achternaam].filter(Boolean).join(' ');
+  if (!naam) return '';
+  const toel = r.bron === 'voornaam' ? ' (voorletters uit de voornaam)'
+    : r.bron === 'geen-voorletter' ? ' (geen voorletters in Yoobi)'
+    : r.bron === 'geraden' ? ' (naam geraden, controleer de vakjes)' : '';
+  return `<div class="yoobi-contact-offerte" style="font-size:0.8rem; color:var(--muted);${inspringen ? ' padding:0 0 0.2rem 1.45rem;' : ''}">Op de offerte: ${_offEsc(naam)}${_offEsc(toel)}</div>`;
 }
 
 // Yoobi-klanttype naar app-waarde. VvE komt bij Yoobi als Zakelijk binnen.
@@ -8064,7 +8146,16 @@ function _yoobiVulIn() {
     const contactMail = gekozenContact ? (gekozenContact.dataset.email || '') : (r.emailContactpersoon || '');
     // v4.38.0 - nummer van de gekozen contactpersoon, anders dat van de relatie.
     const contactTel = gekozenContact ? (gekozenContact.dataset.telefoon || '') : '';
-    cfg.contactpersoon = _yoobiSplitContact(contactNaam);
+    // v4.132.2 — de losse naamdelen van de gekozen contactpersoon, niet meer raden uit de
+    // aaneengeplakte naam. Alleen als rondje en lijst over dezelfde persoon gaan; anders
+    // de terugval op de naam uit het rondje.
+    let _coGekozen = null;
+    if (gekozenContact) {
+      const _ix = parseInt(gekozenContact.value, 10);
+      const _kand = (Array.isArray(_yoobiContactenHuidig) && _ix >= 0) ? _yoobiContactenHuidig[_ix] : null;
+      if (_kand && (_kand.naam || '') === contactNaam) _coGekozen = _kand;
+    }
+    cfg.contactpersoon = _yoobiContactDelen(_coGekozen || { naam: contactNaam }).delen;
     const gekozenMail = document.querySelector('input[name="yoobiEmailKeuze"]:checked');
     cfg.email = (!gekozenMail || gekozenMail.value === '__contact__') ? (contactMail || r.emailRelatie || '') : gekozenMail.value;
     cfg.telefoon = contactTel || r.telefoon || '';

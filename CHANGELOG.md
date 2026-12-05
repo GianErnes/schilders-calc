@@ -1,3 +1,47 @@
+## v4.132.2 — Klant uit Yoobi: de voornaam komt niet meer op de offerte (2026-12-05)
+
+Gebouwd op v4.132.1, live opgehaald van GitHub op 5-12-2026 rond 19:50 uur bij de start en opnieuw om 19:54 uur direct voor het patchen (2.256.249 bytes, beide keren identiek). De projectkopie stond op v4.128.0 en is niet gebruikt. `index.html` en een nieuw testbestand. Geen SQL. De Edge Function `yoobi-klant` is in deze sessie niet gewijzigd: functieversie 41 stond al live.
+
+**Aanleiding**
+- Gian, 1-12-2026: op een offerte voor een VvE stond achter t.a.v. de voorletter én de voornaam van de contactpersoon ("de heer R. Ronald P."), en in de aanhef de voornaam ("Geachte heer Ronald P.").
+- GEMETEN 5-12-2026 in de live index.html v4.132.1: `_yoobiVulIn` vulde de contactpersoon met `_yoobiSplitContact(naam)`. Die functie krijgt de aaneengeplakte naam, haalt vooraan alleen woorden in hoofdletters weg (voorletters), neemt het laatste woord als achternaam en zet alles ertussen in het tussenvoegsel. Bij "voornaam achternaam" belandt de voornaam dus in het vakje Tussenvoegsel. De test bootst dat na (ijkpunt, onderdeel 1).
+- GEMETEN 5-12-2026 via de Supabase-koppeling: `yoobi-klant` staat op functieversie 41, uitgerold op 1-12-2026 om 14:30 uur. In de bron geeft `mapContacten` per contactpersoon naast `naam`, `email` en `telefoon` de velden `voorletters`, `voornaam`, `tussenvoegsel` en `achternaam` (uit `initials`, `firstname`, `infix`, `lastname`). Besluit 1 van 1-12 was daarmee al uitgevoerd; de app deed er nog niets mee.
+- Besluiten Gian 1-12-2026: (1) de koppeling geeft de naamdelen los door en houdt de oude vorm erbij; (2) de app vult de vakjes met die delen en raadt niet meer, de voornaam komt nergens op de offerte; (3) wel een voornaam maar geen voorletters in Yoobi: de eerste letter van de voornaam; (4) levert Yoobi de delen niet, dan het raden van nu, maar zonder de voornaam in het tussenvoegsel.
+
+**Eerst gemeten: komen de voorletters mee via de route van de import?**
+- GEMETEN 5-12-2026 in `yoobi_klanten` (nachtelijke spiegel, kolom `ruw`, lijst `contactpersons`): 850 contactpersonen, alle 850 hebben het veld `initials`; bij 644 is het gevuld, bij 132 is het leeg en staat er wel een voornaam, bij 74 zijn beide leeg. 74 hebben een tussenvoegsel, 0 hebben geen achternaam. De contactpersoon van de aanleiding heeft daar `initials` "R." naast een voornaam en een achternaam. (Op 1-12 was de telling 127 van 844; er is sindsdien bijgekomen.)
+- Die spiegel komt van hetzelfde Yoobi-onderdeel (klanten met hun contactpersonen), maar via de lijstroute. De import gebruikt de detailroute `customers/{code}?expand=all`.
+- NIET GEMETEN: het antwoord van de detailroute zelf. Een aanroep van `yoobi-klant` vanuit de werkruimte kwam niet door het netwerkfilter (403), en een aanroep vanuit de database is door de beveiliging van de sessie geweigerd. VERMOEDEN: de detailroute geeft `initials` net als de lijstroute. De meting die het beslist doet Gian in het venster (zie Niet getest); de app zegt daar zelf waar de voorletters vandaan komen.
+
+**Gebouwd**
+- `_yoobiContactDelen(co)`: heeft de contactpersoon een losse achternaam, dan gaan `voorletters`, `tussenvoegsel` en `achternaam` één op één in de vakjes. Er wordt niets aan verbeterd of geraden; wat in Yoobi staat, staat in de vakjes. De voornaam wordt nergens bewaard. De functie zegt erbij hoe het is gegaan (`yoobi`, `voornaam`, `geen-voorletter`, `geraden`).
+- `_yoobiVoorletterUitVoornaam(voornaam)`, besluit 3: Nick wordt N. De functie gebruikt de bestaande regel van Naar Yoobi (`_yoobiInitialen`, v4.113.0): staan er in het voornaamveld al voorletters (R., A.J.M.), dan blijven die; een aanhef vooraan (Mevrouw P.) telt niet mee. Keuze bij het bouwen: twee voornamen geven twee letters (Bert Carl wordt B.C.), gelijk aan de naamregel van 8-11; dat is ruimer dan "de eerste letter" en komt in de spiegel één keer voor. Is er niets betrouwbaars van te maken (titel en naam door elkaar), dan blijft het vakje leeg en meldt de bestaande controle dat de voorletters ontbreken.
+- GEMETEN 5-12-2026 op de 132 zonder voorletters: 120 zijn één gewone voornaam, 9 zijn voorletters in het voornaamveld, en verder "Bert Carl" (B.C.), "Mevrouw P." (P.), "Z.E.H. Deken" (leeg) en "SPS" (S.P.S., lijkt een afkorting en geen voornaam).
+- `_yoobiSplitContactVeilig(naam)`, besluit 4: de terugval. Voorletters alleen als ze er als voorletters staan; in het tussenvoegsel alleen echte tussenvoegsels (de lijst `YOOBI_TUSSENVOEGSELS` van v4.113.0); woorden daarvoor zijn voornamen en vervallen; zonder tussenvoegsel is het laatste woord de achternaam. De terugval geldt als de velden ontbreken (koppeling van voor functieversie 41, of de heel oude vorm zonder lijst) of als de achternaam leeg is.
+- `_yoobiVulIn`: zoekt de gekozen contactpersoon op in de lijst die het venster toont (`_yoobiContactenHuidig`, nieuw) en gebruikt diens delen. Gaan rondje en lijst niet over dezelfde naam, dan de terugval op de naam uit het rondje; zo komen nooit de delen van een ander in de vakjes.
+- Venster Klant uit Yoobi: onder elke contactpersoon een regel "Op de offerte: R. Jansen". Komen de voorletters uit de voornaam, dan staat erbij "(voorletters uit de voornaam)"; heeft Yoobi er geen, "(geen voorletters in Yoobi)"; is er geraden, "(naam geraden, controleer de vakjes)". Deze regel zat niet in de besluiten van 1-12; hij is toegevoegd omdat de terugval anders onzichtbaar is.
+- Versieankers: `APP_VERSION`, welkomstkop, een nieuwe eerste introalinea en de bovenste regel van `RELEASE_HIGHLIGHTS`.
+
+**Niet gewijzigd**
+- `_yoobiSplitContact` zelf, en `_yoobiKlantAchternaam` die hem gebruikt voor de klantnaam van een particulier. Staat in een relatienaam een voornaam voluit ("Dhr. Bert van Duren"), dan komt die nog steeds in de klantnaam. Dat is niet gemeld en niet aangepakt.
+- De aanspreekvorm. Yoobi geeft het geslacht van de contactpersoon mee; de app kiest daar niets mee.
+- Het venster Naar Yoobi, het zoeken, de schrijfroutes, de rekenkern, de offerte-opmaak (`_offContactVol`, `_offAanhef`) en alle Edge Functions. De test vergelijkt 12 functies letterlijk met v4.132.1.
+- Bestaande calculaties. Wat al in de vakjes staat blijft staan: het vakje Tussenvoegsel leegmaken of de klant opnieuw ophalen. Bekend: twee oude VvE-calculaties op verloren met "Nick van" als tussenvoegsel; daar is niets aan gedaan.
+- In het hele bestand zijn 5 regels gewijzigd en 96 regels nieuw; het is 91 regels langer (GEMETEN met `diff`).
+
+**Getest**
+- `test_voorletter_v4.132.2.js`: 76 controles, 76 goed. Aanroep: `node test_voorletter_v4.132.2.js <index.html v4.132.1> <index.html v4.132.2>` (eenmalig `npm install acorn jsdom`).
+  - Poorten: `node --check` op het inline scriptblok; div-balans en scripttagbalans gelijk aan v4.132.1; de vier ankers in index.html op v4.132.2.
+  - De functies zijn op naam uit beide bestanden gesneden en gedraaid in een nagebootst venster (jsdom); de rondjes worden echt aangeklikt en `_yoobiVulIn` wordt echt uitgevoerd. IJkpunt: v4.132.1 geeft bij dezelfde invoer "de heer R. Robert Pieters" en "heer Robert Pieters"; v4.132.2 geeft "de heer R. Pieters" en "heer Pieters".
+  - Verder: tussenvoegsel uit Yoobi, voorletter uit de voornaam met de afwijkende waarden uit de meting, de terugval bij de oude koppeling en bij de heel oude vorm, kiezen uit drie contactpersonen, een contactpersoon zonder naam, rondje en lijst die uiteenlopen, tekens als & en ", en dat klantnaam, adres, e-mail en het venster verder gelijk zijn aan v4.132.1.
+- Tegenproef: vijf regels één voor één opzettelijk stukgemaakt; de test viel elke keer om (18, 11, 3, 5 en 1 controle fout).
+- In Chromium (Playwright), met een nagebootste database: de nieuwe index.html laadt zonder paginafouten, `APP_VERSION` en de welkomstkop geven v4.132.2, en `_yoobiRenderDetail` zet in de echte pagina de drie regels neer ("R. Pieters", "N. van Dijk (voorletters uit de voornaam)", "de Groot (naam geraden, controleer de vakjes)"). Het venster zelf is daarbij niet bekeken; het inlogscherm stond ervoor.
+- In de test is `mapContacten` van de koppeling nagemaakt naar de bron van functieversie 41. De koppeling zelf is niet aangeroepen. De sleutels van de testgegevens zijn die uit de spiegel; de namen zijn verzonnen.
+
+**Niet getest**
+- **In de echte browser, met de echte koppeling.** Af is het pas als Gian in een calculatie Klant uit Yoobi opent, de VvE van de aanleiding kiest en onder de contactpersoon "Op de offerte: R." met de achternaam leest, zonder iets tussen haakjes; en na Velden invullen in het Offerte-blok de voorletter en de achternaam ziet staan en een leeg vakje Tussenvoegsel. Staat er "(voorletters uit de voornaam)", dan geeft de detailroute van Yoobi geen voorletters en klopt het vermoeden hierboven niet; de offerte is dan nog steeds goed. Staat er "(naam geraden, controleer de vakjes)", dan komen de delen niet mee en moet de koppeling worden nagekeken.
+- De bestaande testsets zijn niet opnieuw gedraaid. Er is geen rekenende of schrijvende code gewijzigd.
+
 ## v4.132.1 — Controle: de melding over online akkoord bij opties klopte niet meer (2026-12-03)
 
 Gebouwd op v4.132.0, live opgehaald van GitHub op 3-12-2026 rond 21:58 uur bij de start en opnieuw om 22:01 uur direct voor het patchen (2.255.537 bytes, beide keren identiek). De projectkopie stond op v4.128.0 en is niet gebruikt. Alleen `index.html`. Geen SQL, geen Edge Function.
