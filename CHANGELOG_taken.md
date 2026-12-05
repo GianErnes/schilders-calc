@@ -6,6 +6,90 @@ wat daar niet in stond, staat hier ook niet. Datums zijn alleen genoemd
 waar ze uit de code of uit de sessie bekend zijn. Geschiedenis vóór
 v0.13.2 is niet vastgelegd.
 
+## v0.30.0 — Melding vooraf: een taak meldt zich ook al eerder (SQL claude_taken_31_vooraf, Edge Function taken-mail-melding v4), 05-12-2026
+
+Gebouwd op v0.29.0, live opgehaald van GitHub op 05-12-2026 bij de start,
+opnieuw direct voor het patchen en nog eens voor het klaarzetten
+(245.795 bytes, alle drie keren identiek).
+
+**Aanleiding.** Gian 05-12-2026: "Extra functie Taken-app: melding vooraf,
+een taak geeft al eerder dan de ingestelde tijd een melding en op tijd."
+GEMETEN in v0.29.0 en in de Edge Function `taken-mail-melding` (functieversie
+24): een taak heeft één meldmoment (`piep_op`); de klok kijkt elke 2 minuten
+en stuurt push, anders mail.
+
+**Besluiten (Gian, 05-12-2026, "doe maar" op het voorstel).** Per taak te
+kiezen: geen, 15 min, 30 min, 1 uur of 1 dag vooraf; standaard geen. Bij een
+herhalende taak gaat de keuze mee naar de volgende keer. De melding vooraf
+gaat alleen als push; wie geen push heeft krijgt alleen de melding op tijd,
+dus geen twee mails per taak. Een vaste standaard voor alle taken is
+afgeraden en niet gebouwd.
+
+**Database (bestand `claude_taken_31_vooraf.sql`, op 05-12-2026 gedraaid via
+de Supabase-koppeling; migratie `claude_taken_31_vooraf`).** Idempotent.
+- `taken.vooraf_min` (integer): minuten vóór `piep_op`. Leeg = geen.
+  Controle `taken_vooraf_min_bereik`: 1 t/m 1440.
+- `taken.vooraf_gemeld_voor` (timestamptz): de piep-tijd waarvoor de melding
+  vooraf al is afgehandeld. Gelijk aan `piep_op` = er komt er geen meer.
+  Verschuift `piep_op`, dan staat de melding vooraf vanzelf weer scherp.
+  Daarom geen trigger.
+- Bestaande taken: beide leeg. Geen bestaande taak meldt zich vooraf.
+
+**Edge Function `taken-mail-melding` v4 (functieversie 25, op 05-12-2026
+uitgerold via de Supabase-koppeling; bron `taken-mail-melding_v4_index.ts`).**
+- Na de gewone ronde een losse ronde vooraf, in een eigen try/catch. De
+  gewone ronde is niet gewijzigd.
+- Push "Over 30 min: <taak>" (bij 1 dag: "Morgen: <taak>"), ondertitel
+  "Gepland: <datum en tijd>", een tik opent de taak.
+- Venster van 10 minuten: is het vooraf-moment langer voorbij en is er niets
+  verstuurd, dan wordt de taak als afgehandeld gemerkt en gaat er niets uit.
+- Lukt de push niet, dan gaat de claim terug en probeert de volgende ronde
+  het opnieuw zolang het venster open is. Geen mail.
+- `mail_op` en `push_op` blijven van de melding op tijd.
+- Het rapport in het logboek heeft een blok `vooraf` erbij.
+
+**App.**
+- In het taakvenster onder Melding een rij Vooraf met vijf knopjes. Alleen
+  in beeld als de melding aan staat, en niet bij Yoobi-taken of voltooide
+  taken (daar stond het blok Melding al niet).
+- Nieuwe taak: de keuze gaat mee met Toevoegen. Bestaande taak: een tik
+  bewaart meteen, net als de schakelaar Melding, en de app zegt wat er
+  gebeurt.
+- Is het vooraf-moment al voorbij op het moment van kiezen, bewaren,
+  uitstellen of doorschuiven, dan merkt de app de taak als afgehandeld en
+  zegt dat ("Dat moment is al voorbij: alleen de melding op tijd").
+- Uitstellen, verzetten, Later terugbellen en het doorschuiven van een
+  herhaler zetten de melding vooraf opnieuw scherp. Ongedaan maken van een
+  afgevinkte herhaler zet ook het merk terug.
+
+**Niet gewijzigd.** De melding op tijd, de mail, Top 5, Actueel, afvinken.
+In de takenlijst is niet te zien welke taak een melding vooraf heeft; dat
+staat alleen in het taakvenster.
+
+**Tests (05-12-2026).**
+- Poorten op het gepatchte bestand: `node --check` op beide inline
+  scriptblokken, div-balans 135/135 (was 134/134), scripttags 3/3,
+  CSS-accolades 269/269, `APP_VERSION` v0.30.0.
+- `test_pagina.js`: 30 controles met de hele pagina in jsdom, de knopjes
+  echt aangeklikt, tegen een nagebootste Supabase.
+- `test_edge.js`: 34 controles op de Edge Function tegen een nagebootste
+  REST-laag, waaronder het ongewijzigde gedrag van v3.
+- Tegenproef: met drie opzettelijk stukgemaakte regels vielen de tests om.
+- SQL: twee keer gedraaid in een lokale PostgreSQL 16, bereik en
+  projectguard geprobeerd; live zijn de kolommen teruggelezen.
+- De testbestanden staan niet in de repo.
+
+**GEMETEN in het echt (05-12-2026).** Proeftaak op naam van Gian met
+`piep_op` 17:21 uur en `vooraf_min` 15, aangemaakt om 17:04 uur. De ronde van
+17:08 uur meldde `vooraf: gevonden 1, verstuurd_push 1`; daarna stond
+`vooraf_gemeld_voor` gelijk aan `piep_op` en waren `mail_op` en `push_op`
+leeg. Gian om 17:08 uur: "Melding gekregen". De proeftaak is daarna
+verwijderd, dus de melding op tijd is in deze proef niet afgewacht.
+
+**Nog niet bewezen.** taken.html v0.30.0 zelf is niet in een echte browser of
+op een echte telefoon geprobeerd; de knopjes zijn alleen in jsdom getest. De
+proef voor Gian staat in SYSTEEM.md, in de sectie van 05-12-2026.
+
 ## v0.29.0 — Top 5: hooguit vijf taken per dag met een cijfer (SQL taak_top5), 29-11-2026
 
 Gebouwd op v0.28.0, live opgehaald van GitHub op 29-11-2026 bij de start en

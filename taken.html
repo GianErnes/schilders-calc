@@ -421,6 +421,7 @@
   .snooze b{align-self:center;font-size:12px;color:var(--ink-faint);font-weight:700;margin-right:2px}
   .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;color:var(--ink-soft);cursor:pointer;font-family:inherit}
   .chip:active{background:#f0f2f5}
+  #s_vooraf .chip.sel{border-color:var(--ink);color:var(--ink);background:#f4f6f8} /* v0.30.0 */
   .callbtn{
     display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
     background:var(--groen-tint);color:var(--groen);border:1px solid var(--groen-lijn);border-radius:12px;
@@ -690,6 +691,11 @@
     <div class="fld" id="s_piepwrap">
       <div class="k">Melding</div>
       <div class="toggle" id="s_toggle"><span id="s_toggletekst">Melding aan</span><span class="sw"></span></div>
+      <!-- v0.30.0: melding vooraf (kolommen vooraf_min en vooraf_gemeld_voor, sql claude_taken_31_vooraf.sql) -->
+      <div class="snooze" id="s_vooraf"><b>Vooraf</b>
+        <button class="chip" data-vooraf="0">geen</button><button class="chip" data-vooraf="15">15 min</button><button class="chip" data-vooraf="30">30 min</button>
+        <button class="chip" data-vooraf="60">1 uur</button><button class="chip" data-vooraf="1440">1 dag</button>
+      </div>
       <div class="snooze" id="s_snooze"><b>Uitstellen</b>
         <button class="chip" data-snooze="min5">5 min</button><button class="chip" data-snooze="uur1">1 uur</button>
         <button class="chip" data-snooze="avond">vanavond</button><button class="chip" data-snooze="morgen">morgen</button>
@@ -750,7 +756,7 @@
 /* ════════════════════════════════════════════════════════
    Taken — Ernes Schilders
    ════════════════════════════════════════════════════════ */
-const APP_VERSION = 'v0.29.0';
+const APP_VERSION = 'v0.30.0';
 /* v0.20.0: web push. Publieke VAPID-sleutel; de private staat als secret
    VAPID_PRIVATE_KEY in Supabase en komt nergens in de code. */
 const VAPID_PUBLIC_KEY = 'BJbfjpOe8ytIbmj_TMXhAkSMlYxFrkgsJctnz5Cx8eB5r2MDxXILtjESaCc3GBEKOsKPOMIgUYA5hvVD0CWoNuY';
@@ -871,6 +877,71 @@ function naarUTC(s){
   if(!s) return null;
   const d = new Date(String(s).replace(' ', 'T'));
   return isNaN(d) ? null : d.toISOString();
+}
+/* ── v0.30.0: melding vooraf ─────────────────────────────
+   taken.vooraf_min = minuten vóór piep_op waarop een extra pushmelding
+   komt (Edge Function taken-mail-melding v4). Leeg = geen.
+   taken.vooraf_gemeld_voor = de piep-tijd waarvoor die melding al is
+   afgehandeld. Gelijk aan piep_op = er komt er geen meer. Verschuift
+   piep_op, dan staat de melding vooraf vanzelf weer scherp. */
+const VOORAF_MARGE_MS = 60000;
+function voorafMin(v){
+  const n = parseInt(v, 10);
+  return (n >= 1 && n <= 1440) ? n : null;
+}
+/* Wat hoort er bij deze piep-tijd in vooraf_gemeld_voor? Is het
+   vooraf-moment al (bijna) voorbij, dan de piep-tijd zelf: daarmee is hij
+   als afgehandeld gemerkt en komt alleen de melding op tijd. Anders leeg. */
+function voorafGemeld(piep_op, min){
+  if(!min || !piep_op) return null;
+  const p = new Date(piep_op).getTime();
+  if(isNaN(p)) return null;
+  return (p - min * 60000 <= Date.now() + VOORAF_MARGE_MS) ? piep_op : null;
+}
+function voorafTekst(min){
+  if(!min) return 'geen';
+  if(min === 1440) return '1 dag';
+  if(min >= 60 && min % 60 === 0) return (min / 60) + ' uur';
+  return min + ' min';
+}
+/* De knopjes Vooraf: alleen in beeld als de melding aan staat. */
+function toonVooraf(){
+  const el = document.getElementById('s_vooraf');
+  if(!el) return;
+  const aan = !document.getElementById('s_toggle').classList.contains('uit');
+  const zicht = !!VEL && (VEL.modus === 'nieuw' || VEL.modus === 'eigen') && aan;
+  el.style.display = zicht ? '' : 'none';
+  const nu = VEL ? (VEL.vooraf || null) : null;
+  el.querySelectorAll('[data-vooraf]').forEach(function(b){
+    b.classList.toggle('sel', voorafMin(b.dataset.vooraf) === nu);
+  });
+}
+/* Een knopje Vooraf aangetikt. Bij een nieuwe taak gaat de keuze mee met
+   Toevoegen; bij een bestaande taak wordt hij meteen bewaard, net als de
+   schakelaar Melding. */
+async function kiesVooraf(v){
+  if(!VEL || (VEL.modus !== 'nieuw' && VEL.modus !== 'eigen')) return;
+  const min = voorafMin(v);
+  const oud = VEL.vooraf || null;
+  VEL.vooraf = min;
+  toonVooraf();
+  if(VEL.modus !== 'eigen') return;
+  const t = VEL.taak;
+  try{
+    const merk = voorafGemeld(t.piep_op, min);
+    eisRij(await sb.from('taken').update({ vooraf_min: min, vooraf_gemeld_voor: merk })
+      .eq('crmtaskid', t.crmtaskid).select('crmtaskid'), 'Melding vooraf bewaren');
+    t.vooraf_min = min;
+    t.vooraf_gemeld_voor = merk;
+    if(!min) toast('Geen melding vooraf');
+    else if(merk) toast('Dat moment is al voorbij: alleen de melding op tijd');
+    else toast('Melding vooraf: ' + voorafTekst(min) + ' eerder');
+    await laadTaken();
+  }catch(e){
+    VEL.vooraf = oud;
+    toonVooraf();
+    toast('Melding vooraf opslaan lukt niet: ' + (e.message || e));
+  }
 }
 function zelfdeDag(a, b){
   return a && b && a.getFullYear() === b.getFullYear() &&
@@ -2043,7 +2114,7 @@ function openTask(t){
   const isYoobi = t.bron === 'yoobi';
   const isKlaar = t._rubriek === 'voltooid' || t._rubriek === 'vervallen';
   const modus = isKlaar ? 'klaar' : (isYoobi ? 'yoobi' : 'eigen');
-  VEL = { modus: modus, taak: t, soort: t.soort === 'herhalend' ? 'herhalend' : 'eenmalig', persoon: t._persoon, fotoBlob: null, fotoWeg: false, docFiles: [], categorie: t.categorie || null };
+  VEL = { modus: modus, taak: t, soort: t.soort === 'herhalend' ? 'herhalend' : 'eenmalig', persoon: t._persoon, fotoBlob: null, fotoWeg: false, docFiles: [], categorie: t.categorie || null, vooraf: voorafMin(t.vooraf_min) /* v0.30.0 */ };
 
   /* titel */
   zet('s_title', modus !== 'eigen');
@@ -2161,6 +2232,7 @@ function openTask(t){
   zet('s_snooze', modus === 'eigen');
   document.getElementById('s_toggle').classList.toggle('uit', !t.piep);
   document.getElementById('s_toggletekst').textContent = t.piep ? 'Melding aan' : 'Melding uit';
+  toonVooraf(); /* v0.30.0 */
 
   /* bellen */
   const nummer = t.tel || t.klant_tel;
@@ -2188,7 +2260,7 @@ function openTask(t){
 }
 
 function openNieuw(){
-  VEL = { modus:'nieuw', taak:null, soort:'eenmalig', persoon: IK ? IK.persoon : 'gian', fotoBlob:null, fotoWeg:false, docFiles: [], categorie: null };
+  VEL = { modus:'nieuw', taak:null, soort:'eenmalig', persoon: IK ? IK.persoon : 'gian', fotoBlob:null, fotoWeg:false, docFiles: [], categorie: null, vooraf: null /* v0.30.0 */ };
 
   zet('s_title', false);
   zet('s_titelinput', true);
@@ -2241,6 +2313,7 @@ function openNieuw(){
   zet('s_snooze', false);
   document.getElementById('s_toggle').classList.remove('uit');
   document.getElementById('s_toggletekst').textContent = 'Melding aan';
+  toonVooraf(); /* v0.30.0 */
 
   zet('s_telwrap', true);
   zet('s_telinput', true);
@@ -2487,6 +2560,9 @@ async function slaOp(){
     herhaling_n: VEL.soort === 'herhalend' ? w.n : null,
     herhaling_eenheid: VEL.soort === 'herhalend' ? w.eenheid : null,
     toegewezen_aan: VEL.persoon,
+    /* v0.30.0: melding vooraf. Het merk hoort bij de piep-tijd van nu. */
+    vooraf_min: VEL.vooraf || null,
+    vooraf_gemeld_voor: voorafGemeld(w.piep_op, VEL.vooraf || null),
   };
   /* v0.26.0: categorie alleen meesturen als het veld in beeld stond;
      offerte- en planningstaken halen hem uit bron. */
@@ -2593,6 +2669,7 @@ async function laterTerugbellen(){
       piep_op: w.piepAan ? naarUTC(ts) : null,
       mail_op: null,
       push_op: null,
+      vooraf_gemeld_voor: voorafGemeld(w.piepAan ? naarUTC(ts) : null, VEL.vooraf || null), /* v0.30.0 */
     };
     if(w.titel) upd.onderwerp = w.titel;
     eisRij(await sb.from('taken').update(upd).eq('crmtaskid', t.crmtaskid).select('crmtaskid'), 'Verzetten');
@@ -2661,6 +2738,7 @@ async function vinkAf(){
         piep_op: w.piepAan ? naarUTC(volgendeTs) : null,
         mail_op: null,
         push_op: null, /* v0.22.0: mee gewist, zoals sinds v0.21.0 bij bewaren */
+        vooraf_gemeld_voor: voorafGemeld(w.piepAan ? naarUTC(volgendeTs) : null, VEL.vooraf || null), /* v0.30.0 */
       });
       eisRij(await sb.from('taken').update(herhalerUpdate).eq('crmtaskid', t.crmtaskid).select('crmtaskid'), 'Doorschuiven'); /* v0.26.3 */
       /* v0.29.0: stond de herhaler vandaag op mijn Top 5, dan telt het punt als klaar */
@@ -2671,7 +2749,7 @@ async function vinkAf(){
       await sb.rpc('taken_dagkeuze_wis_taak', { p_taak: t.crmtaskid });
       MIJN_VANDAAG.delete(String(t.crmtaskid));
       LAATSTE_AFVINK = { type:'herhaler', kopieId: nieuw.crmtaskid, taakId: t.crmtaskid,
-        oudeDatum: t.gepland_op, oudePiepOp: t.piep_op, mijnKeuze: stondInMijnVandaag, top5Dag: top5Dag };
+        oudeDatum: t.gepland_op, oudePiepOp: t.piep_op, oudVoorafGemeld: t.vooraf_gemeld_voor || null /* v0.30.0 */, mijnKeuze: stondInMijnVandaag, top5Dag: top5Dag };
       sluitVel();
       toastMetActie('Afgevinkt, volgende keer ' + datumTekst(volgende), 'Ongedaan maken', maakOngedaan);
     } else {
@@ -2704,6 +2782,7 @@ async function maakOngedaan(){
       if(e1) throw e1;
       const { error: e2 } = await sb.from('taken').update({
         gepland_op: u.oudeDatum, piep_op: u.oudePiepOp,
+        vooraf_gemeld_voor: u.oudVoorafGemeld || null, /* v0.30.0 */
       }).eq('crmtaskid', u.taakId);
       if(e2) throw e2;
       if(u.mijnKeuze) await zetDagkeuze(u.taakId, true);
@@ -2747,6 +2826,7 @@ async function schakelPiep(){
   const aanNu = document.getElementById('s_toggle').classList.contains('uit'); /* wordt aan */
   document.getElementById('s_toggle').classList.toggle('uit', !aanNu);
   document.getElementById('s_toggletekst').textContent = aanNu ? 'Melding aan' : 'Melding uit';
+  toonVooraf(); /* v0.30.0 */
   if(!VEL || VEL.modus === 'nieuw') return;
   const t = VEL.taak;
   let piep_op = null;
@@ -2754,7 +2834,8 @@ async function schakelPiep(){
     const u = tijdTekst(t._gepland);
     piep_op = naarUTC(naarTimestamp(lokaalISO(t._gepland), u || '09:00'));
   }
-  const { error } = await sb.from('taken').update({ piep: aanNu, piep_op: piep_op, mail_op: null, push_op: null }).eq('crmtaskid', t.crmtaskid);
+  const { error } = await sb.from('taken').update({ piep: aanNu, piep_op: piep_op, mail_op: null, push_op: null,
+    vooraf_gemeld_voor: voorafGemeld(piep_op, VEL.vooraf || null) /* v0.30.0 */ }).eq('crmtaskid', t.crmtaskid);
   if(error){ toast('Melding opslaan lukt niet: ' + error.message); return; }
   await laadTaken();
 }
@@ -2777,10 +2858,12 @@ async function verzetMelding(hoe){
   const doelTs = doel.toISOString();
   const { error } = await sb.from('taken').update({
     piep: true, piep_op: doelTs, melding_geleverd_op: null, mail_op: null, push_op: null,
+    vooraf_gemeld_voor: voorafGemeld(doelTs, VEL.vooraf || null), /* v0.30.0 */
   }).eq('crmtaskid', t.crmtaskid);
   if(error){ toast('Uitstellen lukt niet: ' + error.message); return; }
   document.getElementById('s_toggle').classList.remove('uit');
   document.getElementById('s_toggletekst').textContent = 'Melding aan';
+  toonVooraf(); /* v0.30.0 */
   toast('Melding verzet naar ' + datumTekst(doel) + ' ' + tijdTekst(doel));
   await laadTaken();
 }
@@ -3506,6 +3589,10 @@ document.getElementById('s_segment').addEventListener('click', function(e){
 });
 document.getElementById('s_toggle').addEventListener('click', schakelPiep);
 document.getElementById('s_vandaag').addEventListener('click', schakelVandaag);
+document.getElementById('s_vooraf').addEventListener('click', function(e){ /* v0.30.0 */
+  const b = e.target.closest('[data-vooraf]');
+  if(b) kiesVooraf(b.dataset.vooraf);
+});
 document.getElementById('s_snooze').addEventListener('click', function(e){
   const b = e.target.closest('[data-snooze]');
   if(b) verzetMelding(b.dataset.snooze);

@@ -35,7 +35,7 @@ rechtstreeks met Supabase.
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
 | Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.119.0 (13-11-2026) |
-| Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.18.2 |
+| Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
 | Planning | `planning.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/planning.html | v0.29.0 |
@@ -575,7 +575,7 @@ Allemaal in `schilders-calc`, allemaal actief. (Negen tot 3 oktober 2026; de tie
 | `yuki-vuller-middag` | 10:00 | 12:00 | 11:00 | `smooth-function` | zelfde, tweede keer op de dag |
 | `yuki-vuller-avond` | 17:00 | 19:00 | 18:00 | `smooth-function` | zelfde, derde keer op de dag. Bijgekomen 1 augustus 2026 |
 | `offerte-opvolging-werkdagen` | ma t/m vr 06:30 | 08:30 | 07:30 | `offerte-herinnering` | herinnert aan openstaande offertes |
-| `taken-mail-melding` | elke 2 minuten | | | `taken-mail-melding` | stuurt mail bij nieuwe of gewijzigde taken |
+| `taken-mail-melding` | elke 2 minuten | | | `taken-mail-melding` | stuurt push, anders mail, als de piep-tijd van een taak is bereikt; sinds v4 (05-12-2026) ook een push vooraf, zie de sectie van die dag achteraan |
 | `offerte-wachtrij-5min` | elke 5 minuten | | | `offerte-wachtrij` | verstuurt ingeplande offertes (uitgesteld verzenden, v4.110.0). Sleutel uit `vault.aftap_secret`, header `x-aftap-key`. Bijgekomen 6 november 2026 |
 | `werkvoorraad-sync-wekelijks` | dinsdag 06:00 | 08:00 | 07:00 | `fin-werkvoorraad-sync` | haalt de werkvoorraad uit Yoobi. Enige job via `extensions.http`; sinds 27 september 2026 met 60 s wachttijd (`CURLOPT_TIMEOUT_MS`), zie de sectie van die datum |
 | `maandbericht-maandelijks` | de 7e, 07:00 | 09:00 | 08:00 | `maandbericht` | stelt het maandbericht op |
@@ -8045,3 +8045,58 @@ Beide lagen tonen "Ter overweging · kan kloppen, maar sta er even bij stil". Kl
 **Let op het versienummer.** Op 29-11-2026 was v4.132.1 toegezegd aan "venster Accordeerlink zegt de reden". Die versie is nooit op GitHub gekomen en de bestanden zijn op 3-12-2026 niet teruggevonden; het nummer is voor deze wijziging gebruikt. Wat toen ook in SYSTEEM.md zou komen, staat er dus nog niet: dat proef F van v4.132.0 op 29-11-2026 geslaagd is, en dat de klacht over opnieuw inloggen op de iPhone over de voorraad-app ging en niet over deze suite. Dat hoort bij de herbouw van die wijziging. Een oudere `index.html` of `SYSTEEM.md` met het opschrift v4.132.1 van 29-11 niet meer uploaden.
 
 **Getest.** `test_melding_v4.132.1.js` (20 controles): `node test_melding_v4.132.1.js <index.html v4.132.0> <index.html v4.132.1>`. **Niet getest:** in de echte browser; dat doet Gian op een offerte met opties.
+
+## Wat er op 5 december 2026 gedaan is: melding vooraf bij een taak (taken.html v0.30.0, SQL claude_taken_31_vooraf, Edge Function taken-mail-melding v4, functieversie 25)
+
+**Wat het is.** Een taak kan zich behalve op tijd ook al eerder melden: 15 minuten, 30 minuten, 1 uur of 1 dag vooraf. Per taak te kiezen in het taakvenster, standaard uit. Wens van Gian van 05-12-2026; besluiten in `CHANGELOG_taken.md` bij v0.30.0. De versietabel bovenaan stond voor Taken nog op v0.18.2 en is nu op v0.30.0 gezet; de regel van `taken-mail-melding` in de cronjobtabel is bijgewerkt.
+
+**Volgorde van aanleg op 05-12-2026.** Eerst de database, dan de Edge Function, dan de app. Elke stap is veilig zonder de volgende: met alleen de kolommen gebeurt er niets, met de functie erbij ook niet zolang `vooraf_min` nergens gevuld is, en `taken.html` v0.29.0 kent de kolommen niet en laat ze met rust.
+
+| Onderdeel | Wat | Stand |
+|---|---|---|
+| SQL-bestand | `claude_taken_31_vooraf.sql`, live gedraaid op 05-12-2026 via de Supabase-koppeling (`apply_migration`, naam `claude_taken_31_vooraf`) | GEMETEN: `vooraf_min` (integer) en `vooraf_gemeld_voor` (timestamptz) staan op `public.taken`, met controle `taken_vooraf_min_bereik` (1 t/m 1440) |
+| Edge Function | `taken-mail-melding` v4, functieversie 25, Verify JWT uit, bron `taken-mail-melding_v4_index.ts` | GEMETEN: de ronden van 17:04, 17:06 en 17:08 uur gaven een rapport met het blok `vooraf` |
+| App | `taken.html` v0.30.0 | geleverd, door Gian te uploaden |
+| Cronjob | `taken-mail-melding`, `*/2 * * * *` | niet gewijzigd |
+
+**Hoe het werkt.**
+- `taken.vooraf_min`: minuten vóór `piep_op`. Leeg = geen melding vooraf.
+- `taken.vooraf_gemeld_voor`: de piep-tijd waarvoor de melding vooraf al is afgehandeld (verstuurd, of bewust overgeslagen). Is deze gelijk aan `piep_op`, dan komt er geen melding vooraf meer. Verschuift `piep_op` langs welke weg ook (app, `taken_plan_zet`, `plan_taken_herreken`, `offerte_taken_sync`), dan klopt de vergelijking niet meer en staat de melding vooraf vanzelf weer scherp. Er is daarom geen trigger bijgekomen: het aantal triggers op `taken` is niet veranderd.
+- De functie draait na de gewone ronde een ronde vooraf: taken met `piep = true`, niet voltooid, `vooraf_min` gevuld en `piep_op` tussen nu en nu + 1441 minuten. Per rij rekent `voorafBesluit` uit of het vooraf-moment bereikt is. Claimen gaat met een PATCH die alleen aanslaat als `piep_op` en het oude merk nog zijn zoals gelezen.
+- Alleen push (`taak-push`), geen mail. Lukt de push niet, dan gaat de claim terug en probeert de volgende ronde het opnieuw.
+- Venster van 10 minuten (`VOORAF_VENSTER_MS`): is het vooraf-moment langer voorbij en is er niets verstuurd, dan wordt de taak gemerkt en gaat er niets uit. De app merkt zo'n taak zelf al bij het bewaren (`voorafGemeld` in `taken.html`); het venster is het vangnet voor wijzigingen vanuit de database en voor een storing van de klok.
+- `mail_op` en `push_op` worden door de ronde vooraf niet aangeraakt. De leesregel van v3 blijft: `mail_op` gevuld = de melding op tijd is afgehandeld.
+
+**Waar het in de code zit.** `taken.html`: blok "v0.30.0: melding vooraf" direct na `naarUTC` (`voorafMin`, `voorafGemeld`, `voorafTekst`, `toonVooraf`, `kiesVooraf`), de rij `s_vooraf` in het taakvenster, en één regel in `slaOp`, `laterTerugbellen`, `vinkAf` (herhaler), `maakOngedaan`, `schakelPiep` en `verzetMelding`. Edge Function: `voorafKop`, `voorafBesluit`, `rondeVooraf`.
+
+**Grenzen, bewust.**
+- De melding kan tot 2 minuten na het vooraf-moment komen, door de klok van 2 minuten.
+- Wie geen toestel met push heeft (GEMETEN in `taken.html`: de meldingsknop is er voor gian, max, bjorn en jens, niet voor Maud) krijgt geen melding vooraf, ook als hij is ingesteld. De app zegt dat niet.
+- Taken die de database zelf aanmaakt (offerte, planning, herplan) krijgen geen `vooraf_min`. Bij een niet-Yoobi-taak kan hij daarna in het taakvenster worden aangezet.
+- De takenlijst toont niet welke taak een melding vooraf heeft.
+- Een taak zonder datum heeft geen `piep_op`; een keuze bij Vooraf doet daar niets.
+
+**Als het misgaat of als het er weer uit moet.**
+- De ronde vooraf uitzetten zonder iets terug te draaien: `update taken set vooraf_min = null where vooraf_min is not null;` Daarna vindt de ronde niets meer.
+- Faalt de ronde vooraf (bijvoorbeeld omdat de kolommen weg zijn), dan staat er in het logboek "Ronde vooraf mislukt" en in het rapport `vooraf: { fout: ... }`. De meldingen op tijd zijn dan al verstuurd (getest met een nagebootste database).
+- Terug naar v3: functieversie 24 opnieuw uitrollen; de kolommen mogen blijven staan. Worden de kolommen weggehaald terwijl `taken.html` v0.30.0 draait, dan lukt Bewaren en Toevoegen niet meer; dan eerst v0.29.0 terugzetten.
+
+**Getest op 05-12-2026.**
+
+| Wat | Hoe | Uitkomst |
+|---|---|---|
+| Poorten `taken.html` | `node --check` op beide inline scriptblokken, div-balans (135/135), scripttags (3/3), CSS-accolades (269/269), `APP_VERSION` v0.30.0 | goed |
+| Pagina | `test_pagina.js`, 30 controles in jsdom, knopjes echt aangeklikt | goed |
+| Edge Function | `test_edge.js`, 34 controles tegen een nagebootste REST-laag, ook het gedrag van v3 | goed |
+| Tegenproef | drie regels opzettelijk stukgemaakt | tests vielen om |
+| SQL | twee keer in lokale PostgreSQL 16, bereik en projectguard geprobeerd | goed |
+| In het echt | proeftaak op naam van Gian, `piep_op` 17:21, `vooraf_min` 15 | GEMETEN: ronde van 17:08 uur `vooraf: gevonden 1, verstuurd_push 1`; `vooraf_gemeld_voor` gelijk aan `piep_op`; `mail_op` en `push_op` leeg; Gian 17:08 uur: "Melding gekregen" |
+
+De proeftaak is na de proef verwijderd. De testbestanden staan niet in de repo.
+
+**Nog niet bewezen, proef voor Gian na het uploaden.**
+1. Takenapp verversen; onderaan hoort `taken v0.30.0` te staan.
+2. Nieuwe taak op je eigen naam, tijd ruim een half uur vooruit, bij Vooraf `15 min` kiezen, Toevoegen. Je hoort twee meldingen te krijgen: "Over 15 min: ..." en op tijd de gewone.
+3. Meld in de chat hoe de taak heette; Claude leest dan `vooraf_min`, `vooraf_gemeld_voor`, `mail_op` en `push_op` na in de database.
+
+**Open.** VERMOEDEN, niet gemeten: een melding vooraf van 1 dag bij een taak op maandagochtend komt op zondagochtend; of dat gewenst is moet het gebruik uitwijzen.
