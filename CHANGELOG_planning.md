@@ -1,6 +1,72 @@
 # CHANGELOG planning.html
 
-> **Handleiding meebewegen.** Sinds v0.23.0 staat er een handleiding in planning.html (knop *Handleiding* in de kop, 17 secties). Wie een functie wijzigt, past in dezelfde wijziging de bijbehorende alinea in de handleiding aan en de *Sinds*-regel eronder. Een handleiding die achterloopt is erger dan geen: iemand handelt ernaar.
+> **Handleiding meebewegen.** Sinds v0.23.0 staat er een handleiding in planning.html (knop *Handleiding* in de kop, 18 secties). Wie een functie wijzigt, past in dezelfde wijziging de bijbehorende alinea in de handleiding aan en de *Sinds*-regel eronder. Een handleiding die achterloopt is erger dan geen: iemand handelt ernaar.
+
+## v0.33.0 + planning_15 — Offertereserveringen op het bord, met telling per week en maand, 06-12-2026
+
+Gebouwd op v0.32.0, live opgehaald van GitHub op 6-12-2026 om 15:02 uur en opnieuw om 15:21 uur direct voor het patchen (295.172 bytes, beide keren identiek). De projectkopie is niet gebruikt. Dit is stap 2 van het ontwerp `claude/Ontwerp_Periodereservering_offerte.md`; stap 1 (de calculatie schrijft de reservering) en stap 3 (akkoordpagina, taak bij een laat akkoord) zijn nog niet gebouwd.
+
+**Aanleiding.** Gian 3-12: een week of maand die hij in de offerte toezegt wil hij 14 dagen in de planning zien staan, om zicht te hebben op de uren die nog in lopende offertes zitten. Gian 6-12, op het voorstel van Claude: eerst de planning, daarna de calculatie ("doe maar").
+
+**Besluiten Gian 6-12-2026** (naast de tien van 3-12 in het ontwerp).
+1. De verbinding tussen offerte en project is de klant. Na akkoord verdwijnt de reservering vanzelf zodra een project van die klant uren op het bord heeft.
+2. De uren van een reservering landen op de eerstvolgende vrije dagen binnen de toegezegde week of maand, tot het werk erin past (niet naar rato over de maand).
+3. De telling staat onderaan het bord, per week en per maand.
+4. Gaat de offerte verloren of wijst de klant af, dan is de reservering meteen weg.
+
+**Door Claude ingevuld, door Gian te beoordelen.** "Vrij" in de telling telt vanaf vandaag (wat vorige week vrij bleef is niet meer te gebruiken). De oudste vervaldatum krijgt het eerst haar dagen. Wat niet in de periode past komt op de laatste werkdag ervan en wordt rood gemeld (*past niet*). De regel "project heeft uren" is: de eerste uren van dat project zijn op of na de akkoorddatum op het bord gezet. Op het scherm heet dit "offerte", omdat "reservering" in de planning al een deel van een dag is (bureau, ziekenhuis).
+
+**Gemeten 6-12-2026 (live database, via de Supabase-koppeling).**
+- De klantnaam is niet "exact dezelfde": in de calculatie staat de achternaam ("Stengele"), in Yoobi de volle relatienaam ("Fam. B. Stengele"). Van de 43 akkoorden via de link in de laatste 75 dagen is de klantnaam bij 3 letterlijk gelijk aan een klant in de Yoobi-stand van 1-12, heeft de calculatie bij 3 een relatienummer dat in de stand voorkomt, is de projectnaam bij 32 gelijk aan de naam van de calculatie, het deel vóór de streep bij 36, en komt de klantnaam bij 38 als heel woord in de Yoobi-klantnaam voor (bij 3 daarvan bij meer dan één Yoobi-klant). Alle regels samen: 39 van 43. Geen treffer: Haan-Ghijsen, Fam. Rademakers, Drummen, Boumans. Let op: de stand bevat alleen actieve projecten, dus een deel van de missers kan een project zijn dat al gesloten is of nog niet bestaat.
+- 15 van de 153 calculaties hebben een Yoobi-relatienummer.
+- 28 van de 87 klanten in de stand hebben meer dan één project.
+- Er bestond nog geen tabel voor reserveringen. `calculaties` heeft 18 rijen op status verzonden.
+- De uren van een calculatie staan niet als kolom in de database. In `offerte_accorderingen.cijfers` staat `dagenWerkelijk`; in de live index.html (v4.132.2, `_calcDays`) is dat uren / schilders / uur per dag.
+
+**Wijziging.**
+1. **SQL `claude_planning_15_reserveringen.sql`** (projectguard, idempotent; door Claude live gedraaid 6-12 rond 15:17 uur via de koppeling met `execute_sql`, dus niet in `supabase_migrations`; zes controles GOED).
+   - Tabel `plan_reserveringen`: calculatie, klant, omschrijving (naam van de calculatie), relatienummer, soort (week/maand), van, tot, uren, verzonden_op, vervalt_op (verzenddatum + 14 dagen, ligt daarna vast), akkoord_op (alleen voor een akkoord buiten de link), weggehaald_op/door/reden. Rijbeveiliging aan, policy `plan_reserveringen_authenticated_alles`, anon niets. Eén lopende reservering per calculatie (unieke index). Verdwijnt de calculatie, dan verdwijnt de reservering mee.
+   - View `plan_reserveringen_actief` (`security_invoker`): wat nu op het bord hoort. Niet: weggehaald; calculatie op verloren; laatste reactie via de link is een afwijzing; vervaldatum voorbij zonder akkoord; akkoord ná de vervaldatum. Wel, met toestand `akkoord`: akkoord via de link binnen de termijn, of een calculatie op geaccepteerd zonder akkoord via de link (datum onbekend; blijft staan tot hij wordt weggehaald of het project op het bord staat).
+2. **Vier proefreserveringen**, door Claude ingevoerd uit Gians eigen offertes van de laatste 14 dagen (`aangemaakt_door` = `claude-proef 06-12-2026`). De periode komt uit het tekstvak planning van de offerte ("Dat kan vanaf …"), de uren zijn `dagenWerkelijk` × schilders × uur per dag, de vervaldatum is de maildatum + 14:
+
+   | Offerte | Periode | Uren | Vervalt |
+   |---|---|---|---|
+   | Kollee · Binnenwerk | week 5 2027 | 18,9 | 17-12-2026 |
+   | Leclercq · Buiten- en binnenwerk | juni 2027 | 91,2 | 16-12-2026 |
+   | VvE Leonard Stassenstraat 2-72 · Daklijsten | juni 2027 | 273,6 | 15-12-2026 |
+   | VvE Mgr Schrijnenstraat 37-71 · binnen- en buitenwerk | maart 2027 | 236,4 | 16-12-2026 |
+
+   De offertes zeggen "vanaf", niet "wij reserveren"; de rijen zijn er om het bord met echte gevallen te beoordelen. Weghalen kan per stuk met *weg*.
+3. **planning.html v0.33.0.**
+   - **Rij op het bord.** Elke reservering is een eigen paarse rij tussen de projecten, op haar startdatum (`tekenResRij`). De gestreepte lijn is de toegezegde week of maand, de gearceerde blokken zijn de dagen waarop de uren passen. Bij de lijn staan de naam van de calculatie, de uren en "gereserveerd t/m <datum>". Met akkoord is de rij groen: "akkoord, nog inplannen". Past het niet: rood label en een rode laatste dag.
+   - **Verdeling** (`orVerdeel`, pure functie): per reservering de werkdagen van de periode af, vanaf vandaag, en op elke dag nemen wat de ploeg nog vrij heeft (norm min geplande uren min dag-reservering; vrije en gesloten dagen tellen niet). Het dagrestant per schilder onderaan blijft zoals het was.
+   - **Vervallen door de planning** (`orIngeplandDoor`, `orZelfdeKlant`): een reservering met akkoord wordt niet meer getoond en niet meer geteld zodra een project van dezelfde klant uren heeft die op of na het akkoord zijn gezet. Zelfde klant = relatienummer, of dezelfde projectnaam, of hetzelfde deel vóór de streep, of de klantnaam als heel woord in de Yoobi-klantnaam.
+   - **Telling** (`orTelRijenHtml`, `orTelDagen`): twee vaste regels onderaan het bord, *Per week* en *Per maand*, met gepland · offertes · vrij voor de hele ploeg. Rood bij een tekort, grijs als de week voorbij is. De muistip geeft de precieze uren en de capaciteit. De telregels en de reserveringsrijen worden bijgewerkt als je uren intikt (0,4 seconde rem).
+   - **Kaart rechts** *Offertes gereserveerd*: alle lopende reserveringen, ook die van een ander jaar, met *toon* (springt naar het jaar en de periode) en *weg* (zet `weggehaald_op`, `weggehaald_door`, reden `handmatig`; met bevestiging). Onderaan het totaal aan uren en welke reserveringen door de planning vervangen zijn.
+   - Zoeken in het bord vindt reserveringen op klant en naam. Legenda twee regels erbij.
+   - Ontbreekt de view, dan laadt het bord zonder reserveringen en zegt de kaart waarom.
+4. **Handleiding** sectie 18 (*Offertes: gereserveerde week of maand*), twee regels in het register.
+
+**Getest.**
+- SQL op een lokale Postgres 16 met nagebouwde tabellen: guard stopt in een leeg project; twee keer draaien, beide keren zes controles GOED; elf gevallen door de view (open binnen de termijn, vervallen, akkoord op tijd, akkoord te laat, verloren, afgekeurd, geaccepteerd buiten de link, weggehaald, oude afwijzing van vóór de verzending, afwijzing gevolgd door akkoord, zonder calculatie) geven precies de zes verwachte rijen; de vier beperkingen weigeren (soort, periode, uren, dubbele lopende reservering) en na weghalen mag er een nieuwe; anon mag niets; `updated_at` loopt mee; weg met de calculatie.
+- Live na het draaien: zes controles GOED, vier rijen in de view met toestand `open`.
+- planning.html: `node --check` schoon; div 183/183 (live 181/181), section 29/29 (live 28/28), CSS 328/328 (live 296/296).
+- `test_reserveringen_v0.33.0.py`: 71 controles in Chromium (Playwright) op het echte bestand, met een nagebootste Supabase-client, proefgegevens en de klok op 6-12-2026: de pure functies (klantherkenning 8, vervallen door planning 6, verdelen 5, tellen en teksten 9), het bord van 2026 en 2027 (rijen, blokken per dag, week 5 = gepland 113 · offertes 19 · vrij 11, maart = vrij −176 rood met "past niet", twee offertes in juni achter elkaar, volgorde van de rijen), *toon* over de jaargrens, zoeken, uren intikken werkt telling en verdeling bij, klik op de rij, *weg* (één update met de juiste velden), mislukt weghalen, ingeklapte kolom, handleiding sectie 18 vindbaar, het bord zonder de view, en een smal scherm van 820 px. Geen fouten in de pagina. Schermbeelden bekeken door Claude.
+
+**Niet getest.**
+- In Gians eigen browser tegen de echte database: of het administratie-account de view leest, hoe het bord er met het echte aantal projecten uitziet, en *weg* op een echte rij. Dat is de eerste proef na het uploaden.
+- De iPad en de iPhone zelf. Alleen de breedte van 820 px is nagebootst.
+- De toestand `akkoord` in het echt: geen van de vier proefoffertes heeft nog akkoord.
+
+**Bekend en bewust zo gelaten.**
+- Zonder stap 1 komt er geen reservering bij; alleen de vier proefrijen staan erin.
+- De klantherkenning miste 4 van de 43 gemeten akkoorden. Dan blijft de groene rij staan tot je hem weghaalt. Omgekeerd kan een klant met twee nieuwe projecten tegelijk een reservering te vroeg laten vervallen; de kaart noemt welke reserveringen door de planning vervangen zijn.
+- Een reservering vervalt in zijn geheel zodra het project de eerste uren heeft, ook als nog niet alle uren gepland zijn. Het restant staat dan bij het project zelf (*Nog te plannen*).
+- De rij verdwijnt bij het herladen van het bord, niet op het moment van intikken.
+- Vrije dagen en gesloten dagen zijn alleen voor het bordjaar geladen. Een week over de jaargrens en de melding *past niet* voor een ander jaar dan het bord zijn daardoor minder precies; de kaart toont *past niet* alleen voor het jaar dat op het bord staat.
+- Gezien in de test, niet van deze versie: onder 1100 px breedte schuift de hele pagina opzij in plaats van het bord (in v0.32.0 gemeten: pagina 12.731 px breed bij een scherm van 820 px). *toon* houdt daar rekening mee. VERMOEDEN: de knop *Vandaag* doet op zo'n smal scherm niets; niet gemeten.
+
+**Open.** Stap 1: keuze week of maand in de calculatie, de zin in de offerte, het wegschrijven bij verzenden (met de basisuren zonder opties). Stap 3: de akkoordpagina zegt dat de periode niet meer gereserveerd is, en een taak voor Gian bij een akkoord na de vervaldatum. Daarna: de vier proefrijen weghalen of laten verlopen. `claude_planning_14_yoobi_afwijking.sql` staat op GitHub in de hoofdmap; de andere SQL-bestanden staan in `sql/`.
 
 ## v0.32.0 + planning_14 — Yoobi wijkt af van de planning: taak voor Maud per project en een knop met het aantal, 06-12-2026
 

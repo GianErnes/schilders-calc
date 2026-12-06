@@ -310,6 +310,39 @@
   td.dag.verlof.ziek { background: #fdecec !important; color: var(--accent-deep); }
   tr.mw td.dag.verlof, tr.mw td.dag.gesloten { text-align: center; font-size: 0.78rem; }
   tr.mw td.dag .fout-uren { color: var(--accent-deep); font-weight: 700; }
+  /* v0.33.0: offertereserveringen (rij tussen de projecten) en de telling per week en maand */
+  :root { --off: #7c3aed; --off-soft: #ddd6fe; --off-cell: #f5f3ff; }
+  tr.resrij { cursor: pointer; }
+  tr.resrij td { height: 40px; }
+  tr.resrij td.dag { position: relative; }
+  tr.resrij .label { font-weight: 600; background: var(--off-cell); }
+  tr.resrij .label .klant { color: var(--off); font-weight: 600; font-size: 0.72rem; display: block; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; }
+  tr.resrij .label .naam { display: block; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; font-weight: 500; color: var(--ink-soft); }
+  tr.resrij.actief .label { background: var(--off-soft); }
+  td.resbalk::before { content: ''; position: absolute; left: 0; right: 0; bottom: 17px; height: 6px; background: repeating-linear-gradient(90deg, var(--off) 0 6px, var(--off-soft) 6px 10px); }
+  td.resbalk.start::before { left: 3px; border-radius: 3px 0 0 3px; }
+  td.resbalk.eind::before { right: 3px; border-radius: 0 3px 3px 0; }
+  td.resbalk.resdag::after { content: ''; position: absolute; left: 1px; right: 1px; bottom: 6px; height: 28px; box-sizing: border-box; border-radius: 4px; border: 1px solid var(--off); background: repeating-linear-gradient(135deg, var(--off-soft) 0 5px, #ede9fe 5px 10px); }
+  td.resbalk.resdag.teveel::after { border-color: var(--accent); background: repeating-linear-gradient(135deg, #fecaca 0 5px, #fee2e2 5px 10px); }
+  tr.resrij.akkoord .label .klant { color: var(--green); }
+  tr.resrij.akkoord td.resbalk::before { background: repeating-linear-gradient(90deg, var(--green) 0 6px, #bbf7d0 6px 10px); }
+  tr.resrij.akkoord td.resbalk.resdag::after { border-color: var(--green); background: repeating-linear-gradient(135deg, #bbf7d0 0 5px, #dcfce7 5px 10px); }
+  .resinfo { font-weight: 600; color: var(--off); background: var(--off-cell); border: 1px solid var(--off-soft); border-radius: 10px; padding: 0 8px; }
+  tr.resrij.akkoord .resinfo { color: var(--green); background: #f0fdf4; border-color: #bbf7d0; }
+  tr.resrij.pastniet .resinfo { color: var(--accent-deep); background: #fef2f2; border-color: #fecaca; }
+  table.bord tfoot tr.telrij td { height: 20px; font-size: 0.68rem; color: var(--ink-soft); white-space: nowrap; }
+  table.bord tfoot tr.telrij td.tel { text-align: left; padding: 0 5px; border-right: 1px solid var(--paper-deep); overflow: hidden; font-variant-numeric: tabular-nums; }
+  table.bord tfoot tr.telrij.maand td.tel { overflow: visible; }
+  tfoot tr.telrij .tl { color: var(--muted); }
+  tfoot tr.telrij b.off { color: var(--off); }
+  tfoot tr.telrij b.vrij { color: var(--green); }
+  tfoot tr.telrij b.min { color: #fff; background: var(--accent); padding: 0 4px; border-radius: 3px; }
+  tfoot tr.telrij td.voorbij, tfoot tr.telrij td.voorbij .tl { color: #b9bec5; }
+  tfoot tr.telrij .kleef { position: sticky; left: calc(var(--label) + 8px); display: inline-block; }
+  table.bord.ingeklapt tfoot tr.telrij .kleef { left: 48px; }
+  tfoot tr.telrij b.mnd { color: var(--ink); margin-right: 6px; }
+  #resLijst li.actief { background: var(--off-cell); }
+  #resLijst .resknoppen { white-space: nowrap; }
   tfoot td.dag.klik { cursor: pointer; }
   tfoot td.dag.klik:hover { outline: 2px solid var(--blue); outline-offset: -2px; }
 
@@ -422,6 +455,8 @@
         <span><i style="background:repeating-linear-gradient(90deg,var(--blue) 0 3px,var(--blue-soft) 3px 5px);height:4px;vertical-align:2px"></i> nog niemand op gepland</span>
         <span><i style="background:repeating-linear-gradient(90deg,var(--amber) 0 3px,transparent 3px 7px);height:4px;vertical-align:2px"></i> aanname: echte start nog zetten</span>
         <span><i style="background:repeating-linear-gradient(90deg,var(--accent) 0 3px,#fca5a5 3px 5px);height:4px;vertical-align:2px"></i> over datum: herplannen of sluiten in Yoobi</span>
+        <span><i style="background:repeating-linear-gradient(90deg,#7c3aed 0 3px,#ddd6fe 3px 5px);height:4px;vertical-align:2px"></i> offerte: gereserveerde week of maand</span>
+        <span><i style="background:repeating-linear-gradient(135deg,#ddd6fe 0 3px,#ede9fe 3px 6px);border:1px solid #7c3aed;box-sizing:border-box"></i> dag waarop de offerte-uren passen</span>
         <span><i class="mi" style="background:#f59e0b"></i> hoogwerker</span>
         <span><i class="mi" style="background:#0ea5e9"></i> rolsteiger</span>
         <span><i class="mi" style="background:#dc2626"></i> vaste steiger</span>
@@ -437,6 +472,11 @@
       <div class="kaart" id="projectKaart">
         <h2>Project</h2>
         <div class="leeg-tekst">Klik op een project in de linkerkolom om de cijfers te zien en de uren uit te klappen.</div>
+      </div>
+      <div class="kaart" id="resKaart" style="display:none"><!-- v0.33.0 -->
+        <h2>Offertes gereserveerd</h2>
+        <ul class="zonder" id="resLijst"></ul>
+        <div class="voetnoot" id="resVoet"></div>
       </div>
       <div class="kaart" id="verborgenKaart" style="display:none">
         <h2>Verborgen projecten</h2>
@@ -569,6 +609,7 @@
         <li><a href="#h15" data-hga="h15">Als iets misgaat</a></li>
         <li><a href="#h16" data-hga="h16">Ik wil… (register op taak)</a></li>
         <li><a href="#h17" data-hga="h17">Voorbereidingstaken per project</a></li>
+        <li><a href="#h18" data-hga="h18">Offertes: gereserveerde week of maand</a></li>
       </ol>
       <div class="hint">Elk onderdeel heeft dezelfde opbouw: <b>Waar</b> vind je het · <b>Wat</b> doet het · <b>Hoe</b> doe je het · <b>Let op</b> · <b>Sinds</b> welke versie. Typ in het zoekveld om alleen de passende onderdelen te zien.</div>
     </section>
@@ -761,6 +802,8 @@
         <li>… een nieuw project uit Yoobi op het bord krijgen → <a href="#h14" data-hga="h14">14</a></li>
         <li>… weten wat een rode melding betekent → <a href="#h15" data-hga="h15">15</a></li>
         <li>… een voorbereidingstaak aan een project hangen (materiaal, steiger, toilet) → <a href="#h17" data-hga="h17">17</a></li>
+        <li>… zien hoeveel uren er voor lopende offertes gereserveerd zijn en wat er per week of maand nog vrij is → <a href="#h18" data-hga="h18">18</a></li>
+        <li>… een reservering bij een offerte weghalen → <a href="#h18" data-hga="h18">18</a></li>
       </ul>
       <div class="hint" style="margin-top:0.6rem">Deze handleiding hoort bij de versie die bovenin staat. Wie een functie in planning.html wijzigt, past in dezelfde wijziging de bijbehorende alinea hier aan; anders loopt de handleiding binnen een paar versies achter op het bord.</div>
     </section>
@@ -776,6 +819,19 @@
       <p><b>Let op.</b> Heeft een project alleen een Yoobi-start in een eerder jaar (de balk begint dan als aanname op vandaag), dan krijgt een taak pas een datum als je zelf een start zet. Wie in de Takenapp de rol "eigen" heeft ziet hier alleen zijn eigen taken.</p>
       <p class="hsinds">Sinds v0.28.0; automatisch bij een nieuw project sinds 29-11-2026 (SQL taken_30, beschreven in v0.31.3).</p>
     </section>
+
+    <section class="hsec" id="h18" data-trefwoorden="offerte offertes reservering reserveren gereserveerd periode week maand vervaldatum veertien 14 dagen akkoord pijplijn capaciteit telling gepland vrij per week per maand past niet weghalen paars">
+      <h3>18. Offertes: gereserveerde week of maand</h3>
+      <p><b>Waar.</b> Een paarse gestreepte rij tussen de projecten (<i>Offerte · klant</i>), de kaart <b>Offertes gereserveerd</b> rechts, en onderaan het bord de regels <b>Per week</b> en <b>Per maand</b>.</p>
+      <p><b>Wat.</b> Bij een offerte kun je de klant een week of maand toezeggen die je 14 dagen voor hem vrijhoudt. Die toezegging staat hier, met de uren van het werk en de datum tot wanneer hij geldt. Zo zie je hoeveel uren er nog in lopende offertes zitten voordat je een week volplant.</p>
+      <p><b>Hoe ze erop komen.</b> Niet via de planning: de calculatie schrijft de reservering bij het versturen van de offerte. Dat deel van de calculatie is nog niet gebouwd; tot dan staan er alleen reserveringen die apart zijn ingevoerd.</p>
+      <p><b>De rij lezen.</b> De gestreepte lijn is de toegezegde week of maand. De gearceerde blokken zijn de dagen waarop de uren passen: de eerstvolgende dagen in die periode waarop de ploeg nog vrije uren heeft, tot het werk erin zit. De offerte met de oudste vervaldatum krijgt het eerst haar dagen. Het is een indeling van uren en geen afspraak; het dagrestant per schilder onderaan verandert er niet door.</p>
+      <p><b>Past niet.</b> Is er in de periode te weinig vrij, dan staat er een rood label <i>past niet</i>, is de laatste dag rood en zie je in de kaart hoeveel uren te veel. Dan is de toezegging met de huidige planning niet te halen.</p>
+      <p><b>Wanneer verdwijnt hij.</b> Vanzelf: na de vervaldatum zonder akkoord; meteen als de offerte op verloren gaat of de klant via de link afwijst. Geeft de klant binnen de termijn akkoord, dan wordt de rij groen (<i>akkoord, nog inplannen</i>) en blijft hij staan tot een project van dezelfde klant uren op het bord krijgt. Een V2 of een langere geldigheid van de offerte verandert de vervaldatum niet. Met <b>weg</b> in de kaart haal je er zelf een weg; de offerte verandert daar niet van.</p>
+      <p><b>Per week en per maand.</b> Uren van de hele ploeg: <i>gepland</i> (op projecten), <i>offertes</i> (gereserveerd) en <i>vrij</i>. Vrij is wat de ploeg kan werken, min vrije en gesloten dagen, min gepland, min offertes, en telt vanaf vandaag. Rood is een tekort. Voorbije weken tonen alleen wat er gepland stond. Houd de muis op een vak voor de precieze getallen.</p>
+      <p><b>Let op.</b> De koppeling tussen offerte en project loopt via de klant: het relatienummer, dezelfde projectnaam, of de klantnaam die in de Yoobi-klantnaam voorkomt. Herkent de planning het project niet, dan blijft de groene rij staan; haal hem dan weg met <b>weg</b>. Een klant met twee nieuwe projecten tegelijk kan een reservering te vroeg laten vervallen; dat staat dan onderaan de kaart bij <i>Vervangen door de planning</i>. De rij verdwijnt bij het herladen, niet op het moment dat je de uren intikt. Een reservering in een ander jaar zie je in de kaart; <b>toon</b> springt ernaartoe.</p>
+      <p class="hsinds">Sinds v0.33.0.</p>
+    </section>
   </div>
 </div>
 <div class="popover" id="popover" style="display:none"></div>
@@ -786,7 +842,7 @@
 // Bron van projecten: laatste stand in fin_werkvoorraad (Yoobi).
 // Van ons: plan_medewerkers, plan_projecten, plan_uren, plan_gesloten_dagen.
 // =====================================================================
-const APP_VERSION = '0.32.0';
+const APP_VERSION = '0.33.0';
 
 // ---------- paraplu-projecten (v0.17.0) ----------
 // Hoofdprojecten in Yoobi waar jaarlijkse deelprojecten onder hangen, zoals
@@ -1102,7 +1158,7 @@ function projectenOverDatum() {
 // ---------- laden ----------
 async function laadAlles() {
   const j1 = jaar + '-01-01', j2 = jaar + '-12-31';
-  const [wv, mw, pp, pu, gd, vlRes, fsRes, mdRes, zkRes, puBuiten, knRes, ntRes, ptRes, tsRes, trRes, sesRes] = await Promise.all([
+  const [wv, mw, pp, pu, gd, vlRes, fsRes, mdRes, zkRes, puBuiten, knRes, ntRes, ptRes, tsRes, trRes, sesRes, orRes] = await Promise.all([
     sb.from('fin_werkvoorraad').select('peildatum,data').order('peildatum', { ascending: false }).limit(1),
     sb.from('plan_medewerkers').select('*').order('volgorde'),
     sb.from('plan_projecten').select('*'),
@@ -1124,8 +1180,13 @@ async function laadAlles() {
     sb.from('plan_taak_sjablonen').select('*').order('volgorde').order('naam'),
     sb.from('taken_rollen').select('user_id,persoon'),
     sb.auth.getSession(),
+    // v0.33.0: offertereserveringen die nu gelden (alle jaren; de view filtert vervallen, verloren en weggehaald).
+    sb.from('plan_reserveringen_actief').select('*').order('van'),
   ]);
   for (const r of [wv, mw, pp, pu, gd]) if (r.error) throw r.error;
+  // Ontbreekt de view (claude_planning_15_reserveringen.sql niet gedraaid), dan zonder reserveringen verder.
+  if (orRes.error) { console.warn('plan_reserveringen_actief niet leesbaar (claude_planning_15_reserveringen.sql nog niet gedraaid?): ' + orRes.error.message); offRes = []; offResFout = orRes.error.message; }
+  else { offRes = (orRes.data || []).filter(r => r && r.id && r.van && r.tot).map(r => ({ ...r, uren: Number(r.uren) || 0 })); offResFout = null; }
   // plan_verlof kan ontbreken zolang planning_02_verlof.sql niet is gedraaid: dan zonder verlof verder.
 
   if (wv.data && wv.data.length) {
@@ -1263,7 +1324,14 @@ function tekenBord() {
   if (!projecten.length) {
     h += '<tr><td class="label" style="color:var(--muted);font-weight:500">Geen projecten in ' + jaar + '</td><td colspan="' + dagen.length + '"></td></tr>';
   }
-  for (const { p, d, f } of projecten) {
+  // v0.33.0: offertereserveringen staan als eigen rij tussen de projecten, op hun startdatum.
+  offResStand = orBereken();
+  const bordRijen = projecten.map(x => ({ t: x.d.start ? x.d.start.getTime() : Infinity, x }))
+    .concat(orOpBord().map(r => ({ t: vanIso(r.van).getTime(), r })))
+    .sort((a, b) => a.t - b.t);   // stabiel: projecten houden onderling hun volgorde
+  for (const rij of bordRijen) {
+    if (rij.r) { h += tekenResRij(rij.r); continue; }
+    const { p, d, f } = rij.x;
     h += tekenProjectRij(p, d, f);
     if (uitgeklapt.has(rijKey(p.code, f))) for (const m of medewerkers) h += tekenMwRij(p, d, m, f);
   }
@@ -1276,6 +1344,7 @@ function tekenBord() {
     for (const iso of dagen) h += '<td class="' + celKlassen(iso) + ' num ' + restantKlasse(m, iso) + '" data-mw="' + esc(m.id) + '" data-datum="' + iso + '">' + restantInhoud(m, iso) + '</td>';
     h += '</tr>';
   }
+  h += orTelRijenHtml(offResStand); // v0.33.0: per week en per maand gepland / offertes / vrij
   h += '</tfoot>';
 
   const bordEl0 = document.getElementById('bord');
@@ -1295,6 +1364,8 @@ function tekenBord() {
   tekenKennisTeller();
   tekenBevKnop(); // v0.31.0
   yaStraks();     // v0.32.0
+  if (offResTimer) { clearTimeout(offResTimer); offResTimer = null; } // v0.33.0: net getekend, niet nog eens
+  tekenResKaart(); // v0.33.0
   tekenPaneel();
   document.getElementById('jaarLabel').textContent = jaar;
 }
@@ -1469,6 +1540,7 @@ function werkTotaalCel(mwId, iso) {
   if (!m || !td) return;
   td.textContent = restantInhoud(m, iso);
   td.className = celKlassen(iso) + ' num ' + restantKlasse(m, iso);
+  orStraks(); // v0.33.0
   const t = dagTotaal(mwId, iso), res = reservering(mwId, iso);
   td.title = (t || res) ? m.naam + ': ' + fmtUur(t) + ' van ' + fmtUur(m.norm_uren) + ' uur gepland' + (res ? ', ' + verlofTekst(mwId, iso) + ' gereserveerd' : '') : (isVerlof(mwId, iso) ? m.naam + ' ' + verlofTekst(mwId, iso) : '');
 }
@@ -2682,6 +2754,13 @@ function pasZoekToe() {
     document.querySelectorAll('#bord tbody tr.mw[data-code="' + tr.dataset.code + '"]').forEach(r => r.style.display = past ? '' : 'none');
     if (past) getoond++;
   });
+  // v0.33.0: offertereserveringen zoeken mee op klant en naam van de calculatie
+  document.querySelectorAll('#bord tbody tr.resrij').forEach(tr => {
+    const r = offRes.find(x => x.id === tr.dataset.res);
+    const past = !z || !r || ('offerte ' + r.klant + ' ' + (r.omschrijving || '')).toLowerCase().includes(z);
+    tr.style.display = past ? '' : 'none';
+    if (past) getoond++;
+  });
   const oud = document.getElementById('zoekMelding'); if (oud) oud.remove();
   if (z && getoond === 0) {
     const tb = document.querySelector('#bord tbody');
@@ -2863,6 +2942,14 @@ bordEl.addEventListener('click', e => {
   if (notitie) { e.stopPropagation(); bewerkNotitie(notitie); return; }
   if (e.target.closest('input')) return;
   if (e.target.closest('.greep')) return;
+  const resRij = e.target.closest('tr.resrij'); // v0.33.0
+  if (resRij) {
+    actiefRes = actiefRes === resRij.dataset.res ? null : resRij.dataset.res;
+    hertekenMetScroll();
+    const li = document.querySelector('#resLijst li.actief'); // de regel in de kaart rechts in beeld
+    if (li) li.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    return;
+  }
   const rij = e.target.closest('tr.project');
   if (!rij) return;
   if (netGesleept || rij.classList.contains('sleept')) return;
@@ -3679,6 +3766,323 @@ bevOverlay.addEventListener('click', e => {
   if (t.dataset.bevgezien) { bevGezien([t.dataset.bevgezien]); return; }
   if (t.dataset.bevtoon) bevToon(t.dataset.bevtoon);
 });
+// ---------- v0.33.0: offertereserveringen (een week of maand die bij een offerte 14 dagen wordt vrijgehouden) ----------
+// Besluiten Gian 03-12-2026 en 06-12-2026, ontwerp claude/Ontwerp_Periodereservering_offerte.md.
+// Bron is de calculatie: die schrijft bij het versturen een rij in plan_reserveringen (dat deel is nog niet
+// gebouwd). De planning leest de view plan_reserveringen_actief (claude_planning_15_reserveringen.sql): die laat
+// alleen zien wat nog geldt (niet weggehaald, niet verloren of afgekeurd, binnen de 14 dagen of met akkoord).
+// Hier: een eigen rij tussen de projecten, de uren op de eerstvolgende vrije dagen binnen de periode,
+// onderaan per week en per maand gepland / offertes / vrij, en rechts de kaart met alle reserveringen.
+// Het woord "reservering" bestond al voor een deel van een dag (bureau, ziekenhuis; plan_verlof.uren);
+// daarom heet dit op het scherm "offerte". Het dagrestant per schilder blijft ongemoeid.
+let offRes = [];          // rijen uit plan_reserveringen_actief
+let offResFout = null;
+let offResStand = null;   // laatste verdeling: { per, perDag, som, vandaag }
+let offResTimer = null;
+let actiefRes = null;
+
+function orRond(n) { return Math.round(n * 100) / 100; }
+// Puur, los getest.
+function orNorm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function orVoorStreep(s) { const t = String(s || ''); const i = t.indexOf('|'); return i < 0 ? '' : orNorm(t.slice(0, i)); }
+function orWoorden(s) { return ' ' + orNorm(s).replace(/[^a-z0-9à-ÿ]+/g, ' ').trim() + ' '; }
+// Hoort dit Yoobi-project bij de klant van de reservering? Puur, los getest.
+// Gemeten 06-12-2026 op 43 akkoorden van de laatste 75 dagen: de klantnaam is in de calculatie korter dan in
+// Yoobi ("Stengele" tegenover "Fam. B. Stengele"); exact gelijk bij 3, relatienummer bij 3, projectnaam gelijk
+// aan de calculatienaam bij 32, het deel voor de streep bij 36, klantnaam als heel woord bij 38. Samen 39 van 43.
+function orZelfdeKlant(r, p) {
+  if (!r || !p) return false;
+  if (r.yoobi_relatienummer && p.klantcode && String(r.yoobi_relatienummer) === String(p.klantcode)) return true;
+  const on = orNorm(r.omschrijving);
+  if (on && on === orNorm(p.naam)) return true;
+  const ov = orVoorStreep(r.omschrijving);
+  if (ov && ov === orVoorStreep(p.naam)) return true;
+  const k = orWoorden(r.klant);
+  if (k.trim().length >= 3 && orWoorden(p.klant).includes(k)) return true;
+  return false;
+}
+// Het project waardoor een reservering met akkoord vervalt: zelfde klant, en de eerste uren van dat project
+// zijn op of na het akkoord op het bord gezet (zonder akkoorddatum: op of na de verzenddatum). Puur, los getest.
+function orIngeplandDoor(r, projecten, eersteUren) {
+  if (!r || r.toestand !== 'akkoord') return null;
+  const vanaf = String(r.akkoord_datum || r.verzonden_op || '').slice(0, 10);
+  for (const p of (projecten || [])) {
+    if (!p || !p.code) continue;
+    const e = eersteUren ? eersteUren[p.code] : null;
+    if (e && e >= vanaf && orZelfdeKlant(r, p)) return p;
+  }
+  return null;
+}
+function orDagenVan(van, tot) {
+  const uit = []; const d = vanIso(van), e = vanIso(tot);
+  if (!d || !e) return uit;
+  let n = 0;
+  while (d <= e && n < 400) { uit.push(naarIso(d)); d.setDate(d.getDate() + 1); n++; }
+  return uit;
+}
+// Verdeelt de uren van elke reservering over de eerstvolgende vrije dagen binnen haar eigen periode
+// (besluit Gian 06-12-2026). Puur, los getest.
+//   vrijOpDag(iso)  vrije uren van de hele ploeg op die dag
+//   isWerkdagFn(iso) geen weekend, geen gesloten dag
+// Oudste vervaldatum eerst: wie het eerst een toezegging kreeg, krijgt het eerst zijn dagen.
+// Dagen vóór vandaag worden overgeslagen. Wat niet past komt op de laatste werkdag van de periode (pastNiet).
+function orVerdeel(lijst, vrijOpDag, isWerkdagFn, vandaag) {
+  const vrij = {}, perDag = {}, per = {};
+  const volg = [...(lijst || [])].sort((a, b) => a.vervalt_op < b.vervalt_op ? -1 : a.vervalt_op > b.vervalt_op ? 1 : String(a.id).localeCompare(String(b.id)));
+  for (const r of volg) {
+    const uit = { dagen: {}, pastNiet: 0, overDag: null };
+    per[r.id] = uit;
+    let rest = orRond(Number(r.uren) || 0), laatste = null;
+    for (const iso of orDagenVan(r.van, r.tot)) {
+      if (!isWerkdagFn(iso)) continue;
+      laatste = iso;
+      if (iso < vandaag || rest <= 0) continue;
+      if (vrij[iso] === undefined) vrij[iso] = Math.max(0, orRond(vrijOpDag(iso)));
+      const neem = Math.min(rest, vrij[iso]);
+      if (neem > 0) {
+        uit.dagen[iso] = orRond(neem);
+        vrij[iso] = orRond(vrij[iso] - neem);
+        rest = orRond(rest - neem);
+        perDag[iso] = orRond((perDag[iso] || 0) + neem);
+      }
+    }
+    if (rest > 0) {
+      uit.pastNiet = rest;
+      if (laatste) {
+        uit.overDag = laatste;
+        uit.dagen[laatste] = orRond((uit.dagen[laatste] || 0) + rest);
+        perDag[laatste] = orRond((perDag[laatste] || 0) + rest);
+      }
+    }
+  }
+  return { per, perDag };
+}
+// Telt een reeks dagen op. dagInfo(iso) geeft { cap, gepland, off }. Vrij telt vanaf vandaag:
+// wat in het verleden vrij bleef kun je niet meer gebruiken. Puur, los getest.
+function orTelDagen(isoLijst, dagInfo, vandaag) {
+  let cap = 0, gepland = 0, off = 0, vrij = 0;
+  for (const iso of isoLijst) {
+    const d = dagInfo(iso);
+    cap += d.cap; gepland += d.gepland; off += d.off;
+    if (iso >= vandaag) vrij += d.cap - d.gepland - d.off;
+  }
+  return { cap: orRond(cap), gepland: orRond(gepland), off: orRond(off), vrij: orRond(vrij), voorbij: !isoLijst.length || isoLijst[isoLijst.length - 1] < vandaag };
+}
+// Tekst in een telcel; breed = aantal dagkolommen. Puur, los getest.
+function orTelTekst(t, breed) {
+  const n = x => fmtUur(Math.round(x) || 0);
+  if (t.voorbij) return breed >= 3 ? '<span class="tl">gepland</span> ' + n(t.gepland) : n(t.gepland);
+  const vrij = '<b class="' + (t.vrij < 0 ? 'min' : 'vrij') + '">' + n(t.vrij) + '</b>';
+  if (breed < 3) return vrij;
+  if (breed < 6) return '<span class="tl">vrij</span> ' + vrij;
+  return '<span class="tl">gepland</span> <b>' + n(t.gepland) + '</b> · <span class="tl">offertes</span> <b class="off">' + n(t.off) + '</b> · <span class="tl">vrij</span> ' + vrij;
+}
+function orTelTitel(naam, t) {
+  if (t.voorbij) return naam + ': ' + fmtUur(t.gepland) + ' uur gepland (voorbij)';
+  return naam + ': gepland ' + fmtUur(t.gepland) + ' uur, voor offertes gereserveerd ' + fmtUur(t.off) + ' uur, nog vrij ' + fmtUur(t.vrij) + ' uur (vrij telt vanaf vandaag). Capaciteit van de ploeg ' + fmtUur(t.cap) + ' uur, na vrije en gesloten dagen.';
+}
+function orWeekJaar(d) { const x = new Date(d); x.setDate(x.getDate() + 3 - ((x.getDay() + 6) % 7)); return x.getFullYear(); }
+// "week 5 2027" of "juni 2027". Puur, los getest.
+function orPeriodeTekst(r) {
+  const d = vanIso(r.van);
+  if (!d) return '';
+  if (r.soort === 'week') return 'week ' + isoWeek(d) + ' ' + orWeekJaar(d);
+  return MAANDEN_LANG[d.getMonth()] + ' ' + d.getFullYear();
+}
+// "19 u · gereserveerd t/m 17 dec" of "19 u · akkoord, nog inplannen". Puur, los getest.
+function orKortTekst(r) {
+  const u = fmtUur(Math.round(Number(r.uren) * 10) / 10) + ' u';
+  if (r.toestand === 'akkoord') return u + ' · akkoord, nog inplannen';
+  const d = vanIso(r.vervalt_op);
+  return u + ' · gereserveerd t/m ' + (d ? d.getDate() + ' ' + MAANDEN[d.getMonth()] : '?');
+}
+
+// ---- gekoppeld aan het bord ----
+function orVervangen() {
+  const uit = [];
+  for (const r of offRes) { const p = orIngeplandDoor(r, stand ? stand.projecten : [], urenEerste); if (p) uit.push({ r, p }); }
+  return uit;
+}
+function orZichtbaar() {
+  return offRes.filter(r => !orIngeplandDoor(r, stand ? stand.projecten : [], urenEerste));
+}
+// Reserveringen die (deels) in het bordjaar vallen, voor de rijen op het bord.
+function orOpBord() {
+  const j1 = jaar + '-01-01', j2 = jaar + '-12-31';
+  return orZichtbaar().filter(r => r.van <= j2 && r.tot >= j1);
+}
+// Geplande uren per medewerker per dag, alle geladen jaren.
+function orDagSommen() {
+  const som = {};
+  for (const bron of [uren, urenBuiten]) for (const k in bron) {
+    const d = k.split('|'); const s = d[1] + '|' + d[2];
+    som[s] = (som[s] || 0) + bron[k];
+  }
+  return som;
+}
+function orVrijOpDag(iso, som) {
+  let v = 0;
+  for (const m of medewerkers) {
+    if (isVerlof(m.id, iso)) continue;
+    v += Math.max(0, m.norm_uren - (som[m.id + '|' + iso] || 0) - reservering(m.id, iso));
+  }
+  return v;
+}
+function orBereken() {
+  const som = orDagSommen();
+  const vandaag = naarIso(new Date());
+  const v = orVerdeel(orZichtbaar(), iso => orVrijOpDag(iso, som), iso => isWerkdag(iso), vandaag);
+  v.som = som; v.vandaag = vandaag;
+  return v;
+}
+function orDagInfo(iso, st) {
+  let cap = 0, gepland = 0;
+  const werk = isWerkdag(iso);
+  for (const m of medewerkers) {
+    gepland += st.som[m.id + '|' + iso] || 0;
+    if (werk && !isVerlof(m.id, iso)) cap += Math.max(0, m.norm_uren - reservering(m.id, iso));
+  }
+  return { cap, gepland, off: st.perDag[iso] || 0 };
+}
+
+// Eén rij op het bord. De lijn is de gereserveerde week of maand; de blokken zijn de dagen waarop de uren passen.
+function tekenResRij(r) {
+  const v = (offResStand && offResStand.per[r.id]) || { dagen: {}, pastNiet: 0, overDag: null };
+  const j1 = dagen[0], j2 = dagen[dagen.length - 1];
+  const akk = r.toestand === 'akkoord';
+  const kort = orKortTekst(r);
+  const sIso = r.van < j1 ? j1 : r.van, eIso = r.tot > j2 ? j2 : r.tot;
+  const uitleg = 'Offerte ' + r.klant + ' — ' + (r.omschrijving || '') + ' — ' + orPeriodeTekst(r) + ', ' + fmtUur(r.uren) + ' uur. '
+    + (akk ? 'De klant gaf akkoord; de reservering verdwijnt zodra het project van deze klant uren op het bord heeft.' : 'Vervalt vanzelf na ' + fmtDatum(vanIso(r.vervalt_op)) + ' als er geen akkoord is.')
+    + (v.pastNiet > 0 ? ' Past niet: ' + fmtUur(v.pastNiet) + ' uur te veel voor deze periode.' : '');
+  let h = '<tr class="resrij' + (akk ? ' akkoord' : '') + (v.pastNiet > 0 ? ' pastniet' : '') + (actiefRes === r.id ? ' actief' : '') + '" data-res="' + esc(r.id) + '">';
+  h += '<td class="label" title="' + esc(uitleg) + '"><span class="klant">Offerte · ' + esc(r.klant) + (v.pastNiet > 0 ? '<span class="overlabel">past niet</span>' : '') + '</span><span class="naam">' + esc(orPeriodeTekst(r) + ' · ' + kort) + '</span></td>';
+  const RUIMTE_LINKS = 9;
+  const linksPast = r.van >= j1 && (dagIndex[r.van] || 0) >= RUIMTE_LINKS;
+  const tekstCel = linksPast ? sIso : eIso;
+  for (const iso of dagen) {
+    let k = celKlassen(iso), inhoud = '', t = '';
+    if (iso >= sIso && iso <= eIso) {
+      k += ' resbalk';
+      if (iso === r.van) k += ' start';
+      if (iso === r.tot) k += ' eind';
+      const u = v.dagen[iso];
+      if (u) {
+        k += ' resdag' + (v.overDag === iso ? ' teveel' : '');
+        t = ' title="' + esc(fmtUur(u) + ' uur voor deze offerte' + (v.overDag === iso ? ', waarvan ' + fmtUur(v.pastNiet) + ' uur niet past' : '')) + '"';
+      }
+      if (iso === tekstCel) inhoud += '<span class="projtekst' + (linksPast ? '' : ' rechts') + '"><span class="pnaam">' + esc(r.omschrijving || r.klant) + '</span><span class="resinfo">' + esc(kort) + (v.pastNiet > 0 ? ' · past niet' : '') + '</span></span>';
+    }
+    h += '<td class="' + k + '"' + t + '>' + inhoud + '</td>';
+  }
+  return h + '</tr>';
+}
+// De twee telregels onderaan: per week en per maand.
+function orTelRijenHtml(st) {
+  const info = iso => orDagInfo(iso, st);
+  let h = '<tr class="telrij"><td class="label" title="Uren van de hele ploeg per week: gepland, gereserveerd voor offertes en nog vrij"><span class="voettekst">Per week: gepland · offertes · vrij</span></td>';
+  let i = 0;
+  while (i < dagen.length) {
+    const wk = isoWeek(vanIso(dagen[i]));
+    let span = 1;
+    while (i + span < dagen.length && isoWeek(vanIso(dagen[i + span])) === wk) span++;
+    const t = orTelDagen(dagen.slice(i, i + span), info, st.vandaag);
+    h += '<td colspan="' + span + '" class="tel' + (t.voorbij ? ' voorbij' : '') + '" title="' + esc(orTelTitel('Week ' + wk, t)) + '">' + orTelTekst(t, span) + '</td>';
+    i += span;
+  }
+  h += '</tr><tr class="telrij maand"><td class="label" title="Uren van de hele ploeg per maand"><span class="voettekst">Per maand</span></td>';
+  i = 0;
+  while (i < dagen.length) {
+    const mnd = vanIso(dagen[i]).getMonth();
+    let span = 1;
+    while (i + span < dagen.length && vanIso(dagen[i + span]).getMonth() === mnd) span++;
+    const t = orTelDagen(dagen.slice(i, i + span), info, st.vandaag);
+    h += '<td colspan="' + span + '" class="tel' + (t.voorbij ? ' voorbij' : '') + '" title="' + esc(orTelTitel(MAANDEN_LANG[mnd] + ' ' + jaar, t)) + '"><span class="kleef"><b class="mnd">' + esc(MAANDEN_LANG[mnd]) + '</b>' + orTelTekst(t, span) + '</span></td>';
+    i += span;
+  }
+  return h + '</tr>';
+}
+// Kaart rechts: alle lopende reserveringen, ook die van een ander jaar dan het bord.
+function tekenResKaart() {
+  const kaart = document.getElementById('resKaart');
+  if (!kaart) return;
+  const zicht = orZichtbaar().sort((a, b) => a.van < b.van ? -1 : a.van > b.van ? 1 : String(a.klant).localeCompare(String(b.klant), 'nl'));
+  const verv = orVervangen();
+  kaart.style.display = (zicht.length || verv.length || offResFout) ? '' : 'none';
+  const st = offResStand || { per: {} };
+  document.getElementById('resLijst').innerHTML = zicht.map(r => {
+    const v = st.per[r.id];
+    const inJaar = r.van.slice(0, 4) === String(jaar) || r.tot.slice(0, 4) === String(jaar);
+    return '<li' + (actiefRes === r.id ? ' class="actief"' : '') + '><span><span class="k">' + esc(r.klant) + ' · ' + esc(orPeriodeTekst(r)) + '</span>' + esc(orKortTekst(r)) + (inJaar && v && v.pastNiet > 0 ? ' · <b style="color:var(--accent-deep)">past niet (' + esc(fmtUur(v.pastNiet)) + ' u te veel)</b>' : '') + '</span>'
+      + '<span class="resknoppen"><button class="knop klein" data-restoon="' + esc(r.id) + '" title="Naar deze week of maand op het bord">toon</button> <button class="knop klein" data-resweg="' + esc(r.id) + '" title="Reservering weghalen; de offerte zelf verandert niet">weg</button></span></li>';
+  }).join('');
+  const som = zicht.reduce((s, r) => s + (Number(r.uren) || 0), 0);
+  let voet = zicht.length ? 'Samen ' + fmtUur(orRond(som)) + ' uur in ' + zicht.length + (zicht.length === 1 ? ' offerte' : ' offertes') + '. ' : '';
+  voet += 'Een reservering verdwijnt vanzelf na de vervaldatum, als de offerte verloren gaat, of na akkoord zodra het project van die klant uren op het bord heeft.';
+  if (verv.length) voet += ' Vervangen door de planning: ' + verv.map(x => x.r.klant + ' (' + x.p.code + ')').join(', ') + '.';
+  if (offResFout) voet = 'Reserveringen konden niet geladen worden: ' + offResFout;
+  document.getElementById('resVoet').textContent = voet;
+}
+// Na een urenwijziging: alleen de reserveringsrijen, de telregels en de kaart opnieuw.
+function orWerkBij() {
+  offResTimer = null;
+  const tfoot = document.querySelector('#bord tfoot');
+  if (!tfoot || !dagen.length) return;
+  offResStand = orBereken();
+  document.querySelectorAll('#bord tbody tr.resrij').forEach(tr => {
+    const r = offRes.find(x => x.id === tr.dataset.res);
+    if (r) tr.outerHTML = tekenResRij(r);
+  });
+  tfoot.querySelectorAll('tr.telrij').forEach(tr => tr.remove());
+  tfoot.insertAdjacentHTML('beforeend', orTelRijenHtml(offResStand));
+  zetVoetRijenVast();
+  pasZoekToe();
+  tekenResKaart();
+}
+function orStraks() {
+  if (offResTimer) clearTimeout(offResTimer);
+  offResTimer = setTimeout(orWerkBij, 400);
+}
+async function orToon(id) {
+  const r = offRes.find(x => x.id === id);
+  if (!r) return;
+  if (r.van.slice(0, 4) !== String(jaar) && r.tot.slice(0, 4) !== String(jaar)) { jaar = Number(r.van.slice(0, 4)); await herlaad(); }
+  actiefRes = id;
+  hertekenMetScroll();
+  const tr = document.querySelector('#bord tbody tr.resrij[data-res="' + CSS.escape(id) + '"]');
+  if (!tr) { toonStatus('Deze reservering staat niet op het bord (weggezocht?)', true); return; }
+  // Verticaal via de labelcel: de rij zelf is duizenden pixels breed en zou op een smal scherm de hele pagina opzij schuiven.
+  tr.querySelector('td.label').scrollIntoView({ block: 'center', inline: 'nearest' });
+  const cel = tr.querySelector('td.resbalk');
+  const label = document.querySelector('#bord thead tr.dagen th.label');
+  const sc = document.getElementById('bordScroll');
+  if (!cel) return;
+  if (sc.scrollWidth > sc.clientWidth + 1) sc.scrollLeft = Math.max(0, cel.offsetLeft - (label ? label.offsetWidth : LABEL_BREEDTE) - 9 * cel.offsetWidth);
+  else cel.scrollIntoView({ block: 'center', inline: 'center' }); // smal scherm (onder 1100 px): daar schuift de pagina zelf
+}
+async function orWeghalen(id) {
+  const r = offRes.find(x => x.id === id);
+  if (!r) return;
+  if (!confirm('Reservering voor ' + r.klant + ' weghalen (' + orPeriodeTekst(r) + ', ' + fmtUur(r.uren) + ' uur)?\n\nDe offerte zelf verandert niet. Weghalen kan niet ongedaan worden gemaakt vanuit de planning.')) return;
+  let fout = null;
+  try {
+    const { data, error } = await sb.from('plan_reserveringen').update({ weggehaald_op: new Date().toISOString(), weggehaald_door: ikPersoon || 'planning', weggehaald_reden: 'handmatig' }).eq('id', id).select('id');
+    if (error) fout = error.message;
+    else if (!data || !data.length) fout = 'geen rij bijgewerkt (rechten, of al weggehaald)';
+  } catch (e) { fout = e.message || String(e); }
+  if (fout) { toonStatus('Weghalen mislukt: ' + fout, true); return; }
+  offRes = offRes.filter(x => x.id !== id);
+  if (actiefRes === id) actiefRes = null;
+  hertekenMetScroll();
+  toonStatus('Reservering voor ' + r.klant + ' weggehaald');
+}
+document.getElementById('resLijst').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.restoon) orToon(b.dataset.restoon);
+  else if (b.dataset.resweg) orWeghalen(b.dataset.resweg);
+});
+
 // ---------- v0.32.0: Yoobi-datums die afwijken van de planning ----------
 // Besluit Gian 06-12-2026: wijkt Yoobi af van de planning, dan corrigeert Maud dat in Yoobi; in de kop
 // een knop met het aantal. De database bepaalt wat afwijkt (functie plan_yoobi_afwijkingen,

@@ -38,7 +38,7 @@ rechtstreeks met Supabase.
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
-| Planning | `planning.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/planning.html | v0.29.0 |
+| Planning | `planning.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/planning.html | v0.33.0 (06-12-2026) |
 | Personeel | `personeel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/personeel.html | v0.5.0 |
 | Klanten | `klanten.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/klanten.html | v0.4.0 |
 | Klantenkaart | `kaart.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/kaart.html | v0.1.0 (15-10-2026) |
@@ -8172,3 +8172,88 @@ from cp;
 **Open.**
 - Controle op gelekte wachtwoorden staat uit in Supabase Auth (melding van de adviseur). Gian zet hem aan in het dashboard.
 - De adviseur noemt nog 28 andere `security definer`-functies die `anon` mag uitvoeren. De meeste zijn triggerfuncties; `prullenbak_ouder_bestaat` laat een buitenstaander nagaan of een id in een tabel bestaat (geen inhoud). Per functie nalopen staat nog open.
+
+## 6 december 2026 — Yoobi wijkt af van de planning: taak voor Maud en knop in de planning (planning.html v0.32.0, planning_14)
+
+**De regel (Gian 6-12-2026).** Staan start of eind van een project in Yoobi anders dan in onze planning, dan corrigeert Maud dat in Yoobi. De planning schrijft zelf niets naar Yoobi; dat blijft zo.
+
+**Hoe het loopt.**
+
+| Stap | Waar | Wat |
+|---|---|---|
+| 1 | `plan_projecten`, `plan_fasen`, `fin_werkvoorraad` | Opslaan in de planning of een nieuwe Yoobi-stand vuurt een trigger (`trg_plan_projecten_yoobi_sync`, `trg_plan_fasen_yoobi_sync`, `trg_fin_werkvoorraad_yoobi_sync`) |
+| 2 | `herplan_sync_trg` → `herplan_sync(true)` | Vergelijkt en trekt de taken gelijk. Een fout geeft alleen een waarschuwing in de Postgres-log; het opslaan gaat door |
+| 3 | `plan_yoobi_afwijkingen()` | De lijst: zichtbare projecten uit de laatste stand met een eigen datum, eind vandaag of later, waarvan start of eind afwijkt. Bij fasen: eerste start, laatste eind |
+| 4 | `taken` | Eén open taak per project: bron `herplan`, kenmerk `start:<code>`, op naam van maud, gepland via `maud_maandag()` (maandag 13:30). Uniek door index `taken_herplan_open_uidx` |
+| 5 | `planning.html` | Knop `⚠ N Yoobi` leest dezelfde functie via `sb.rpc` |
+
+**Toestanden.** `open`: taak staat bij Maud. `nieuw`: wijkt af, de sync maakt de taak. `wacht`: Maud vinkte af ná de laatste Yoobi-stand en de datums in haar taak zijn de huidige; er komt geen nieuwe taak tot de volgende stand. Klopt het dan, dan staat het project niet meer in de lijst; klopt het niet, dan is het weer `nieuw` en komt de taak terug. Verschuift Gian het project opnieuw nadat Maud afvinkte, dan komt er meteen een nieuwe taak.
+
+**Zo tel je het na.**
+
+```sql
+select toestand, count(*) from plan_yoobi_afwijkingen() group by 1;
+select count(*) from taken where bron = 'herplan' and voltooid_op is null and status <> 'vervallen';
+```
+
+Het aantal open taken hoort gelijk te zijn aan `open` in de eerste telling. GEMETEN 6-12-2026 na de eerste run: 45 en 45, Yoobi-stand van 1-12-2026.
+
+**Als het misgaat.**
+- Er komen geen taken meer: kijk in de Postgres-log naar `herplan_sync_trg`. Met de hand draaien kan: `select herplan_sync(true);`.
+- De knop toont `⚠ Yoobi ?`: de lijst kon niet geladen worden; de titel van de knop geeft de melding. Alleen een account met rol `alles` mag `fin_werkvoorraad` lezen.
+- Alle taken vervallen tegelijk: dat kan alleen als bijna alle projecten uit de stand verdwenen zijn. Een helemaal lege stand wordt overgeslagen.
+- Terug naar de oude werking (alleen bij een verschoven start): de vijf opdrachten onderaan `sql/claude_planning_14_yoobi_afwijking.sql`.
+
+**Bewust niet gedaan.** Zelf naar Yoobi schrijven. Afgelopen en verborgen projecten meenemen. Een regel voor de orderdatum: de taak zegt alleen dat de orderdata aangepast moeten worden.
+
+**SQL-bestand.** `claude_planning_14_yoobi_afwijking.sql`. Het staat op GitHub in de hoofdmap (gemeten 6-12-2026); de andere SQL-bestanden staan in `sql/`.
+
+**Open.** De oude functies `herplan_taak_maak`, `plan_projecten_herplan` en `plan_fasen_herplan` staan er nog, ongebruikt. De toestand `wacht` is nog niet in echt gebruik voorgekomen. In hoofdstuk 1 staat nog "een verschoven datum zet Gian zelf in Yoobi"; dat is nu: Maud, via de taak.
+
+## Ook op 6 december 2026: offertereserveringen op het planbord (planning.html v0.33.0, planning_15)
+
+Stap 2 van het ontwerp `claude/Ontwerp_Periodereservering_offerte.md` (projectkennis). Stap 1 (de calculatie schrijft de reservering) en stap 3 (akkoordpagina en taak bij een laat akkoord) zijn nog niet gebouwd.
+
+**Wat het is.** Bij een offerte zegt Gian de klant een week of maand toe die 14 dagen wordt vrijgehouden. Die toezegging staat als eigen rij op het planbord, met de uren van het werk, en telt mee in een telling per week en per maand (gepland, offertes, vrij). Zo is te zien hoeveel uren er nog in lopende offertes zitten. Besluiten Gian 3-12 en 6-12-2026.
+
+**Waar het staat.**
+
+| Onderdeel | Plek |
+|---|---|
+| De reserveringen | tabel `plan_reserveringen`; rijbeveiliging aan, policy `plan_reserveringen_authenticated_alles` (ingelogd: alles), anon niets |
+| Wat nu geldt | view `plan_reserveringen_actief` (`security_invoker`); leest ook `calculaties.status` en `offerte_accorderingen` |
+| Het bord | `planning.html` v0.33.0: rij per reservering, telregels *Per week* en *Per maand* onderaan, kaart *Offertes gereserveerd* rechts, handleiding sectie 18 |
+| SQL-bestand | `sql/claude_planning_15_reserveringen.sql`, live gedraaid op 6-12-2026 via de Supabase-koppeling (`execute_sql`, dus niet in `supabase_migrations`) |
+| Test | `test_reserveringen_v0.33.0.py` (Playwright, 71 controles) |
+
+**Wie schrijft wat.** De calculatie schrijft een rij bij het versturen van de offerte (nog niet gebouwd). De planning leest alleen de view en zet bij *weg* de kolommen `weggehaald_op`, `weggehaald_door` en `weggehaald_reden`. Er is geen cronjob, geen trigger behalve `plan_reserveringen_set_updated_at`, en geen Edge Function: of een reservering nog geldt wordt bij elke lezing uitgerekend.
+
+**Regels (in de view).**
+- `vervalt_op` is de verzenddatum plus 14 dagen en verandert daarna niet, ook niet bij een V2 of een langere geldigheid van de offerte.
+- Niet meer op het bord: weggehaald; calculatie op `verloren`; de laatste reactie via de accordeerlink is `afgekeurd`; de vervaldatum is voorbij zonder akkoord; het akkoord kwam ná de vervaldatum.
+- Wel, met toestand `akkoord`: akkoord via de link op of vóór de vervaldatum, of een calculatie op `geaccepteerd` zonder akkoord via de link (dan is de datum onbekend).
+- Alleen reacties op of na `verzonden_op` tellen; een afwijzing van een eerdere versie doet niet mee.
+
+**Regels (in planning.html).**
+- De uren landen op de eerstvolgende vrije dagen van de ploeg binnen de periode, vanaf vandaag; de oudste vervaldatum eerst. Wat niet past staat rood (*past niet*).
+- Een reservering met akkoord verdwijnt zodra een project van dezelfde klant uren heeft die op of na het akkoord op het bord zijn gezet. Zelfde klant = Yoobi-relatienummer, of dezelfde projectnaam als de naam van de calculatie, of hetzelfde deel vóór de streep, of de klantnaam als heel woord in de Yoobi-klantnaam. GEMETEN 6-12-2026: die regels samen herkennen 39 van de 43 akkoorden van de laatste 75 dagen.
+- *Vrij* = wat de ploeg kan werken, min vrije en gesloten dagen, min gepland, min offertes; geteld vanaf vandaag.
+
+**Zo tel je het na.**
+
+```sql
+select klant, soort, van, tot, uren, vervalt_op, toestand, akkoord_datum from plan_reserveringen_actief order by van;
+select count(*) filter (where weggehaald_op is null) as lopend, count(*) as alles from plan_reserveringen;
+```
+
+GEMETEN 6-12-2026 na het draaien: vier rijen, alle `open`. Het zijn proefrijen (`aangemaakt_door` = `claude-proef 06-12-2026`) uit vier offertes van 1 t/m 3 december: Kollee (week 5 2027), Leclercq en VvE Leonard Stassenstraat 2-72 (juni 2027), VvE Mgr Schrijnenstraat 37-71 (maart 2027). Ze vervallen op 15, 16 en 17 december 2026.
+
+**Als het misgaat.**
+- De kaart zegt "Reserveringen konden niet geladen worden": de view ontbreekt of het account mag hem niet lezen. Het bord werkt dan verder zonder reserveringen. Draai `sql/claude_planning_15_reserveringen.sql` opnieuw; dat kan zonder risico.
+- Een groene rij blijft staan terwijl het project al gepland is: de planning herkent de klant niet. Haal hem weg met *weg* in de kaart.
+- Een reservering is te vroeg verdwenen: onderaan de kaart staat bij *Vervangen door de planning* door welk project. Terugzetten kan alleen in de database: `update plan_reserveringen set weggehaald_op = null, weggehaald_door = null, weggehaald_reden = null where id = '…';` (alleen nodig na *weg*; een reservering die door de planning vervangen is staat nog gewoon in de tabel).
+- Helemaal weg: de twee opdrachten onderaan het SQL-bestand. De gegevens zijn dan ook weg; planning.html v0.33.0 werkt daarna gewoon, zonder reserveringen.
+
+**Backup.** `plan_reserveringen` is een nieuwe tabel. VERMOEDEN: de nachtelijke dump neemt hem vanzelf mee, zoals bij `plan_middelen` op 8 september 2026 is vastgesteld (de dump kiest zijn tabellen niet uit een vaste lijst). Niet gemeten; te controleren in de dump van 7-12-2026.
+
+**Open.** Stap 1 en stap 3 van het ontwerp. De proefrijen weghalen of laten verlopen zodra stap 1 er is. `Kolommen.csv` en `FKS.csv` kennen de nieuwe tabel nog niet; die worden bij de volgende schema-export vernieuwd.
