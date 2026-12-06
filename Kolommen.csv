@@ -123,6 +123,39 @@ calculaties,steiger_aangevraagd_op,timestamp with time zone,YES,null
 calculaties,yoobi_relatienummer,text,YES,null
 calculaties,afdekvilt_uit,boolean,NO,false
 calculaties,kleinschalig_uit,boolean,YES,false
+fin_belasting_invoer,jaar,integer,NO,null
+fin_belasting_invoer,vennoot,text,NO,null
+fin_belasting_invoer,aandeel_pct,numeric,NO,null
+fin_belasting_invoer,bpf_premie,numeric,NO,0
+fin_belasting_invoer,aov_premie,numeric,NO,0
+fin_belasting_invoer,lijfrente,numeric,NO,0
+fin_belasting_invoer,eigen_woning_aftrek,numeric,NO,0
+fin_belasting_invoer,overig_box1,numeric,NO,0
+fin_belasting_invoer,urencriterium,boolean,NO,true
+fin_belasting_invoer,startersaftrek,boolean,NO,false
+fin_belasting_invoer,bpf_via_winst,boolean,NO,false
+fin_belasting_invoer,voorlopige_aanslag_ib,numeric,YES,null
+fin_belasting_invoer,voorlopige_aanslag_zvw,numeric,YES,null
+fin_belasting_invoer,bijgewerkt_op,timestamp with time zone,NO,now()
+fin_belasting_tarieven,jaar,integer,NO,null
+fin_belasting_tarieven,schijf1_grens,numeric,NO,null
+fin_belasting_tarieven,schijf2_grens,numeric,NO,null
+fin_belasting_tarieven,tarief1,numeric,NO,null
+fin_belasting_tarieven,tarief2,numeric,NO,null
+fin_belasting_tarieven,tarief3,numeric,NO,null
+fin_belasting_tarieven,zelfstandigenaftrek,numeric,NO,null
+fin_belasting_tarieven,startersaftrek,numeric,NO,null
+fin_belasting_tarieven,mkb_pct,numeric,NO,null
+fin_belasting_tarieven,ahk_max,numeric,NO,null
+fin_belasting_tarieven,ahk_afbouw_vanaf,numeric,NO,null
+fin_belasting_tarieven,ahk_afbouw_pct,numeric,NO,null
+fin_belasting_tarieven,ak_max,numeric,NO,null
+fin_belasting_tarieven,ak_afbouw_vanaf,numeric,NO,null
+fin_belasting_tarieven,ak_afbouw_pct,numeric,NO,null
+fin_belasting_tarieven,zvw_pct,numeric,NO,null
+fin_belasting_tarieven,zvw_max_inkomen,numeric,NO,null
+fin_belasting_tarieven,bron,text,YES,null
+fin_belasting_tarieven,bijgewerkt_op,timestamp with time zone,NO,now()
 fin_berichten,id,text,NO,null
 fin_berichten,maand,text,NO,null
 fin_berichten,bericht,text,NO,null
@@ -218,6 +251,9 @@ offerte_accorderingen,onderhoudsplan_id,uuid,YES,null
 offerte_accorderingen,betaalkeuze,text,YES,null
 offerte_accorderingen,oplevering_id,uuid,YES,null
 offerte_accorderingen,cijfers,jsonb,YES,null
+offerte_accorderingen,optiekeuze,jsonb,YES,null
+offerte_accorderingen,optie_verwerkt_op,timestamp with time zone,YES,null
+offerte_accorderingen,optie_afhandeling,text,YES,null
 offerte_controle_log,id,uuid,NO,gen_random_uuid()
 offerte_controle_log,aangemaakt_op,timestamp with time zone,NO,now()
 offerte_controle_log,gebruiker,text,YES,null
@@ -486,6 +522,7 @@ plan_kennisgevingen,webhook_laatste_op,timestamp with time zone,YES,null
 plan_kennisgevingen,fase_id,uuid,YES,null
 plan_kennisgevingen,vervallen_op,timestamp with time zone,YES,null
 plan_kennisgevingen,vervallen_reden,text,YES,null
+plan_kennisgevingen,bevestiging_gezien_op,timestamp with time zone,YES,null
 plan_medewerkers,id,uuid,NO,gen_random_uuid()
 plan_medewerkers,naam,text,NO,null
 plan_medewerkers,norm_uren,numeric,NO,7.5
@@ -516,6 +553,10 @@ plan_projecten,contact_aanspreekvorm,text,YES,null
 plan_projecten,contact_achternaam,text,YES,null
 plan_projecten,toon_ondanks_regel,boolean,NO,false
 plan_projecten,onderhoudsplan,boolean,NO,false
+plan_taak_auto_gezien,yoobi_code,text,NO,null
+plan_taak_auto_gezien,gezien_op,timestamp with time zone,NO,now()
+plan_taak_auto_gezien,taken_gemaakt,integer,NO,0
+plan_taak_auto_gezien,reden,text,NO,'nieuw'::text
 plan_taak_sjablonen,id,uuid,NO,gen_random_uuid()
 plan_taak_sjablonen,naam,text,NO,null
 plan_taak_sjablonen,dagen_voor,integer,NO,14
@@ -612,6 +653,8 @@ staart,telt_in_werkdagen,boolean,YES,false
 staart,gebrek_type,text,YES,null
 staart,btw_pct,numeric,YES,null
 staart,kostensoort,text,YES,null
+staart,optie_id,text,YES,null
+staart,optie_post,text,YES,null
 staart_lib,id,uuid,NO,gen_random_uuid()
 staart_lib,naam,text,NO,null
 staart_lib,type,text,YES,'vast'::text
@@ -658,6 +701,11 @@ taak_sjablonen,notitie,text,YES,null
 taak_sjablonen,volgorde,integer,NO,0
 taak_sjablonen,aangemaakt,timestamp with time zone,NO,now()
 taak_sjablonen,aangemaakt_door,text,YES,null
+taak_top5,persoon,text,NO,null
+taak_top5,dag,date,NO,null
+taak_top5,taak_id,text,NO,null
+taak_top5,positie,smallint,NO,null
+taak_top5,gezet_op,timestamp with time zone,NO,now()
 taken,crmtaskid,text,NO,('app-'::text || (gen_random_uuid())::text)
 taken,onderwerp,text,NO,''::text
 taken,username,text,NO,''::text
@@ -696,6 +744,8 @@ taken,categorie,text,YES,null
 taken,plan_code,text,YES,null
 taken,plan_fase_id,uuid,YES,null
 taken,plan_dagen_voor,integer,YES,null
+taken,vooraf_min,integer,YES,null
+taken,vooraf_gemeld_voor,timestamp with time zone,YES,null
 taken_rollen,user_id,uuid,NO,null
 taken_rollen,persoon,text,NO,null
 taken_rollen,rol,text,NO,null

@@ -8147,3 +8147,28 @@ from cp;
 **Open.** Of de bron van functieversie 41 ook in de besloten repo `ernes-edge-functions` staat, is vanuit deze sessie niet te zien.
 
 **Getest.** `test_voorletter_v4.132.2.js` (76 controles, met een tegenproef): `node test_voorletter_v4.132.2.js <index.html v4.132.1> <index.html v4.132.2>`. **Niet getest:** in de echte browser met de echte koppeling; dat doet Gian met de VvE van de aanleiding.
+
+
+## Wat er op 6 december 2026 gedaan is: herplan_taak_maak dicht voor de buitenwereld en de schema-exports vernieuwd (SQL herplan_taak_maak_dicht, geen app-wijziging, geen Edge Function)
+
+**Aanleiding.** Controlerapport van 6 december 2026 (Schilders Calc v4.132.2). De veiligheidscontroleur heeft de open vragen uit dat rapport zelf in de database nagelopen, alleen-lezend, en de Supabase-adviseur (beveiliging) geraadpleegd.
+
+**Gevonden.** De functie `herplan_taak_maak(p_code text, p_oud date, p_nieuw date)` is `security definer` en mocht worden uitgevoerd door `anon` en `authenticated`. Met de openbare sleutel uit de repo kon een niet-ingelogde bezoeker via `/rest/v1/rpc/herplan_taak_maak` taken met eigen tekst voor Maud aanmaken of een open herplan-taak overschrijven. Lezen of wissen kon er niet mee. Of het ooit misbruikt is, is niet onderzocht.
+
+**Gedaan.** `sql/herplan_taak_maak_dicht.sql`, door Claude live gedraaid op 06-12 (migratie `herplan_taak_maak_dicht`): `revoke execute ... from public, anon, authenticated`. De planning roept de functie niet rechtstreeks aan; dat doen de triggers `trg_plan_projecten_herplan` en `trg_plan_fasen_herplan`, die als eigenaar draaien.
+
+**Getest (06-12, in de live database, beide proeven teruggedraaid).**
+- Rechten: `anon` nee, `authenticated` nee, `service_role` ja, `postgres` ja.
+- Aanroep als `anon` en als `authenticated`: beide geweigerd.
+- Trigger: `plan_start` van een project zonder fasen een week verschoven; de herplan-taak kwam (0 taken voor, 1 na).
+- **Niet getest:** een verschoven startdatum in planning.html zelf. Dat doet Gian bij de eerstvolgende echte verschuiving: komt de taak bij Maud, dan is het goed.
+
+**Let op bij herbouw.** Wordt de functie met `drop` en `create` opnieuw gemaakt, dan komen de standaardrechten terug en moet `sql/herplan_taak_maak_dicht.sql` opnieuw gedraaid worden. `create or replace` laat de rechten ongemoeid.
+
+**Schema-exports.** `Kolommen.csv` en `FKS.csv` in de root zijn op 06-12 opnieuw uit de live database gemaakt: 965 kolommen in 83 tabellen en views (was 915 in 79), 52 sleutels binnen public (was 51). Erbij: de tabellen `fin_belasting_invoer`, `fin_belasting_tarieven`, `plan_taak_auto_gezien`, `taak_top5`; de kolommen `staart.optie_id`, `staart.optie_post`, `offerte_accorderingen.optiekeuze`, `optie_verwerkt_op`, `optie_afhandeling`, `plan_kennisgevingen.bevestiging_gezien_op`, `taken.vooraf_min`, `taken.vooraf_gemeld_voor`; de sleutel `taak_top5.taak_id → taken.crmtaskid`. Per tabel met een controlesom tegen de database vergeleken: geen verschil.
+
+**Verder vastgesteld (06-12, gemeten).** Alle tabellen in public hebben rijbeveiliging aan. `sync_state`, `fin_belasting_invoer` en `fin_belasting_tarieven` hebben geen policy en zijn daarmee dicht voor de apps; alleen `service_role` komt erbij. Zes accounts in Auth, allemaal @ernes.nl. Geen dubbele automatische staartposten (er staat er nog geen enkele). Supabase-abonnement: Pro.
+
+**Open.**
+- Controle op gelekte wachtwoorden staat uit in Supabase Auth (melding van de adviseur). Gian zet hem aan in het dashboard.
+- De adviseur noemt nog 28 andere `security definer`-functies die `anon` mag uitvoeren. De meeste zijn triggerfuncties; `prullenbak_ouder_bestaat` laat een buitenstaander nagaan of een id in een tabel bestaat (geen inhoud). Per functie nalopen staat nog open.
