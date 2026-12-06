@@ -2,6 +2,38 @@
 
 > **Handleiding meebewegen.** Sinds v0.23.0 staat er een handleiding in planning.html (knop *Handleiding* in de kop, 17 secties). Wie een functie wijzigt, past in dezelfde wijziging de bijbehorende alinea in de handleiding aan en de *Sinds*-regel eronder. Een handleiding die achterloopt is erger dan geen: iemand handelt ernaar.
 
+## v0.32.0 + planning_14 — Yoobi wijkt af van de planning: taak voor Maud per project en een knop met het aantal, 06-12-2026
+
+Gebouwd op v0.31.3, live opgehaald van GitHub op 6-12-2026 om 13:20 uur en opnieuw direct voor het patchen (286.863 bytes, beide keren identiek). De projectkopie is niet gebruikt.
+
+**Aanleiding.** Gian 6-12: "als de yoobi projectdata niet synchroon zijn aan de plannings data moeten die door maud gecorrigeerd worden, punt", en: "ook een tegel met waarschuwing en aantal in planning". Eerder in het gesprek gevraagd of de planning de datums zelf naar Yoobi kan schrijven; dat is niet gebouwd (onze Yoobi-koppeling leest alleen, en wat de API aan datums accepteert is opgezocht maar niet getest).
+
+**Wat er al was (GEMETEN 6-12 in de live database).** Sinds 3-11-2026 maakten de triggers `trg_plan_projecten_herplan` en `trg_plan_fasen_herplan` via `herplan_taak_maak` een taak voor Maud als een bestaande startdatum verschoof (bron `herplan`, kenmerk `start:<code>`): 36 taken, waarvan 16 open. Dat keek naar de gebeurtenis en niet naar Yoobi: geen taak bij een eerste keer inplannen, geen taak bij een verschoven einddatum, geen controle achteraf. Claude zag dit pas tijdens de bouw en heeft het bestaande mechaniek uitgebreid in plaats van er een tweede taakstroom naast te zetten.
+
+**Besluiten Gian 6-12.** (1) De regel is de toestand: wijkt Yoobi af, dan een taak voor Maud, ook voor wat er al stond. (2) Vanzelf, zonder knop "doorgeven". (3) Een tegel in de kop met het aantal. Door Claude ingevuld en gemeld, niet door Gian tegengesproken: afgelopen projecten (eind vóór vandaag) en verborgen projecten doen niet mee; over de order zegt de taak alleen "aanpassen", een regel voor de orderdatum is er niet.
+
+**Wijziging.**
+1. **SQL `claude_planning_14_yoobi_afwijking.sql`** (projectguard, idempotent; door Claude live gedraaid 6-12 via de koppeling met `execute_sql`, dus niet in `supabase_migrations`).
+   - `plan_yoobi_afwijkingen()`: de lijst. Per project in de laatste Yoobi-stand: onze start en ons eind (eerste en laatste fase, anders `plan_start`/`plan_eind`) tegenover die van Yoobi. Alleen zichtbare projecten met een eigen datum en een eind vandaag of later. Toestand `open` (taak staat bij Maud), `nieuw` (nog geen taak) of `wacht` (afgevinkt ná de laatste stand, voor precies deze datums). `security invoker`: de rijbeveiliging van `fin_werkvoorraad` en `taken` geldt, dus alleen rol `alles` ziet iets.
+   - `herplan_sync(p_piep)`: trekt de taken gelijk met de lijst. Eén open taak per project (bestaande unieke index `taken_herplan_open_uidx`); tekst wordt alleen ververst als de datums erin niet meer kloppen; een open taak van een project dat niet meer afwijkt gaat op `vervallen`. Vangnet: bij een lege Yoobi-stand gebeurt er niets.
+   - Triggers `trg_plan_projecten_yoobi_sync`, `trg_plan_fasen_yoobi_sync` en `trg_fin_werkvoorraad_yoobi_sync` (per opdracht, na opslaan). Een fout in de sync houdt het opslaan in de planning niet tegen (`raise warning`).
+   - De twee oude triggers zijn weg; de oude functies staan er nog, ongebruikt. Terugweg staat onderaan het bestand.
+   - Bijvangst: de pieptijd van deze taken stond een uur te laat (13:30 UTC in plaats van 13:30 onze tijd). Nieuwe taken krijgen de goede tijd; de 14 bestaande open taken houden hun oude pieptijd.
+2. **Taaktekst.** Onderwerp "Yoobi: project- en orderdata aanpassen · <project> (<start> t/m <eind>)". Notitie: wat er in Yoobi staat, wat het volgens de planning moet zijn, de projectcode, en dat de taak terugkomt als het bij de volgende stand nog niet klopt.
+3. **planning.html.** Knop `⚠ N Yoobi` in de kop, links van *Yoobi verversen*; klik opent de lijst met per project beide periodes (het verschil vet) en *Toon*. Afgevinkte projecten die op controle wachten staan apart en tellen niet mee; zijn er alleen wachtende, dan staat er `⏳ N Yoobi`. De lijst wordt herladen na elke hertekening van het bord (1,5 seconde rem), elke twee minuten en bij het openen. Laden mislukt: de vorige lijst blijft staan en de knop zegt het in zijn titel.
+4. **Handleiding** sectie 14 (Yoobi verversen): twee alinea's erbij, *Sinds*-regel en trefwoorden bijgewerkt.
+
+**Eerste run (6-12, door Claude, teruggelezen).** `herplan_sync(false)`: 45 projecten wijken af. 31 nieuwe taken (zonder pieptoon), 14 bestaande open taken kregen de nieuwe tekst, 2 open taken vervielen (`start:20261649`, een afgelopen project; `start:20261729`, wijkt volgens de stand niet af). Na afloop 45 open taken bij Maud, alle gepland op maandag 7-12 om 13:30 uur. Yoobi-stand: 1-12-2026.
+
+**Getest.**
+- Database, droogloop in één transactie die daarna is teruggedraaid: eerste run 31 nieuw / 14 bijgewerkt / 2 vervallen; tweede run direct erna 0 / 0 / 0; aantal open taken gelijk aan de lijst (45 = 45). Triggerproef op project 20261665: datums gelijk aan Yoobi gezet → taak `vervallen`; eind een week later → nieuwe open taak met pieptoon op maandag 13:30 onze tijd.
+- Rechten teruggelezen: `herplan_sync` en `herplan_sync_trg` alleen voor de database zelf, `plan_yoobi_afwijkingen` voor ingelogde gebruikers.
+- `test_yoobi_afwijking_v0.32.0.js` (27 controles, met tegenproef op v0.31.3): alle scriptblokken parsen, div- en css-balans, de telfunctie, de knoptekst in vijf standen, de lijstregel (verschil vet, escapen, wachtstand, lege datums). `node test_yoobi_afwijking_v0.32.0.js <v0.31.3> <v0.32.0>`.
+
+**Niet getest.** In de echte browser: of de knop verschijnt, de lijst opent en *Toon* naar het project springt. Het afvinken door Maud en de controle bij een nieuwe Yoobi-stand (de toestand `wacht` is in de database nog niet voorgekomen). Of 45 taken in één keer voor Maud werkbaar is.
+
+**Open.** Een regel voor de orderdatum (welke datum, volgens welke regel). De richtperiode uit de offerte tonen in de planning: besproken 6-12, niet gebouwd, hoort bij het ontwerp periodereservering van 3-12. De oude functies `herplan_taak_maak`, `plan_projecten_herplan` en `plan_fasen_herplan` kunnen weg zodra dit een paar weken draait. SYSTEEM.md: de sectie is los geleverd (`SYSTEEM_sectie_2026-12-06_yoobi_afwijking.md`), omdat er van de controle van vanochtend nog een SYSTEEM.md (542.614 bytes) op upload wacht die vanuit deze sessie niet te zien is.
+
 ## v0.31.3 + taken_30 — Standaardlijstje automatisch bij elk nieuw project (database), handleiding bijgewerkt, 29-11-2026
 
 **Aanleiding.** Gian 29-11: "kun je dat standaardiseren bij ieder nieuw project op de planning?", na het in één keer toevoegen van de taak Materiaal klaarzetten/bestellen aan bestaande projecten. Besluit Gian 29-11: het hele lijstje, automatisch.

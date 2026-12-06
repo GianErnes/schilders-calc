@@ -135,6 +135,11 @@
   .kennislabel.bounce { background: var(--accent); } /* v0.19.0 */
   .knop.kennisknop { background: var(--amber); color: #fff; border-color: var(--amber); }
   .knop.bevknop { background: var(--green); color: #fff; border-color: var(--green); } /* v0.31.0 */
+  .knop.yaknop { background: #fff; color: var(--accent-deep); border-color: var(--accent); font-weight: 600; } /* v0.32.0 */
+  .knop.yaknop.wacht { color: var(--muted); border-color: var(--paper-deep); font-weight: 400; }
+  .bevrij .yadatums { font-size: 0.8rem; margin-top: 0.15rem; font-variant-numeric: tabular-nums; }
+  .bevrij .yadatums b { color: var(--accent-deep); }
+  .bevrij.yawacht { opacity: 0.7; }
   .bevrij { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; border: 1px solid var(--paper-deep); border-radius: var(--radius-lg); padding: 0.6rem 0.8rem; margin-bottom: 0.6rem; font-size: 0.85rem; } /* v0.31.0 */
   .bevrij .bevtekst { flex: 1 1 14rem; min-width: 0; }
   .bevrij .bevkop { font-weight: 600; }
@@ -391,6 +396,7 @@
       <button class="knop overknop" id="overDatumKnop" style="display:none" title="Nog open in Yoobi, maar de planning is voorbij: herplannen (balk slepen) of sluiten in Yoobi. Klik om er langs te gaan."></button>
       <button class="knop kennisknop" id="kennisKnop" style="display:none" title="Kennisgevingen aan klanten die nu verstuurd kunnen worden (maand, week of startdag). Klik om er langs te gaan."></button>
       <button class="knop bevknop" id="bevKnop" style="display:none" title="Nieuwe bevestigingen van klanten (maand, week of startdag). Klik voor de lijst."></button>
+      <button class="knop yaknop" id="yaKnop" style="display:none" title="Projecten waarvan de datums in Yoobi afwijken van de planning. Klik voor de lijst."></button>
       <button class="knop" id="verversKnop" title="Projecten opnieuw uit Yoobi halen">Yoobi verversen</button>
       <button class="knop" id="beheerKnop">Vrije dagen &amp; medewerkers</button>
       <button class="knop" id="handleidingKnop" title="Hoe werkt de planning? Uitleg per onderdeel, met zoekveld">Handleiding</button>
@@ -522,6 +528,12 @@
   <div class="modaal kmodaal">
     <header><h2>Bevestigd door de klant</h2><button class="sluit" id="bevSluit" title="Sluiten">×</button></header>
     <section id="bevInhoud"></section>
+  </div>
+</div>
+<div class="overlay" id="yaOverlay"><!-- v0.32.0 -->
+  <div class="modaal kmodaal">
+    <header><h2>Yoobi wijkt af van de planning</h2><button class="sluit" id="yaSluit" title="Sluiten">×</button></header>
+    <section id="yaInhoud"></section>
   </div>
 </div>
 <div class="overlay" id="historieOverlay">
@@ -702,12 +714,14 @@
       <p class="hsinds">Verbergen sinds v0.4.0; paraplu-regel sinds v0.17.0, verruimd in v0.17.1; vinkje onderhoudsplan-beurt v0.27.0.</p>
     </section>
 
-    <section class="hsec" id="h14" data-trefwoorden="yoobi verversen ophalen stand peildatum sync projecten nieuw">
+    <section class="hsec" id="h14" data-trefwoorden="yoobi verversen ophalen stand peildatum sync projecten nieuw afwijking wijkt af maud taak datum corrigeren synchroon">
       <h3>14. Yoobi verversen</h3>
       <p><b>Waar.</b> Knop <b>Yoobi verversen</b> in de kop. De peildatum van de huidige stand staat ernaast in de ondertitel.</p>
       <p><b>Wat.</b> Haalt de projecten opnieuw uit Yoobi (dezelfde koppeling als de financiële werkvoorraad), wacht tot de nieuwe stand er is (hoogstens twee minuten) en herlaadt het bord. Nieuwe projecten verschijnen, in Yoobi gesloten projecten verdwijnen, budget en geboekte uren worden bijgewerkt.</p>
       <p><b>Let op.</b> Onze eigen planning (datums, uren, fasen, hulpmiddelen, kennisgevingen) blijft staan; verversen overschrijft die niet. Yoobi haalt alleen actieve projecten; een project dat niet meer in de stand zit geldt als gesloten. Duurt het langer dan twee minuten, dan meldt de statusbalk dat; probeer het dan nog eens.</p>
-      <p class="hsinds">Sinds v0.4.0.</p>
+      <p><b>Yoobi wijkt af.</b> Staan de start of het eind van een project in Yoobi anders dan in onze planning, dan verschijnt in de kop de knop <b>⚠ N Yoobi</b>. Klik voor de lijst: per project wat er in Yoobi staat en wat het volgens de planning moet zijn (het verschil staat vet), met <i>Toon</i> om naar het project te springen. Maud krijgt per project één taak <i>Yoobi: project- en orderdata aanpassen</i> op haar maandagmiddag; verschuif je opnieuw, dan wordt die taak bijgewerkt, en zet je het project terug op de Yoobi-datum, dan vervalt hij. Bij fasen tellen de start van de eerste en het eind van de laatste fase.</p>
+      <p><b>Controle.</b> Vinkt Maud de taak af, dan staat het project in de lijst onder <i>wacht op de volgende Yoobi-stand</i> en telt het niet meer mee (knop <b>⏳ N Yoobi</b> als er alleen nog wachtende zijn). Bij de volgende stand (dinsdagochtend, of <b>Yoobi verversen</b>) wordt het vergeleken: klopt het, dan is het weg; klopt het niet, dan komt de taak terug. Afgelopen projecten (eind vóór vandaag) en verborgen projecten doen niet mee.</p>
+      <p class="hsinds">Sinds v0.4.0; Yoobi wijkt af sinds v0.32.0.</p>
     </section>
 
     <section class="hsec" id="h15" data-trefwoorden="fout mislukt storing statusbalk console sql opslaan mislukt verbinding rechten niet gesloten hulp">
@@ -772,7 +786,7 @@
 // Bron van projecten: laatste stand in fin_werkvoorraad (Yoobi).
 // Van ons: plan_medewerkers, plan_projecten, plan_uren, plan_gesloten_dagen.
 // =====================================================================
-const APP_VERSION = '0.31.3';
+const APP_VERSION = '0.32.0';
 
 // ---------- paraplu-projecten (v0.17.0) ----------
 // Hoofdprojecten in Yoobi waar jaarlijkse deelprojecten onder hangen, zoals
@@ -1280,6 +1294,7 @@ function tekenBord() {
   tekenOverDatum();
   tekenKennisTeller();
   tekenBevKnop(); // v0.31.0
+  yaStraks();     // v0.32.0
   tekenPaneel();
   document.getElementById('jaarLabel').textContent = jaar;
 }
@@ -3664,9 +3679,113 @@ bevOverlay.addEventListener('click', e => {
   if (t.dataset.bevgezien) { bevGezien([t.dataset.bevgezien]); return; }
   if (t.dataset.bevtoon) bevToon(t.dataset.bevtoon);
 });
+// ---------- v0.32.0: Yoobi-datums die afwijken van de planning ----------
+// Besluit Gian 06-12-2026: wijkt Yoobi af van de planning, dan corrigeert Maud dat in Yoobi; in de kop
+// een knop met het aantal. De database bepaalt wat afwijkt (functie plan_yoobi_afwijkingen,
+// claude_planning_14_yoobi_afwijking.sql) en houdt per project één taak voor Maud bij (bron 'herplan').
+// Hier wordt alleen gelezen en getoond; een fout bij het laden raakt de rest van het bord niet.
+// toestand per rij: 'open' / 'nieuw' = moet nog in Yoobi; 'wacht' = Maud vinkte af, de volgende Yoobi-stand controleert.
+let yaRijen = [];
+let yaFout = null;
+let yaTimer = null;
+// Puur, los getest.
+function yaTel(rijen) {
+  let af = 0, wacht = 0;
+  for (const r of (rijen || [])) { if (r && r.toestand === 'wacht') wacht++; else if (r) af++; }
+  return { af, wacht };
+}
+function yaDatum(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[3] + '-' + m[2] + '-' + m[1] : '—';
+}
+function yaKnopTekst(tel, fout) {
+  if (tel.af > 0) return '⚠ ' + tel.af + ' Yoobi';
+  if (tel.wacht > 0) return '⏳ ' + tel.wacht + ' Yoobi';
+  return fout ? '⚠ Yoobi ?' : '';
+}
+// Eén regel in de lijst. Los getest. Het verschil staat vet.
+function yaRijHtml(r) {
+  const ys = yaDatum(r.yoobi_start), ye = yaDatum(r.yoobi_eind), ps = yaDatum(r.plan_start), pe = yaDatum(r.plan_eind);
+  const vet = (a, b) => a === b ? esc(a) : '<b>' + esc(a) + '</b>';
+  const wacht = r.toestand === 'wacht';
+  const taak = wacht
+    ? 'afgevinkt' + (r.afgevinkt_door ? ' door ' + esc(r.afgevinkt_door) : '') + (r.afgevinkt_op ? ' op ' + esc(bevTijd(r.afgevinkt_op)) : '') + '; de volgende Yoobi-stand controleert het'
+    : 'taak staat bij Maud';
+  return '<div class="bevrij' + (wacht ? ' yawacht' : '') + '">' +
+    '<div class="bevtekst"><div class="bevkop">' + esc(r.klant || '') + ' <span style="color:var(--muted);font-weight:400">· ' + esc(r.naam || r.code) + '</span></div>' +
+    '<div class="yadatums">Yoobi: ' + esc(ys) + ' t/m ' + esc(ye) + ' &nbsp;→&nbsp; planning: ' + vet(ps, ys) + ' t/m ' + vet(pe, ye) + '</div>' +
+    '<div class="bevsub">' + esc(r.code) + ' · ' + taak + '</div></div>' +
+    '<button class="knop klein" data-yatoon="' + esc(r.code) + '">Toon</button></div>';
+}
+function tekenYaKnop() {
+  const knop = document.getElementById('yaKnop');
+  if (!knop) return;
+  const tel = yaTel(yaRijen);
+  const tekst = yaKnopTekst(tel, yaFout);
+  knop.style.display = tekst ? '' : 'none';
+  knop.textContent = tekst;
+  knop.classList.toggle('wacht', tel.af === 0 && tel.wacht > 0);
+  knop.title = yaFout ? 'Yoobi-afwijkingen konden niet geladen worden: ' + yaFout
+    : tel.af + (tel.af === 1 ? ' project wijkt' : ' projecten wijken') + ' in Yoobi af van de planning' + (tel.wacht ? '; ' + tel.wacht + ' wacht op controle' : '') + '. Klik voor de lijst.';
+}
+const yaOverlay = document.getElementById('yaOverlay');
+function tekenYaLijst() {
+  const el = document.getElementById('yaInhoud');
+  if (!el) return;
+  if (!yaRijen.length) {
+    el.innerHTML = '<div class="hint">' + (yaFout ? 'De lijst kon niet geladen worden: ' + esc(yaFout) : 'Yoobi en de planning lopen gelijk.') + '</div>';
+    return;
+  }
+  const tel = yaTel(yaRijen);
+  const standOp = yaRijen[0].stand_op ? bevTijd(yaRijen[0].stand_op) : 'onbekend';
+  const af = yaRijen.filter(r => r.toestand !== 'wacht'), wacht = yaRijen.filter(r => r.toestand === 'wacht');
+  el.innerHTML = '<div class="bevbalk"><span>' + tel.af + (tel.af === 1 ? ' project wijkt af' : ' projecten wijken af') + (tel.wacht ? ' · ' + tel.wacht + ' wacht op controle' : '') + ' · vergeleken met de Yoobi-stand van ' + esc(standOp) + '</span></div>' +
+    (yaFout ? '<div class="hint">Verversen van deze lijst mislukte: ' + esc(yaFout) + '</div>' : '') +
+    '<div class="hint" style="margin-bottom:0.8rem">Maud heeft per project een taak om de project- en orderdata in Yoobi aan te passen. Een afgevinkte taak wordt gecontroleerd zodra er een nieuwe Yoobi-stand is (dinsdagochtend, of de knop <b>Yoobi verversen</b>). Afgelopen en verborgen projecten doen niet mee.</div>' +
+    af.map(yaRijHtml).join('') +
+    (wacht.length ? '<div class="bevbalk" style="margin-top:1rem"><span>Afgevinkt, wacht op de volgende Yoobi-stand</span></div>' + wacht.map(yaRijHtml).join('') : '');
+}
+async function yaLaad() {
+  try {
+    const { data, error } = await sb.rpc('plan_yoobi_afwijkingen');
+    if (error) throw error;
+    yaRijen = Array.isArray(data) ? data : []; yaFout = null;
+  } catch (e) {
+    yaFout = (e && e.message) || String(e);   // de vorige lijst blijft staan
+    console.warn('Yoobi-afwijkingen niet geladen: ' + yaFout);
+  }
+  tekenYaKnop();
+  if (yaOverlay && yaOverlay.classList.contains('open')) tekenYaLijst();
+}
+// Na elke hertekening van het bord (dus ook na het opslaan van datums) opnieuw tellen, met een korte rem:
+// de database maakt de taak in dezelfde opslag, de lijst mag daar een tel achteraan komen.
+function yaStraks() {
+  tekenYaKnop();
+  if (yaTimer) clearTimeout(yaTimer);
+  yaTimer = setTimeout(() => { yaTimer = null; yaLaad(); }, 1500);
+}
+function yaToon(code) {
+  const tr = document.querySelector('#bord tbody tr.project[data-code="' + CSS.escape(code) + '"]:not(.verborgen-zoek)');
+  if (!tr) { toonStatus('Dit project staat niet op het bord van ' + jaar + ' (of is weggezocht); kies het jaar van de planning', true); return; }
+  yaOverlay.classList.remove('open');
+  document.querySelectorAll('#bord tbody tr.uitgelicht').forEach(x => x.classList.remove('uitgelicht'));
+  tr.classList.add('uitgelicht');
+  setTimeout(() => tr.classList.remove('uitgelicht'), 2500);
+  tr.scrollIntoView({ block: 'center', inline: 'nearest' });
+  actiefCode = tr.dataset.code; actiefFase = tr.dataset.fase || null;
+  tekenPaneel();
+}
+document.getElementById('yaKnop').addEventListener('click', () => { tekenYaLijst(); yaOverlay.classList.add('open'); yaLaad(); });
+document.getElementById('yaSluit').addEventListener('click', () => yaOverlay.classList.remove('open'));
+yaOverlay.addEventListener('click', e => {
+  if (e.target === yaOverlay) { yaOverlay.classList.remove('open'); return; }
+  const t = e.target.closest('button');
+  if (t && t.dataset.yatoon) yaToon(t.dataset.yatoon);
+});
+
 // Verversen zonder herladen: elke 2 minuten en bij terugkeer naar het venster, alleen als de planning in beeld is.
 function bevMagVerversen() { return !document.hidden && document.querySelector('.wrap') && document.querySelector('.wrap').style.display !== 'none'; }
-setInterval(() => { if (bevMagVerversen()) bevLaad(); }, BEV_VERVERS_MS);
+setInterval(() => { if (bevMagVerversen()) { bevLaad(); yaLaad(); } }, BEV_VERVERS_MS);
 document.addEventListener('visibilitychange', () => { if (bevMagVerversen()) bevLaad(); });
 window.addEventListener('focus', () => { if (bevMagVerversen()) bevLaad(); });
 
