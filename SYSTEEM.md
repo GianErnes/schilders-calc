@@ -34,7 +34,7 @@ rechtstreeks met Supabase.
 
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
-| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.132.2 (05-12-2026) |
+| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.133.0 (06-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
@@ -834,6 +834,10 @@ Allemaal op tabellen in `schilders-calc`, allemaal actief. De twaalf hieronder z
 | `trg_ondergronden_upd` | `ondergronden` | zet de bijwerkdatum |
 | `trg_settings_upd` | `settings` | zet de bijwerkdatum |
 | `trg_verfsystemen_upd` | `verfsystemen` | zet de bijwerkdatum |
+| `trg_eerst_gemaild_op` | `offerte_accorderingen` | legt het stempel van de eerste mail vast (`eerst_gemaild_op`) en laat het daarna niet meer wijzigen; stond niet in deze lijst, GEMETEN 6-12-2026 |
+| `trg_reservering_bij_verzenden` | `offerte_accorderingen` | sinds 6 december 2026 (`sql/accord_06_reservering.sql`): zet bij de eerste mail van een offertelink met een reservering één rij in `plan_reserveringen`; vangt elke fout, houdt het verzendstempel nooit tegen |
+
+De kop zegt twaalf; met de twee regels op `offerte_accorderingen` hierboven staan er vijftien in de tabel (geteld 6-12-2026).
 
 **De vijftien prullenbak-triggers** heten `<tabel>_prullenbak` en staan als `before delete` op `calculaties`, `hoofdgroepen`, `onderdelen`, `calc_regels`, `calc_regel_stappen`, `meetstaat`, `staart`, `calculatie_documenten`, `calculatie_fotos`, `offerte_accorderingen`, `onderhoudsplannen`, `onderhoudsplan_beurten`, `onderhoudsplan_externe_posten`, `todos` en `calculatie_tijd`. Ze roepen allemaal dezelfde functie `prullenbak_vang()` aan, die de rij als JSON in de tabel `prullenbak` legt en daarna het verwijderen gewoon laat doorgaan; gaat het kopiëren mis, dan komt er een NOTICE in het logboek en wordt er tóch verwijderd. Terugzetten: `prullenbak_herstel(id)`; opruimen: `prullenbak_opruimen(dagen)`; de app leest de view `prullenbak_overzicht`. Aangelegd met `prullenbak_01_tabellen.sql`, `_02_externe_posten.sql` en `_03_calculatie_tijd.sql`. Zie de sectie van 19 oktober 2026.
 
@@ -8226,10 +8230,10 @@ Stap 2 van het ontwerp `claude/Ontwerp_Periodereservering_offerte.md` (projectke
 | SQL-bestand | `sql/claude_planning_15_reserveringen.sql`, live gedraaid op 6-12-2026 via de Supabase-koppeling (`execute_sql`, dus niet in `supabase_migrations`) |
 | Test | `test_reserveringen_v0.33.0.py` (Playwright, 71 controles) |
 
-**Wie schrijft wat.** De calculatie schrijft een rij bij het versturen van de offerte (nog niet gebouwd). De planning leest alleen de view en zet bij *weg* de kolommen `weggehaald_op`, `weggehaald_door` en `weggehaald_reden`. Er is geen cronjob, geen trigger behalve `plan_reserveringen_set_updated_at`, en geen Edge Function: of een reservering nog geldt wordt bij elke lezing uitgerekend.
+**Wie schrijft wat.** Sinds index.html v4.133.0 (6-12-2026, zie de sectie hieronder) zet de database een rij zodra een offerte met een reservering voor het eerst gemaild is. De planning leest alleen de view en zet bij *weg* de kolommen `weggehaald_op`, `weggehaald_door` en `weggehaald_reden`. Er is geen cronjob, geen trigger behalve `plan_reserveringen_set_updated_at`, en geen Edge Function: of een reservering nog geldt wordt bij elke lezing uitgerekend.
 
 **Regels (in de view).**
-- `vervalt_op` is de verzenddatum plus 14 dagen en verandert daarna niet, ook niet bij een V2 of een langere geldigheid van de offerte.
+- `vervalt_op` is sinds v4.133.0 de offertedatum plus 14 dagen (bij de vier proefrijen: de verzenddatum plus 14) en verandert daarna niet, ook niet bij een V2 of een langere geldigheid van de offerte.
 - Niet meer op het bord: weggehaald; calculatie op `verloren`; de laatste reactie via de accordeerlink is `afgekeurd`; de vervaldatum is voorbij zonder akkoord; het akkoord kwam ná de vervaldatum.
 - Wel, met toestand `akkoord`: akkoord via de link op of vóór de vervaldatum, of een calculatie op `geaccepteerd` zonder akkoord via de link (dan is de datum onbekend).
 - Alleen reacties op of na `verzonden_op` tellen; een afwijzing van een eerdere versie doet niet mee.
@@ -8256,4 +8260,62 @@ GEMETEN 6-12-2026 na het draaien: vier rijen, alle `open`. Het zijn proefrijen (
 
 **Backup.** `plan_reserveringen` is een nieuwe tabel. VERMOEDEN: de nachtelijke dump neemt hem vanzelf mee, zoals bij `plan_middelen` op 8 september 2026 is vastgesteld (de dump kiest zijn tabellen niet uit een vaste lijst). Niet gemeten; te controleren in de dump van 7-12-2026.
 
-**Open.** Stap 1 en stap 3 van het ontwerp. De proefrijen weghalen of laten verlopen zodra stap 1 er is. `Kolommen.csv` en `FKS.csv` kennen de nieuwe tabel nog niet; die worden bij de volgende schema-export vernieuwd.
+**Open.** Stap 3 van het ontwerp (stap 1 is gebouwd, zie hieronder). De proefrijen weghalen of laten verlopen zodra stap 1 er is. `Kolommen.csv` en `FKS.csv` kennen de nieuwe tabel nog niet; die worden bij de volgende schema-export vernieuwd.
+
+## Ook op 6 december 2026: de calculatie reserveert een week of maand bij een offerte (index.html v4.133.0, accord_06, geen Edge Function)
+
+Stap 1 van het ontwerp `claude/Ontwerp_Periodereservering_offerte.md` (projectkennis). Stap 2 is de sectie hierboven (planning.html v0.33.0). Stap 3 (akkoordpagina en taak bij een laat akkoord) is nog niet gebouwd.
+
+**Wat het is.** Bij Offerte-instellingen kiest Gian een week of maand en de uren. De offerte krijgt de zin "Wij reserveren … voor u tot en met …" en de periode komt als strook in de planning zodra de offerte gemaild is.
+
+**De keten, van keuze tot strook.**
+
+| Stap | Wat er gebeurt | Waar |
+|---|---|---|
+| 1 | Keuze in het vak *Periode reserveren* | `calculaties.offerte_config.reservering` = `{ soort, van, uren }`; `uren` leeg = uit de calculatie |
+| 2 | De zin in het document, datum = offertedatum + 14 dagen | `index.html`: `_resvZin`, `RESV_DAGEN`, `RESV_ZIN_SLOT`; in `_bouwOfferteDocHtml`, `_bouwOfferteDocDef`, het voorbeeld en de leescontrole |
+| 3 | Bij het maken van de accordeerlink gaat de reservering mee | kolom `offerte_accorderingen.reservering` (jsonb): `{ v, soort, van, tot, uren, vervalt_op, door }` |
+| 4 | `offerte-verzenden` mailt en zet `gemaild_op`; `trg_eerst_gemaild_op` zet `eerst_gemaild_op` | Edge Function `offerte-verzenden` (ongewijzigd, functieversie 38), ook via `offerte-wachtrij` |
+| 5 | De trigger zet één rij in `plan_reserveringen` | `trg_reservering_bij_verzenden`, functie `fn_reservering_bij_verzenden` |
+| 6 | Het bord toont de strook | `planning.html` v0.33.0 via de view `plan_reserveringen_actief` (ongewijzigd) |
+
+De app schrijft `plan_reserveringen` zelf niet. Ze leest de tabel wel (`_resvLaden`): staat er een rij voor de calculatie, dan ligt de reservering vast.
+
+**Regels in de trigger.** Alleen offertelinks (calculatie gevuld, geen onderhoudsplan, geen oplevering). Alleen bij de eerste mail van die link. Eén rij per calculatie, voor altijd: staat er al een (lopend, verlopen of weggehaald), dan komt er niets bij; een V2 of opnieuw mailen verandert de reservering dus niet. `verzonden_op` = de dag van de mail in onze tijd. Is `vervalt_op` op die dag al voorbij, dan komt er geen rij. Elke fout wordt gevangen en als waarschuwing in het Postgres-logboek gezet (zoek op `fn_reservering_bij_verzenden`); het verzendstempel komt er altijd.
+
+**Regels in de app.**
+- Geen link bij een gekozen periode als: het blok Planning uit staat, er geen uren zijn, de periode in het verleden ligt, de datum "tot en met" voorbij is, of de stand in de planning niet te lezen is. De reden staat in het venster en in de controle.
+- Na de eerste mail: velden dicht, elk nieuw document toont de periode en datum van de rij. Datum voorbij of rij weggehaald: de zin staat niet meer in een nieuw document. Uitzondering: calculatie op `geaccepteerd` en een akkoord op een link met een reservering.
+- Dupliceren neemt de keuze niet mee.
+
+**Afwijking van het ontwerp, besluit Gian 6-12-2026.** `vervalt_op` is de offertedatum plus 14 dagen, niet de verzenddatum plus 14. Reden, GEMETEN 6-12-2026: de PDF met de datum wordt gemaakt bij het maken van de link, en van 83 gemailde links in 90 dagen gingen er 5 op een andere dag weg; 3 gingen via later versturen.
+
+**Zo tel je het na.**
+
+```sql
+-- links die een periode beloven, en of de strook er staat
+select a.aangemaakt_op::date as link, a.eerst_gemaild_op::date as gemaild, a.reservering->>'soort' as soort,
+       a.reservering->>'van' as van, a.reservering->>'vervalt_op' as vervalt, c.naam,
+       exists (select 1 from plan_reserveringen r where r.calculatie_id = a.calculatie_id) as in_planning
+  from offerte_accorderingen a join calculaties c on c.id = a.calculatie_id
+ where a.reservering is not null order by a.aangemaakt_op desc;
+-- de trigger staat aan
+select tgname, tgenabled from pg_trigger where tgrelid = 'public.offerte_accorderingen'::regclass and not tgisinternal;
+```
+
+GEMETEN 6-12-2026 na het draaien: kolom aanwezig (jsonb, leeg toegestaan); drie triggers op de tabel, alle aan (`offerte_accorderingen_prullenbak`, `trg_eerst_gemaild_op`, `trg_reservering_bij_verzenden`); 0 links met een reservering; de vier proefrijen in `plan_reserveringen` ongewijzigd.
+
+**Als het misgaat.**
+- Gemaild, maar geen strook: kijk met de eerste query of `in_planning` onwaar is. Oorzaken: de datum was bij het mailen al voorbij; er stond voor die calculatie al een rij (ook een weggehaalde of een proefrij); of een fout, dan staat er een waarschuwing in het Postgres-logboek. Met de hand alsnog zetten: één `insert` in `plan_reserveringen` met de waarden van de link (`soort`, `van`, `tot`, `uren`, `vervalt_op`), `verzonden_op` = de dag van de mail, `klant` en `omschrijving` van de calculatie.
+- Het vak zegt dat er niet gelezen kon worden of er al een reservering staat: het account mag `plan_reserveringen` niet lezen of de kolom `reservering` ontbreekt. De app maakt dan geen link voor een offerte met een reservering; offertes zonder reservering werken gewoon. Draai `sql/accord_06_reservering.sql` opnieuw; dat kan zonder risico.
+- Een verkeerde periode is de deur uit: de rij in `plan_reserveringen` aanpassen in de database (`van`, `tot`, `soort`, `uren`), of in de planning *weg*. De PDF bij de klant verandert daar niet door.
+- Terug naar v4.132.2: kan zonder de database aan te raken. De trigger doet dan niets, want er komen geen links met een reservering meer bij. De keuze in `offerte_config.reservering` blijft staan en wordt door v4.132.2 genegeerd.
+- De trigger weg: de twee opdrachten bovenin het SQL-bestand, onder *Terugdraaien*.
+
+**Herbouwen (4.8).** Volgorde: eerst `claude_planning_15_reserveringen.sql` (de tabel), dan `accord_06_reservering.sql`; het tweede bestand stopt als de tabel ontbreekt. De trigger heeft `trg_eerst_gemaild_op` nodig; het bestand controleert dat. VERMOEDEN: `schema_dump()` neemt de kolom, de functie en de trigger vanzelf mee, zoals bij eerdere triggers; te controleren in de dump van 7-12-2026.
+
+**SQL-bestand.** `sql/accord_06_reservering.sql`, live gezet op 6-12-2026 via de Supabase-koppeling als migratie `accord_06_reservering` (staat dus wel in `supabase_migrations`).
+
+**Getest.** `test_reservering_v4.133.0.py` (Playwright, 107 controles, met een tegenproef van zes) en 16 gevallen op een lokale Postgres 16. **Niet getest:** in de echte browser met een echte mail; dat doet Gian met een proefofferte naar zijn eigen adres. Later versturen via de wachtrij is niet echt gedraaid.
+
+**Open.** Stap 3 van het ontwerp. Eén reservering per calculatie voor altijd: een nieuwe periode na een verlopen reservering kan nu alleen via een kopie van de calculatie of in de database. `Kolommen.csv` kent de nieuwe kolom nog niet.

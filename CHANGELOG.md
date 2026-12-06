@@ -1,3 +1,69 @@
+## v4.133.0 — Een week of maand reserveren bij een offerte (2026-12-06)
+
+Gebouwd op v4.132.2, live opgehaald van GitHub op 6-12-2026 om 15:41 uur en opnieuw om 15:59 uur vlak voor het klaarzetten (2.263.069 bytes, beide keren identiek). De projectkopie stond op v4.128.0 en is niet gebruikt. `index.html`, een SQL-bestand (`accord_06_reservering.sql`, staat al live) en een nieuw testbestand. Geen Edge Function. Dit is stap 1 van het ontwerp `claude/Ontwerp_Periodereservering_offerte.md`; stap 2 (het planbord) is planning.html v0.33.0, stap 3 (de akkoordpagina) is nog niet gebouwd.
+
+**Aanleiding**
+- Gian, 3-12-2026: bij een offerte zegt hij de klant een week of maand toe, die 14 dagen voor de klant vrij blijft. Die belofte moet in de offerte staan en in de planning terug te zien zijn, zodat hij zicht heeft op de uren die nog in lopende offertes zitten.
+- Besluiten van 3 en 6 december staan in het ontwerp. De planning toont reserveringen sinds v0.33.0 (6-12-2026), tot nu toe alleen vier proefrijen.
+- Gian, 6-12-2026, "bouw maar" op drie keuzes: (1) de 14 dagen tellen vanaf de offertedatum, niet vanaf de verzenddatum; (2) de keuze staat bij Offerte-instellingen, naast Offertedatum en Geldig tot; (3) de zin komt erbij, onder de eigen planningtekst.
+
+**Eerst gemeten (6-12-2026)**
+- GEMETEN in de database: de PDF wordt gemaakt bij het maken van de link, de mail gaat soms later. Van 83 links die in 90 dagen vanuit de app gemaild zijn, gingen er 5 op een andere dag weg dan de link gemaakt is; via later versturen (de wachtrij) gingen er 3 weg. Eén van de vier proefrijen is zo'n geval (link 1 december, mail 2 december). "Verzenddatum + 14" is bij het maken van de PDF dus nog niet bekend; vandaar keuze 1.
+- GEMETEN in de database: van 96 links in 90 dagen (offertes en onderhoudsplannen samen) zijn er 13 niet vanuit de app gemaild, en geen daarvan is door een klant geopend. "Gemaild vanuit de app" dekt dus wat er echt de deur uit gaat.
+- GEMETEN in de database: de uren van de vier proefrijen zijn werkdagen werkelijk × schilders × uur per dag (Kollee 3,15 × 2 × 3 = 18,9).
+- GEMETEN in de bron van `offerte-verzenden` (functieversie 38, via de Supabase-koppeling): na een geslaagde mail zet de functie `gemaild_op` op de link, voor direct versturen en voor de wachtrij; de trigger `trg_eerst_gemaild_op` legt daarbij het stempel van de eerste mail vast.
+- GEMETEN in de database: het planningblok is vrije tekst ("We plannen de werkzaamheden in overleg met u in. Dat kan vanaf …"); Gian vult daar ook "8 maart 2027" of "eind juni 2027" in, preciezer dan een week of maand. Daarom blijft die tekst staan.
+
+**Gebouwd**
+- **Offerte-instellingen, vak Periode reserveren.** Geen, een week of een maand; daarna de week (78 weken vooruit, met weeknummer en dagen) of de maand (24 maanden vooruit), en de uren. De uren zijn voorgevuld uit de calculatie: werkdagen werkelijk × schilders × uur per dag van de basis zonder opties (`_resvBasisUren`; staat er een optie aangevinkt, dan rekent `_optMetStand` de basis apart uit). Overschrijven kan; leegmaken haalt het getal weer uit de calculatie. Onder het vak staat de zin zoals hij in de offerte komt. De keuze staat in `offerte_config.reservering` (`soort`, `van`, `uren`). De kop van het blok noemt de reservering.
+- **De zin in de offerte.** Onder *Wanneer kunt u ons verwachten?* komt een eigen alinea, na de eigen planningtekst: "Wij reserveren maart 2027 voor u tot en met 20 december 2026. Daarna kunnen wij deze periode niet meer toezeggen." Bij een week: "week 5 van 2027". De datum is de offertedatum plus 14 dagen (`RESV_DAGEN`). De zin staat in het HTML-document, de PDF, het voorbeeld en de teksten van de leescontrole. De tekst van de zin staat vast in de code (`RESV_ZIN_SLOT`).
+- **Op de link.** Bij het maken van een accordeerlink gaat de reservering mee in de nieuwe kolom `offerte_accorderingen.reservering`: soort, van, tot, uren, `vervalt_op` en het account. Precies wat in de PDF van die link staat. Niet in `snapshot`: die gaat naar de klantpagina, en de uren zijn intern.
+- **In de planning, door de database.** De trigger `trg_reservering_bij_verzenden` (functie `fn_reservering_bij_verzenden`, `sql/accord_06_reservering.sql`) zet één rij in `plan_reserveringen` zodra een offertelink met een reservering voor het eerst gemaild is. De app schrijft die tabel zelf niet. Zo werkt het ook bij later versturen, waar de app niet bij open staat. `verzonden_op` is de dag van de mail (onze tijd), `vervalt_op` komt van de link. De trigger vangt elke fout en houdt het verzendstempel nooit tegen.
+- **Daarna ligt het vast.** Staat er voor de calculatie een rij in `plan_reserveringen`, dan gaan de velden dicht en toont elk nieuw document de periode en datum van die rij. Een V2 of een langere geldigheid verandert niets (besluit 2); de trigger zet per calculatie nooit een tweede rij. Is de datum voorbij of is de rij in de planning weggehaald, dan staat de zin niet meer in een nieuw document en draagt een nieuwe link geen reservering. Uitzondering: de calculatie staat op geaccepteerd en het akkoord kwam op een link met de zin; dan blijft het document gelijk aan wat getekend is.
+- **Stoppen vóór de link.** Geen link en geen PDF als bij een gekozen periode: het blok Planning uit staat, er geen uren zijn, de periode in het verleden ligt, of de stand in de planning niet gelezen kan worden (ook als de kolom `reservering` zou ontbreken). Die vier stoppen vóór de versievraag, dus er is dan niets gewijzigd. De vijfde, de datum "tot en met" is al voorbij, stopt pas na de vraag of de offertedatum op vandaag mag (met vandaag als offertedatum is de datum nooit voorbij), vóór de PDF. De reden staat in het venster. Dezelfde punten staan in de controle.
+- **Bij het mailen.** Is de datum in de offerte op de dag van versturen (of het ingeplande moment) al voorbij, dan vraagt de app eerst om bevestiging: er komt dan geen reservering in de planning. In het venster Accordeerlink staat bij de link wat er gereserveerd is en of het in de planning staat.
+- Versieankers: `APP_VERSION`, welkomstkop, een nieuwe eerste introalinea en de bovenste regel van `RELEASE_HIGHLIGHTS`.
+
+**Database (live gezet op 6-12-2026 via de Supabase-koppeling, migratie `accord_06_reservering`)**
+- Kolom `offerte_accorderingen.reservering` (jsonb, leeg toegestaan), functie `fn_reservering_bij_verzenden`, trigger `trg_reservering_bij_verzenden` (after insert or update). GEMETEN na het draaien: kolom aanwezig, de drie triggers op de tabel staan aan (`offerte_accorderingen_prullenbak`, `trg_eerst_gemaild_op`, `trg_reservering_bij_verzenden`), 0 links met een reservering, de vier proefrijen in `plan_reserveringen` ongewijzigd.
+- Het bestand hoeft niet opnieuw gedraaid te worden. Het is idempotent en heeft een projectguard.
+
+**Gewijzigd ten opzichte van het ontwerp**
+- Besluit 7: `vervalt_op` = offertedatum + 14 dagen (was verzenddatum + 14). Mailt Gian een dag later, dan heeft de klant 13 dagen.
+- Contract stap 1: niet de calculatie maar een trigger schrijft de rij, op het moment van de eerste mail.
+
+**Niet gewijzigd**
+- Een offerte zonder reservering: het HTML-document, de PDF-opbouw en de PDF-tekst zijn letter voor letter gelijk aan v4.132.2 (in de test vergeleken, zonder en met een optie). De nieuwe rij van een link heeft dan geen veld `reservering`.
+- De rekenkern, de prijstabel, de opties, het onderhoudsplan, de planbrief, Craft, alle Edge Functions, de klantpagina, planning.html en de view `plan_reserveringen_actief`.
+- Dupliceren neemt de reservering niet mee (de witte lijst `_DUP_CFG_ALTIJD` is niet aangepast).
+- De vier proefrijen van 6-12-2026. Ze horen bij calculaties zonder keuze: daar komt geen zin in de offerte, en het vak zegt dat er al een (proef)reservering staat. Ze vervallen op 15, 16 en 17 december.
+- In het hele bestand zijn 4 regels gewijzigd en 515 regels nieuw; het is 511 regels langer (GEMETEN met `diff` en `wc`). Het bestand is 2,295,938 bytes.
+
+**Getest**
+- `test_reservering_v4.133.0.py`: 107 controles, 107 goed. Aanroep: `python3 test_reservering_v4.133.0.py <index.html v4.133.0> <index.html v4.132.2> <map met bibliotheken>` (Playwright met Chromium; eenmalig `npm install @supabase/supabase-js@2 pdfmake@0.2.20 pdf-lib@1.17.1` in die map; `pdftotext` voor het lezen van de PDF).
+  - De echte index.html draait in Chromium. De pagina, de bibliotheken en elke aanroep van Supabase zijn onderschept; er is niets naar de echte database gegaan.
+  - Zonder reservering gelijk aan v4.132.2 (document, PDF-opbouw, PDF-tekst). Weeknummers en maandagen tegen de kalender van Python, 2600 dagen, in drie tijdzones. De zin in het HTML-document, in de echte PDF (tekst teruggelezen met `pdftotext`), in het voorbeeld en in de leescontrole. Uren zonder optie, met een niet gekozen en met een aangevinkte optie. Het vak met echte keuzelijsten en wat er wordt opgeslagen. Vast na verzending, de laatste dag, de dag erna, geaccepteerd, weggehaald, een proefrij. Elf redenen om wel of niet te stoppen, waaronder een onbereikbare planning en een ontbrekende kolom.
+  - Een link maken van begin tot eind met de echte `_accordNieuweLink`: de rij die naar `offerte_accorderingen` gaat draagt de reservering, de PDF die voor de klant wordt opgeslagen bevat dezelfde zin en datum, de momentopname voor de klantpagina bevat geen uren, en er gaat niets naar `plan_reserveringen`.
+  - Het mailvenster met echte klikken: Annuleren op de waarschuwing = geen mail, OK = mail, geen waarschuwing als de datum niet voorbij is.
+- Tegenproef: zes regels één voor één opzettelijk stukgemaakt (13 in plaats van 14 dagen, de zin niet in de PDF, de reservering niet op de link, de vaste rij genegeerd, uren van de stand nu, de waarschuwing uit); de test viel elke keer om (13, 4, 1, 7, 2 en 3 controles fout).
+- Database, lokaal in Postgres 16 op een nabouw van de drie tabellen met de live gemeten kolommen, constraints en `trg_eerst_gemaild_op`: het SQL-bestand twee keer gedraaid (idempotent), daarna 16 gevallen, 16 goed: geen rij vóór de mail, één rij na de mail met de juiste inhoud, opnieuw mailen en een V2 veranderen niets, middernacht in onze tijd, te laat gemaild, de laatste dag, zes soorten kapotte inhoud (het verzendstempel komt er dan toch), planlink en houtrotlink, weggehaald, lege klant, calculatie verwijderd. De hele keten: de link zoals de app hem in de test maakte is door de lokale trigger gehaald en gaf de juiste rij.
+- Poorten: `node --check` op het inline scriptblok; div-, script- en sectionbalans gelijk aan v4.132.2; de CSS is ongewijzigd; de vijf ankers op v4.133.0.
+- Op het oog bekeken: schermafbeelding van het vak (keuze en vast) en van de eerste pagina van de PDF.
+
+**Niet getest**
+- **In de echte browser, met de echte database en een echte mail.** Af is het pas als Gian bij een proefofferte naar zijn eigen mailadres een maand kiest, de zin in de PDF leest, de offerte mailt, en daarna in het vak "Staat in de planning" ziet en in de planning de strook. De trigger is live gezet maar heeft daar nog geen echte mail gezien.
+- Later versturen via de wachtrij met een reservering: de wachtrij gebruikt dezelfde `offerte-verzenden` en hetzelfde stempel (gelezen in de bron), maar is niet echt gedraaid.
+- De iPad. Het vak gebruikt gewone keuzelijsten en een getalveld.
+- De bestaande testsets zijn niet opnieuw gedraaid.
+
+**Bewust niet gedaan, of open**
+- Stap 3: de melding op de akkoordpagina bij een akkoord na de datum, en de taak voor Gian. `offerte-accord` kan `vervalt_op` straks van de link lezen.
+- Eén reservering per calculatie, voor altijd. Wil Gian na een verlopen reservering een nieuwe periode toezeggen, dan kan dat nu alleen met een gedupliceerde calculatie of door de oude rij in de database weg te halen.
+- De tekst van de zin is niet per offerte aan te passen.
+- Een offerte die buiten de app om wordt verstuurd (link gekopieerd in een eigen mail) krijgt geen strook in de planning, ook al staat de zin in de PDF.
+- De prullenbak zet een verwijderde calculatie terug zonder haar reservering (de rij in `plan_reserveringen` verdwijnt met de calculatie; bestaand gedrag van v0.33.0).
+- Dupliceren neemt de keuze niet mee; bij de kopie kies je opnieuw.
+
 ## v4.132.2 — Klant uit Yoobi: de voornaam komt niet meer op de offerte (2026-12-05)
 
 Gebouwd op v4.132.1, live opgehaald van GitHub op 5-12-2026 rond 19:50 uur bij de start en opnieuw om 19:54 uur direct voor het patchen (2.256.249 bytes, beide keren identiek). De projectkopie stond op v4.128.0 en is niet gebruikt. `index.html` en een nieuw testbestand. Geen SQL. De Edge Function `yoobi-klant` is in deze sessie niet gewijzigd: functieversie 41 stond al live.
