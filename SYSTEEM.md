@@ -34,7 +34,7 @@ rechtstreeks met Supabase.
 
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
-| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.134.0 (11-12-2026) |
+| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.134.1 (11-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
@@ -8376,7 +8376,7 @@ Bij alle zes is `piep_op` gelijk aan `gepland_op` in Nederlandse tijd (07:00 UTC
 
 ---
 
-## Wat er op 11 december 2026 gedaan is: de tekst bij Werkzaamheden uit de calculatie, een klantzin per bewerking (index.html v4.134.0, SQL klantzin_01, geen Edge Function)
+## Wat er op 11 december 2026 gedaan is: de tekst bij Werkzaamheden uit de calculatie, een klantzin per bewerking (index.html v4.134.0 en v4.134.1, SQL klantzin_01, geen Edge Function)
 
 Bouw van het ontwerp `claude/Ontwerp_Klanttekst_bewerkingen.md` (projectkennis, 9-12-2026). Keuzes van Gian van 9 en 11 december staan in het ontwerp en in de CHANGELOG bij v4.134.0.
 
@@ -8402,7 +8402,7 @@ Bouw van het ontwerp `claude/Ontwerp_Klanttekst_bewerkingen.md` (projectkennis, 
 | 100 of meer | de hele zin; opeenvolgende zinnen worden aaneengeregen, hooguit drie per zin (`WKC_MAX_PER_ZIN`) |
 | beide zinnen leeg | de bewerking wordt nooit genoemd; de interne naam komt nooit in de tekst |
 
-Dezelfde zin twee keer direct na elkaar wordt "twee lagen". Een zin waar al "en" in staat, of die niet met Wij begint, blijft een eigen zin. Regels met precies dezelfde tekst staan onder één kopje (het onderdeel; de regelnaam erbij als regels binnen een onderdeel verschillen; de hoofdgroep ervoor als de onderdeelnaam vaker voorkomt). De tekst beschrijft de basisuitvoering: dezelfde regels als de prijstabel, zonder optieregels en zonder delen die als optie worden aangeboden.
+Dezelfde zin twee keer direct na elkaar wordt "twee lagen". Een zin waar al "en" in staat, of die niet met Wij begint, blijft een eigen zin. Regels met precies dezelfde tekst staan onder één kopje: het onderdeel met daarachter de naam van de regel of regels (`Voorgevel: Gevelvlakken`; sinds v4.134.1 altijd, zie verderop), en de hoofdgroep ervoor als de onderdeelnaam vaker voorkomt. De tekst beschrijft de basisuitvoering: dezelfde regels als de prijstabel, zonder optieregels en zonder delen die als optie worden aangeboden.
 
 **Niets wordt vastgelegd tot Gian de tekst aanpast.** De tekst wordt bij elk gebruik opnieuw samengesteld uit de percentages en de klantzinnen van dat moment. De klantzin wordt opgezocht in de bibliotheek, op `bewerkingId` van de regelstap; in `calc_regel_stappen` staat hij niet. Het vaste exemplaar is de PDF van de accordeerlink. Gevolg: wijzigt Gian een klantzin, dan verandert die zin in elke offerte met het blok die daarna opnieuw als document wordt gemaakt, ook een al verstuurde. Zo werken de bibliotheekteksten van het Offerte-blok ook (besluit Gian 11-12-2026).
 
@@ -8443,4 +8443,6 @@ GEMETEN 11-12-2026 na het draaien: 85 bewerkingen met een zin, 85 met de vorm "w
 
 **Ook op 11 december, in de bibliotheek.** De eerste stap van het verfsysteem `Plafond glad stucwerk` was reinigen onder hoge druk; dat doet Ernes binnen niet. Op het ja van Gian is die stap 's avonds vervangen door `Reinigen` (Algemeen, m²): één rij in `verfsysteem_stappen`, via de Supabase-koppeling. Het systeem rekent daar nu 5 minuten per m² in plaats van 10. Bestaande calculaties houden hun eigen stappen (15 regels hebben de hogedrukstap nog, GEMETEN).
 
-**Open.** `Balkon onderkant` en `Balkon onderkanten` hebben twee stappen zonder bewerking. `Behangwerk` onder Steenachtig binnen eindigt op inlijmen. De handleiding van de vraagbaak, `Kolommen.csv` en de datadictionary kennen de drie kolommen nog niet.
+**v4.134.1, dezelfde avond: de regelnaam altijd in het kopje.** Bij zijn eerste proef in de echte app zag Gian dat de tekst alleen het onderdeel noemde (`Voorgevel`) en niet wat er geschilderd wordt (`Gevelvlakken`). In zijn calculaties is het onderdeel de plek en de regel het bouwdeel (GEMETEN in vier calculaties). Sinds v4.134.1 staat de regelnaam altijd achter het onderdeel; hoe namen en onderdelen worden samengevoegd staat in de CHANGELOG. Alleen `_wkcSamenstellen` is gewijzigd, geen database. Test: `test_klanttekst_v4.134.1.py` (154 controles, tegenproef van 27). De test van v4.134.0 verwacht de oude kopjes en hoort niet meer bij de live versie. De sectie Onderdelen is niet gewijzigd: wie het blok gebruikt kan haar per offerte uitzetten met het vinkje. **Niet getest:** in de echte browser.
+
+**Open.** `Balkon onderkant` en `Balkon onderkanten` hebben twee stappen zonder bewerking. `Behangwerk` onder Steenachtig binnen eindigt op inlijmen. De handleiding van de vraagbaak, `Kolommen.csv` en de datadictionary kennen de drie kolommen nog niet. Een regel zonder verfsysteem of zonder hoeveelheid staat niet in de samengestelde tekst en de Controleer-knop meldt dat niet. Dezelfde bewerking eerst gedeeltelijk en dan volledig geeft twee bijna gelijke zinnen achter elkaar. `klantzin_01_bewerkingen.sql` staat in de hoofdmap van de repo in plaats van in `sql/`.

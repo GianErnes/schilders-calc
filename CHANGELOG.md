@@ -1,3 +1,47 @@
+## v4.134.1 — Werkzaamheden uit de calculatie: de regelnaam staat altijd in het kopje (2026-12-11)
+
+Gebouwd op v4.134.0, live opgehaald van GitHub op 11-12-2026 om 19:37 en 19:52 uur en opnieuw vlak voor het klaarzetten (2.332.848 bytes, elke keer identiek aan de levering van die avond). Alleen `index.html` en een nieuw testbestand. Geen SQL, geen Edge Function.
+
+**Aanleiding**
+- Gian, 11-12-2026, bij zijn eerste proef in de echte app: "wacht, dit wordt niet genoemd", met een schermafbeelding van de regel Gevelvlakken. GEMETEN in de database kort na 19:47 uur: calculatie `6ba0cecf` (concept) heeft hoofdgroep Buiten, onderdeel Voorgevel en één regel Gevelvlakken (127 m², systeem Gevelvlakken geprofileerd). De samengestelde tekst had als kopje alleen "Voorgevel".
+- Zijn vraag vlak daarvoor: kan de sectie Onderdelen ("Welke onderdelen worden behandeld?") vervallen nu de werkzaamheden per onderdeel beschreven staan?
+- Oorzaak: ontwerpbesluit 4 van 9-12-2026 (het kopje is het onderdeel; de regelnaam erbij alleen als regels binnen één onderdeel een verschillende tekst hebben). GEMETEN in vier calculaties (6ba0cecf en de drie van de proef bij v4.134.0: 13fb, 177e, 3283): het onderdeel is steeds de plek (Voorgevel, Slaapkamer, Trappenhuizen) en de regel het bouwdeel (Gevelvlakken, Plafond, Daklijst). Bij één regel, of bij regels met dezelfde tekst, stond dus nergens wat er geschilderd wordt.
+- Besluit Gian 11-12-2026 ("graag"): de regelnaam staat altijd in het kopje.
+
+**Gewijzigd**
+- `_wkcSamenstellen`: de naam van de regel staat altijd achter het onderdeel (`Voorgevel: Gevelvlakken`). Regels met dezelfde tekst in één onderdeel: de namen achter elkaar (`Slaapkamer: Plafond en Wanden`). Onderdelen met dezelfde tekst en dezelfde regelnamen: samen voor de dubbele punt (`Slaapkamer en Gang: Plafond en Wanden`); dezelfde namen in een andere volgorde of met een andere hoofdletter tellen daarbij als gelijk. Verschillen de namen per onderdeel: per onderdeel, met een puntkomma ertussen (`Woonkamer: Plinten; Hal: Plinten en kozijnen`).
+- Ongewijzigd in die functie: een lege regelnaam en een naam gelijk aan het onderdeel voegen niets toe; de hoofdgroep komt ervoor als dezelfde onderdeelnaam onder meer hoofdgroepen voorkomt; regels met precies dezelfde tekst staan samen onder één kopje.
+- Versieankers: `APP_VERSION`, welkomstkop, een nieuwe eerste introalinea en de bovenste regel van `RELEASE_HIGHLIGHTS`.
+
+**Niet gewijzigd**
+- De zinnen, de percentages, het aaneenrijgen, het blok in het Offerte-blok, de meldingen, Bewerkingen en de database. Een offerte zonder het blok "Uit de calculatie" is letter voor letter gelijk aan v4.134.0 (GEMETEN door de test, A3 tot en met A10). Met het blok verschilt het document alleen in het kopje (A12 en A12b).
+- In het hele bestand: 9 regels gewijzigd, 6 nieuw, 0 vervallen (GEMETEN door de poorten); 2.334.780 bytes.
+
+**Gevolg voor bestaande offertes**
+- Het kopje verandert in elke offerte die het blok volgt, zolang er geen link is gemaakt. GEMETEN 11-12-2026 om 20:00 uur: één calculatie heeft het blok (6ba0cecf, concept, niet met de hand aangepast).
+- Een tekst die onder v4.134.0 met de hand was aangepast zou na deze versie "de calculatie is gewijzigd" melden, omdat de samengestelde tekst waarmee hij wordt vergeleken een ander kopje heeft. Zo'n offerte bestaat niet (zelfde meting).
+
+**De sectie Onderdelen**
+- Niet gewijzigd en niet weggehaald. Met de regelnaam in het kopje staat elk bouwdeel bij zijn werkzaamheden; wie het blok gebruikt kan de sectie Onderdelen per offerte uitzetten met het vinkje. Daar is niets voor gebouwd.
+- Beperking, uit de code gelezen (`_wkcBasisRegels`): een regel zonder verfsysteem (geen stappen) of zonder hoeveelheid komt niet in de samengestelde tekst, en de Controleer-knop meldt dat niet. De lijst bij Onderdelen kon zo'n post wel noemen.
+
+**Getest**
+- `test_klanttekst_v4.134.1.py`, de opvolger van de test van v4.134.0 (Playwright op de echte index.html, met v4.134.0 ernaast): 154 controles, 154 goed. Aanroep: `python3 test_klanttekst_v4.134.1.py <index.html v4.134.1> <index.html v4.134.0> <map met bibliotheken>`.
+  - Nieuw: C19 (de proef van Gian: één onderdeel, één regel), C20 (drie ruimtes met plafond en wanden), C21 (andere volgorde, andere hoofdletter), C22 (de regel heet als het onderdeel), C23 (regel zonder naam), C24 (vier regels, drie met dezelfde tekst), A12 en A12b (naast v4.134.0 verschilt alleen het kopje, in het HTML-document en in de PDF).
+  - Aangepast aan de nieuwe regel: de verwachte kopjes in A, C, D, E en I. Elke nieuwe verwachting is vooraf uit de regel afgeleid, niet overgenomen van wat de app teruggaf; de eerste run gaf 154 goed.
+- Tegenproef: 27 van de 27 keer valt de test om als de app opzettelijk stuk wordt gemaakt. Daaronder het terugdraaien van deze wijziging (23 controles vallen dan om) en zes andere fouten in het kopje.
+- Poorten: 22 van 22 (`node --check`, tagbalans, CSS ongewijzigd, de vier ankers en de eerste introalinea op v4.134.1, geen regel vervallen).
+- Op echte gegevens (structuur en percentages uit de database, door de samensteller van v4.134.1): 6ba0cecf geeft "Voorgevel: Gevelvlakken"; 177e krijgt ": Plafond en Wanden" achter zijn ene kopje; 13fb (2 kopjes) en 3283 (13 kopjes) blijven gelijk. In alle vier zijn de alinea's letter voor letter gelijk aan v4.134.0.
+
+**Niet getest**
+- **In de echte browser met de echte database.** Af is het pas als Gian in zijn proefcalculatie "Voorgevel: Gevelvlakken" boven de tekst leest: in het blok, in het voorbeeld en in het document.
+- De iPad, de leescontrole en Craft met de nieuwe tekst. De andere testsets zijn niet opnieuw gedraaid. `test_klanttekst_v4.134.0.py` hoort bij v4.134.0 en verwacht de oude kopjes.
+
+**Open**
+- Dezelfde bewerking eerst gedeeltelijk en dan volledig geeft twee bijna gelijke zinnen achter elkaar ("Waar nodig brengen wij een laag gevelverf aan. Wij brengen een laag gevelverf aan."). Gezien in de proef van Gian en in het systeem Plafond glad stucwerk. Niet aangepast.
+- Een regel zonder verfsysteem of zonder hoeveelheid staat niet in de tekst en wordt niet gemeld (zie hierboven).
+- `klantzin_01_bewerkingen.sql` staat in de hoofdmap van de repo in plaats van in `sql/` (GEMETEN 11-12-2026, 19:37 uur). Geen gevolg voor de werking.
+
 ## v4.134.0 — Werkzaamheden in de offerte uit de calculatie: een klantzin per bewerking (2026-12-11)
 
 Gebouwd op v4.133.0, live opgehaald van GitHub op 11-12-2026 om 17:41, 18:43 en 19:03 uur en opnieuw vlak voor het klaarzetten (2.295.938 bytes, elke keer identiek). De projectkopie stond op v4.128.0 en is niet gebruikt. `index.html`, een SQL-bestand (`sql/klantzin_01_bewerkingen.sql`, staat al live) en een nieuw testbestand. Geen Edge Function. Dit is de bouw van het ontwerp `claude/Ontwerp_Klanttekst_bewerkingen.md` van 9-12-2026.

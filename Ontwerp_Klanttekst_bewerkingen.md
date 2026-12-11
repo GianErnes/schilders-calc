@@ -1,6 +1,6 @@
 # Ontwerp — Werkzaamheden in de offerte uit de calculatie (klantzin per bewerking)
 
-Status: GEBOUWD op 11-12-2026 als index.html v4.134.0 (zie het slot van dit document en de CHANGELOG). De database staat live; index.html wacht op uploaden en op de proef van Gian in de echte app. Het ontwerp zelf is van 9-12-2026 (20:40 uur).
+Status: GEBOUWD op 11-12-2026 als index.html v4.134.0 (zie het slot van dit document en de CHANGELOG). De database staat live en v4.134.0 staat sinds 11-12-2026, 19:36 uur op GitHub. Dezelfde avond v4.134.1: de regelnaam staat altijd in het kopje (besluit 4 is daarmee gewijzigd). Het ontwerp zelf is van 9-12-2026 (20:40 uur).
 Basis bij het ontwerpen: index.html v4.133.0, live opgehaald van GitHub op 9-12-2026.
 
 ## Aanleiding
@@ -26,7 +26,7 @@ Gevolg voor het ontwerp: de tekst wordt NIET vastgelegd op het moment dat het sy
    - 100 of meer: de volledige vorm (110/120 is een toeslag, geen ander werk voor de klant).
    - klantzin leeg: de bewerking wordt nooit genoemd.
 3. Percentages staan nooit op de offerte.
-4. Kopje boven een tekst: het onderdeel (met hoofdgroep waar nodig), niet de ondergrond; de regelnaam erbij alleen als regels binnen één onderdeel een verschillende tekst hebben. Een lege regelnaam geeft nooit een leeg kopje.
+4. Kopje boven een tekst: het onderdeel (met hoofdgroep waar nodig), niet de ondergrond; de regelnaam erbij alleen als regels binnen één onderdeel een verschillende tekst hebben. Een lege regelnaam geeft nooit een leeg kopje. (Gewijzigd op 11-12-2026, v4.134.1: de regelnaam staat altijd in het kopje; zie het slot.)
 5. Hulpbewerkingen die bij een andere bewerking horen (voorbeeld: "Schuren plamuur" bij "Plaatselijk plamuren") krijgen in het concept een lege klantzin; het werk staat in de zin van de hoofdbewerking. Claude markeert in de lijst welke zo zijn samengevoegd, zodat Gian het kan terugdraaien.
 6. Opeenvolgende "waar nodig"-zinnen worden door de app één zin. De "waar nodig"-vorm wordt daarom geschreven als zinsdeel zonder begin; de app zet er "Waar nodig" voor en rijgt ze aan elkaar.
 7. Gian beheert de klantzinnen op de plek waar hij nu de bewerkingen beheert.
@@ -96,7 +96,7 @@ Afwijkingen van dit ontwerp (redenen in de CHANGELOG):
 - Nieuw veld "deze zin noemt ook het werk van" (nodig voor de controle op hulpbewerkingen).
 - "Waar nodig": hooguit vier delen per zin in plaats van altijd één zin (GEMETEN: echte calculaties hebben tot acht stappen achter elkaar op 25 of 50%).
 - De klantzin reist niet mee in de regel; hij wordt opgezocht in de bibliotheek.
-- Kopje: heten de regels in alle onderdelen van een stuk hetzelfde, dan staat de regelnaam één keer achter de onderdelen.
+- Kopje (v4.134.1, besluit Gian 11-12-2026 na zijn eerste proef in de echte app): de regelnaam staat altijd achter het onderdeel, bijvoorbeeld "Voorgevel: Gevelvlakken". Reden: in zijn calculaties is het onderdeel de plek en de regel het bouwdeel (GEMETEN in vier calculaties); zonder de regelnaam stond nergens wat er geschilderd wordt. Heten de regels in alle onderdelen van een stuk hetzelfde, dan staat de naam één keer achter de onderdelen.
 
 De open punten van hierboven:
 - Hoe vaak staat een bewerking op 0: GEMETEN 11-12-2026, 324 van 2185 stappen in 120 dagen (50 van 72 calculaties); 781 stappen staan tussen 0 en 100.
@@ -104,7 +104,9 @@ De open punten van hierboven:
 - Volgen of momentopname: volgen (besluit Gian 11-12-2026).
 
 Nog open na de bouw:
-- De proef van Gian in de echte app (staat in de uploadtaak van 12-12-2026).
+- De proef van Gian in de echte app met v4.134.1 (staat in de uploadtaken van 12-12-2026).
 - (Afgehandeld op 11-12-2026 's avonds, op het ja van Gian: de eerste stap van `Plafond glad stucwerk` is vervangen door `Reinigen`; bestaande calculaties houden hun eigen stappen.)
 - `Balkon onderkant` en `Balkon onderkanten`: twee stappen zonder bewerking. `Behangwerk` onder Steenachtig binnen eindigt op inlijmen.
-- Na een paar echte offertes opnieuw bekijken: het aantal kopjes bij veel regels met eigen percentages, en de sectie Onderdelen.
+- De sectie Onderdelen: Gian wil haar laten vervallen in offertes met het blok (11-12-2026). Dat kan per offerte met het vinkje; er is niets voor gebouwd. Beperking: een regel zonder verfsysteem of zonder hoeveelheid staat niet in de samengestelde tekst en wordt niet gemeld.
+- Dezelfde bewerking eerst gedeeltelijk en dan volledig geeft twee bijna gelijke zinnen achter elkaar (gezien in de proef van Gian).
+- Na een paar echte offertes opnieuw bekijken: het aantal kopjes bij veel regels met eigen percentages.
