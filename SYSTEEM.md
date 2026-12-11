@@ -34,7 +34,7 @@ rechtstreeks met Supabase.
 
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
-| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.133.0 (06-12-2026) |
+| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.134.0 (11-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
@@ -8373,3 +8373,74 @@ Bij alle zes is `piep_op` gelijk aan `gepland_op` in Nederlandse tijd (07:00 UTC
 - De taak piept om 08:00, ook op zondag en op feestdagen. Er is geen feestdagenkalender in de database.
 - De toelichting bij de maandagregel in de sectie van 22 november ("op hetzelfde tijdstip als de maandagtaken van Maud") geldt niet meer; de maandagtaken van Maud zelf (blok C en D) zijn niet gewijzigd.
 - Een taak die met de hand is verzet, gaat bij een andere opnamedatum naar de dag na de nieuwe opname (ongewijzigd gedrag van v4).
+
+---
+
+## Wat er op 11 december 2026 gedaan is: de tekst bij Werkzaamheden uit de calculatie, een klantzin per bewerking (index.html v4.134.0, SQL klantzin_01, geen Edge Function)
+
+Bouw van het ontwerp `claude/Ontwerp_Klanttekst_bewerkingen.md` (projectkennis, 9-12-2026). Keuzes van Gian van 9 en 11 december staan in het ontwerp en in de CHANGELOG bij v4.134.0.
+
+**Wat het is.** Elke bewerking heeft een zin voor de klant. In een offerte kan het blok Werkzaamheden de keuze *Uit de calculatie* krijgen; de app stelt de tekst dan zelf samen uit de regels en percentages van de calculatie. Zonder die keuze verandert er niets aan een offerte.
+
+**Waar het staat.**
+
+| Onderdeel | Plek |
+|---|---|
+| De zinnen | tabel `bewerkingen`: `klantzin` (hele zin, begint met Wij), `klantzin_waar_nodig` (zinsdeel, werkwoord voorop), `klantzin_dekt` (id van de hulpbewerking waarvan deze zin het werk ook noemt) |
+| Beheren | tabblad Bewerkingen, vinkje *Klantzinnen tonen*; opslaan per veld met `updBewKlant` (schrijft alleen die ene kolom) |
+| De keuze in een offerte | `calculaties.offerte_config.secties.werkzaamheden.blokken[]`: een blok met `variantId` = `__uit_calculatie__` (`OFF_VARIANT_CALC`) |
+| Een met de hand aangepaste tekst | hetzelfde blok: `tekst` = de eigen tekst, `basis` = de samengestelde tekst van het moment van aanpassen |
+| De samensteller | `index.html`: `_wkcSamenstellen` (hele tekst), `_wkcRegel` en `_wkcAlinea` (één regel), `_wkcBasisRegels` (welke regels), `_wkcStand` en `_wkcMeldingen` (stand en aandachtspunten) |
+| In het document | `_offBlokTekst` geeft voor zo'n blok de samengestelde tekst; `_bouwOfferteDocHtml` en `_bouwOfferteDocDef` zetten de kopjes vet (`_wkcDocHtml`, `_wkcDocContent`); het voorbeeld, de leescontrole en Craft krijgen dezelfde tekst via `_offBlokTekst` |
+
+**De regels van de samensteller.**
+
+| Percentage van de bewerking | In de tekst |
+|---|---|
+| 0 | de zin vervalt |
+| tussen 0 en 100 | de vorm "waar nodig"; opeenvolgende vormen worden één zin van hooguit vier delen (`WKC_MAX_WN`) |
+| 100 of meer | de hele zin; opeenvolgende zinnen worden aaneengeregen, hooguit drie per zin (`WKC_MAX_PER_ZIN`) |
+| beide zinnen leeg | de bewerking wordt nooit genoemd; de interne naam komt nooit in de tekst |
+
+Dezelfde zin twee keer direct na elkaar wordt "twee lagen". Een zin waar al "en" in staat, of die niet met Wij begint, blijft een eigen zin. Regels met precies dezelfde tekst staan onder één kopje (het onderdeel; de regelnaam erbij als regels binnen een onderdeel verschillen; de hoofdgroep ervoor als de onderdeelnaam vaker voorkomt). De tekst beschrijft de basisuitvoering: dezelfde regels als de prijstabel, zonder optieregels en zonder delen die als optie worden aangeboden.
+
+**Niets wordt vastgelegd tot Gian de tekst aanpast.** De tekst wordt bij elk gebruik opnieuw samengesteld uit de percentages en de klantzinnen van dat moment. De klantzin wordt opgezocht in de bibliotheek, op `bewerkingId` van de regelstap; in `calc_regel_stappen` staat hij niet. Het vaste exemplaar is de PDF van de accordeerlink. Gevolg: wijzigt Gian een klantzin, dan verandert die zin in elke offerte met het blok die daarna opnieuw als document wordt gemaakt, ook een al verstuurde. Zo werken de bibliotheekteksten van het Offerte-blok ook (besluit Gian 11-12-2026).
+
+**Zo tel je het na.**
+
+```sql
+-- hoeveel bewerkingen hebben een klantzin, en wijst elke verwijzing naar een bewerking zonder eigen zin
+select count(*) filter (where klantzin is not null) as met_zin,
+       count(*) filter (where klantzin_waar_nodig is not null) as met_waar_nodig,
+       count(*) filter (where klantzin_dekt is not null) as verwijzingen
+  from bewerkingen;
+-- bewerkingen in een verfsysteem zonder zin die ook door geen andere zin genoemd worden (hoort 0 te zijn)
+select b.naam, b.eenheid from bewerkingen b
+ where b.klantzin is null
+   and exists (select 1 from verfsysteem_stappen s where s.bewerking_id = b.id)
+   and not exists (select 1 from bewerkingen h where h.klantzin_dekt = b.id);
+-- welke offertes gebruiken het blok, en is de tekst daar met de hand aangepast
+select c.naam, c.status, (b.blok->>'tekst') is not null as aangepast
+  from calculaties c, jsonb_array_elements(c.offerte_config->'secties'->'werkzaamheden'->'blokken') b(blok)
+ where b.blok->>'variantId' = '__uit_calculatie__';
+```
+
+GEMETEN 11-12-2026 na het draaien: 85 bewerkingen met een zin, 85 met de vorm "waar nodig", 9 verwijzingen; de tweede query geeft 0 rijen; nog geen offerte gebruikt het blok.
+
+**Als het misgaat.**
+- De tekst in een offerte is leeg of mist een bewerking: de knop Controleer noemt de bewerking zonder klantzin bij naam. Vul de zin in bij Bewerkingen (Klantzinnen tonen). Is de bewerking uit de bibliotheek verwijderd, dan staat er "staat niet meer bij de bewerkingen": koppel in de regel een bestaande bewerking.
+- "Klantzin opslaan mislukt": de drie kolommen ontbreken of het account mag `bewerkingen` niet schrijven. De app zet de oude zin terug in het scherm. Draai `sql/klantzin_01_bewerkingen.sql` opnieuw; dat kan zonder risico en vult niets opnieuw zolang er al zinnen staan.
+- De zinnen zijn weg of door elkaar: de startvulling staat in het SQL-bestand, maar draait alleen als nog geen enkele bewerking een klantzin heeft. Volledig terug naar de start: eerst `update bewerkingen set klantzin = null, klantzin_waar_nodig = null, klantzin_dekt = null;` en dan het bestand draaien. Dat gooit alles weg wat Gian daarna heeft aangepast.
+- Een verkeerde tekst is de deur uit: de PDF bij de klant verandert niet meer. In de calculatie de tekst aanpassen of de klantzin verbeteren en een nieuwe versie sturen.
+- Terug naar v4.133.0: kan zonder de database aan te raken. v4.133.0 kent de keuze niet: een blok met `__uit_calculatie__` toont dan geen tekst in het document, en de keuzelijst staat op "kies tekst". De keuze blijft in `offerte_config` staan en werkt weer zodra v4.134.0 terug is. De kolommen op `bewerkingen` leest en schrijft v4.133.0 niet.
+- De kolommen weg: de drie opdrachten bovenin het SQL-bestand, onder *Terugdraaien*. De zinnen zijn dan weg.
+
+**Herbouwen (4.8).** `sql/klantzin_01_bewerkingen.sql` na het aanmaken van `bewerkingen`. De startvulling zoekt de bewerkingen op het begin van hun id (8 tekens): in een herbouwde database met de oude id's vult ze alles, met nieuwe id's vult ze niets en meldt ze het aantal dat ze oversloeg. VERMOEDEN: een gewone back-up van `bewerkingen` neemt de drie kolommen vanzelf mee; te controleren bij de eerstvolgende hersteltest.
+
+**SQL-bestand.** `sql/klantzin_01_bewerkingen.sql`, live gezet op 11-12-2026 via de Supabase-koppeling als migratie `klantzin_01_bewerkingen` (versie `20261211175807`). De md5 van alle zinnen in de database was na het draaien `f1fabad43a72e2c50c766df9eeb9584b`, gelijk aan de lijst die Gian heeft nagelopen.
+
+**Getest.** `test_klanttekst_v4.134.0.py` (Playwright, 147 controles, met een tegenproef van 21) en 26 controles op een lokale Postgres 16. De samensteller is ook gedraaid op alle 49 verfsystemen (lijst in de sheet *Concept klantzinnen bewerkingen*, tabblad *49 systemen*) en op de structuur van drie echte calculaties. **Niet getest:** in de echte browser met de echte database; dat doet Gian met een echte calculatie. De leescontrole en Craft met de nieuwe tekst zijn niet gedraaid.
+
+**Ook op 11 december, in de bibliotheek.** De eerste stap van het verfsysteem `Plafond glad stucwerk` was reinigen onder hoge druk; dat doet Ernes binnen niet. Op het ja van Gian is die stap 's avonds vervangen door `Reinigen` (Algemeen, m²): één rij in `verfsysteem_stappen`, via de Supabase-koppeling. Het systeem rekent daar nu 5 minuten per m² in plaats van 10. Bestaande calculaties houden hun eigen stappen (15 regels hebben de hogedrukstap nog, GEMETEN).
+
+**Open.** `Balkon onderkant` en `Balkon onderkanten` hebben twee stappen zonder bewerking. `Behangwerk` onder Steenachtig binnen eindigt op inlijmen. De handleiding van de vraagbaak, `Kolommen.csv` en de datadictionary kennen de drie kolommen nog niet.
