@@ -821,7 +821,7 @@ Allemaal op tabellen in `schilders-calc`, allemaal actief. De twaalf hieronder z
 
 | Trigger | Op tabel | Wat het doet |
 |---|---|---|
-| `trg_offerte_taken` | `calculaties` | maakt taken aan als een offerte van status wisselt, en plant de taak Offerte uitbrengen als opnamedatum of deadline wijzigt; functie `offerte_taken_sync` v4 sinds 22 november 2026 (`sql/offerte_taken_sync_v4.sql`), met hulpfunctie `offerte_uitbreng_moment` |
+| `trg_offerte_taken` | `calculaties` | maakt taken aan als een offerte van status wisselt, en plant de taak Offerte uitbrengen als opnamedatum of deadline wijzigt; functie `offerte_taken_sync` v4 sinds 22 november 2026 (`sql/offerte_taken_sync_v4.sql`), met hulpfunctie `offerte_uitbreng_moment` (v2 sinds 8 december 2026: de dag na de opname om 08:00, `sql/offerte_uitbreng_moment_v2.sql`) |
 | `trg_todo_taken` | `todos` | spiegelt een todo uit de calculatie naar de takenapp |
 | `trg_taken_todo_terug` | `taken` | spiegelt terug van taak naar todo |
 | `bescherm_eigen` | `taken` | voorkomt dat iemand andermans taak aanpast |
@@ -7393,6 +7393,8 @@ where bucket_id = 'backups' and name like 'bestanden/wagenpark/%';
 
 ## Ook op 22 november 2026: de taak Offerte uitbrengen op de maandag na de opname (SQL offerte_taken_sync_v4, geen app-versie)
 
+> **Vervangen op 8 december 2026.** De maandagregel hieronder geldt niet meer: de taak staat nu op de dag na de opname om 08:00. Zie de sectie "Wat er op 8 december 2026 gedaan is". Al het andere in deze sectie (herplannen, vervallen, de twee reparaties, de open punten van blok C en D) geldt nog.
+
 **Wat het is.** De taak "Offerte uitbrengen · projectnaam" voor Gian stond op de deadline min 3 dagen om 09:00. De app vult de deadline met opname plus 14 dagen (GEMETEN, `index.html` v4.129.1, de `change`-afhandeling van `calcOpname`), dus de taak viel 11 dagen na de opname. Besluit Gian 22-11-2026: de taak staat op de eerstvolgende maandag na de opnamedag om 13:30, bij een opname op maandag op de dinsdag erna, en blijft op naam van Gian. Alleen de database is gewijzigd; `index.html` en `taken.html` niet.
 
 **Over deze sectie.** Geschreven op 22-11-2026, maar tussen 22 en 29 november stond ze niet in de SYSTEEM.md op GitHub: het bestand van die dag is niet geupload en andere chats bouwden verder op een versie zonder deze tekst. Op 29-11-2026 is ze ingevoegd in de SYSTEEM.md van die dag (492.368 bytes) en bijgewerkt met wat toen gemeten is. De database zelf is sinds 22-11 niet veranderd: GEMETEN 29-11-2026, de md5 van beide functies is gelijk aan die van 22-11.
@@ -8319,3 +8321,55 @@ GEMETEN 6-12-2026 na het draaien: kolom aanwezig (jsonb, leeg toegestaan); drie 
 **Getest.** `test_reservering_v4.133.0.py` (Playwright, 107 controles, met een tegenproef van zes) en 16 gevallen op een lokale Postgres 16. **Niet getest:** in de echte browser met een echte mail; dat doet Gian met een proefofferte naar zijn eigen adres. Later versturen via de wachtrij is niet echt gedraaid.
 
 **Open.** Stap 3 van het ontwerp. Eén reservering per calculatie voor altijd: een nieuwe periode na een verlopen reservering kan nu alleen via een kopie van de calculatie of in de database. `Kolommen.csv` kent de nieuwe kolom nog niet.
+
+---
+
+## Wat er op 8 december 2026 gedaan is: de taak Offerte uitbrengen op de dag na de opname (SQL offerte_uitbreng_moment_v2, geen app-versie)
+
+**Wat het is.** De taak "Offerte uitbrengen · projectnaam" voor Gian stond sinds 22 november 2026 op de eerstvolgende maandag na de opname om 13:30. Gian, 8-12-2026: hij wil een uit te brengen offerte meteen in de Takenapp zien, "doe maar vanaf een dag na de opname". Alleen de hulpfunctie `offerte_uitbreng_moment` in de database is gewijzigd; `offerte_taken_sync`, `index.html` en `taken.html` niet.
+
+**De regel.**
+
+| Situatie | Taak staat op |
+|---|---|
+| Opnamedatum ingevuld | de dag na de opname, 08:00 (elke weekdag hetzelfde; de uitzondering voor maandag is vervallen) |
+| Geen opnamedatum, wel een deadline | deadline min 3 dagen, 09:00 (ongewijzigd) |
+| Geen van beide | geen taak (ongewijzigd) |
+| Het berekende moment ligt in het verleden | vandaag, op hetzelfde uur (ongewijzigd, zit in `offerte_taken_sync`) |
+
+De dag is de keuze van Gian. Het tijdstip 08:00 komt uit het voorstel van dezelfde dag (toen nog voor de opnamedag zelf), dat hij met "doe maar" overnam; over het tijdstip zelf heeft hij zich niet apart uitgesproken. De taak piept, zoals voorheen.
+
+**Waar het staat.**
+
+| Onderdeel | Plek |
+|---|---|
+| Het moment uitrekenen | functie `offerte_uitbreng_moment(opname, deadline)`, v2 |
+| SQL-bestand | `sql/offerte_uitbreng_moment_v2.sql`, live gedraaid op 8-12-2026 via de Supabase-koppeling (`apply_migration`, versie `20261208145353`, naam `offerte_uitbreng_moment_v2`) |
+| Terug naar de maandagregel | `sql/offerte_taken_sync_v4.sql` opnieuw draaien; dat zet de hulpfunctie en de triggerfunctie terug op de stand van 22 november |
+
+**Bestaande taken, eenmalig verplaatst.** Los van het bestand, via de Supabase-koppeling. Alleen open uitbreng-taken van een calculatie in afspraak, concept of gereed, met een opnamedatum, die nog in de toekomst stonden. GEMETEN in het antwoord van de opdracht zelf, 6 taken:
+
+| Taak | Opname | Stond op | Staat nu op |
+|---|---|---|---|
+| Trost · Binnenwerk | 8-12 | 14-12 13:30 | 9-12 08:00 |
+| Golob · Binnenwerk | 12-12 | 14-12 13:30 | 13-12 08:00 |
+| Starmans · Buitenwerk | 12-12 | 14-12 13:30 | 13-12 08:00 |
+| Wrzesniewska · Binnenwerk | 16-12 | 21-12 13:30 | 17-12 08:00 |
+| Scheepers · Binnen- en buitenwerk | 2-12 | 13-12 09:00 (oude deadlineregel) | 8-12 08:00 (vandaag) |
+| Brassé · Binnen- en buitenwerk | 5-12 | 16-12 09:00 (oude deadlineregel) | 8-12 08:00 (vandaag) |
+
+Bij alle zes is `piep_op` gelijk aan `gepland_op` in Nederlandse tijd (07:00 UTC) en zijn `mail_op` en `push_op` leeggemaakt. Niet aangeraakt: Kindermann en Hubbers-Boumans (stonden al over datum en dus al in beeld) en Steijvers Italielaan (geen opnamedatum, deadlineregel).
+
+**Hoeveel uitbreng-taken er echt open staan.** GEMETEN 8-12-2026: 97 uitbreng-taken hebben `status` actueel, maar 88 daarvan hebben een gevulde `voltooid_op` en zijn dus afgevinkt (48 geaccepteerd, 18 verzonden, 18 verloren, 1 planbasis, 3 waarvan de calculatie niet meer bestaat). Er stonden 9 taken werkelijk open, alle 9 bij een calculatie in afspraak of concept. Les: bij taken zegt `status = 'actueel'` niets over open of dicht; blok C van `offerte_taken_sync` vult bij verzenden alleen `voltooid_op`. Open is `voltooid_op is null and status = 'actueel'`. In deze sessie is dat eerst verkeerd geteld (97 open, 89 over datum) en daarna rechtgezet; er is niets afgevinkt.
+
+**Getest.**
+- Live, na het uitrollen, de functie zelf: opname za 5-12 geeft zo 6-12 08:00; zo 6-12 (met deadline) geeft ma 7-12 08:00, de opname gaat dus voor de deadline; ma 7-12 geeft di 8-12 08:00; 31-12-2026 geeft 1-1-2027 08:00; 30-6-2027 geeft 1-7-2027 08:00; 28-2-2028 geeft 29-2-2028 08:00; alleen deadline 14-12 geeft 11-12 09:00; geen van beide geeft niets. 8 van 8 goed.
+- Live: de md5 van `offerte_taken_sync` is nog `0eac4b817fbe3cbfdec8d45bae55219b`, gelijk aan 22 en 29 november; de triggerfunctie is dus niet geraakt. `offerte_uitbreng_moment` heeft nu md5 `b1ae3582847dbc57e5d9047bc9425a54`.
+- Live: de enige functie in `public` die `offerte_uitbreng_moment` aanroept is `offerte_taken_sync`.
+- Niet lokaal getest: in deze sessie was geen lokale Postgres beschikbaar. De wijziging is een rekenregel van één regel in een functie zonder bijwerkingen.
+- Niet getest in gebruik: een nieuwe opnamedatum invullen in de calculatie en zien dat de taak de dag erna om 08:00 in de Takenapp staat en piept. Of de twee taken die op vandaag 08:00 zijn gezet (een tijdstip dat al voorbij was) nog een melding geven, is niet nagekeken.
+
+**Bekende grenzen.**
+- De taak piept om 08:00, ook op zondag en op feestdagen. Er is geen feestdagenkalender in de database.
+- De toelichting bij de maandagregel in de sectie van 22 november ("op hetzelfde tijdstip als de maandagtaken van Maud") geldt niet meer; de maandagtaken van Maud zelf (blok C en D) zijn niet gewijzigd.
+- Een taak die met de hand is verzet, gaat bij een andere opnamedatum naar de dag na de nieuwe opname (ongewijzigd gedrag van v4).
