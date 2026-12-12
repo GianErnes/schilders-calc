@@ -149,6 +149,51 @@
   #lightbox button{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;background:rgba(255,255,255,.16);color:#fff;
     border:none;border-radius:8px;min-height:44px;padding:8px 14px;font-weight:600;cursor:pointer}
 
+  .keuze-uitleg{display:block;color:var(--muted);font-size:0.82rem;margin-top:3px}
+
+  /* formulier voor de garage: op het scherm een eigen laag, op papier het enige wat overblijft */
+  #garage{position:fixed;inset:0;z-index:250;background:var(--page);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:calc(10px + env(safe-area-inset-top)) 12px calc(30px + env(safe-area-inset-bottom))}
+  #garage.zie{display:block}
+  body.garage-open{overflow:hidden}
+  .garage-balk{max-width:760px;margin:0 auto 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .garage-hint{flex-basis:100%;color:var(--muted);font-size:0.82rem}
+  #garage_tekst{flex-basis:100%;width:100%;min-height:160px;padding:10px;border:1px solid #cfd4da;border-radius:var(--radius);font-size:0.9rem}
+  #garage_blad{max-width:760px;margin:0 auto;background:#fff;border:1px solid var(--paper-deep);border-radius:var(--radius-lg);padding:22px 20px;color:#000}
+  .g-kop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:14px}
+  .g-kop h1{margin:2px 0 0;font-size:1.25rem;font-weight:700;letter-spacing:-0.01em}
+  .g-firma{font-weight:600;font-size:0.95rem}
+  .g-datum{font-weight:600;white-space:nowrap}
+  .g-bus{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-start;margin-bottom:16px}
+  .g-bus table.gegevens{flex:1 1 260px;width:auto}
+  .g-bus table.gegevens th{color:#333}
+  .g-punt{display:flex;gap:12px;border:1px solid #9ca3af;border-radius:var(--radius);padding:12px;margin-bottom:10px;break-inside:avoid;page-break-inside:avoid}
+  .g-punt.spoed{border:2px solid #000}
+  .g-nr{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #000;display:flex;align-items:center;justify-content:center;font-weight:700}
+  .g-inhoud{flex:1;min-width:0}
+  .g-urgentie{font-weight:700;font-size:0.95rem}
+  .g-punt.spoed .g-urgentie{text-transform:uppercase;letter-spacing:0.02em}
+  .g-meta{color:#333;font-size:0.86rem;margin:2px 0 8px}
+  .g-tekst{white-space:pre-wrap;overflow-wrap:anywhere}
+  .g-fotos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .g-fotos img{max-width:calc(50% - 4px);max-height:260px;border:1px solid #9ca3af;border-radius:4px}
+  .g-geenfoto{font-size:0.85rem;color:#333;border:1px dashed #9ca3af;border-radius:4px;padding:8px 10px}
+  .g-garage{display:flex;align-items:flex-end;gap:8px;margin-top:14px;font-size:0.86rem}
+  .g-vak{flex:none;width:16px;height:16px;border:1.5px solid #000;border-radius:2px}
+  .g-lijn{flex:1;border-bottom:1px solid #000;margin-left:14px;padding-bottom:1px;color:#333}
+  .g-voet{color:#333;font-size:0.8rem;margin-top:14px}
+  @media print{
+    @page{margin:14mm}
+    html,body{background:#fff}
+    body.garage-open > *:not(#garage){display:none !important}
+    body.garage-open{overflow:visible}
+    #garage{position:static;overflow:visible;padding:0;background:#fff}
+    .garage-balk{display:none !important}
+    #garage_blad{max-width:none;border:none;border-radius:0;padding:0}
+    .plaat,.plaat i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .g-fotos img{max-height:75mm}
+  }
+
   #app-loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--page);z-index:90}
   #login{position:fixed;inset:0;background:var(--page);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
   #login .box{background:#fff;border:1px solid var(--paper-deep);border-radius:10px;padding:28px;width:100%;max-width:340px}
@@ -224,6 +269,17 @@
   </div>
 </div>
 
+<div id="garage" role="dialog" aria-modal="true" aria-label="Formulier voor de garage">
+  <div class="garage-balk">
+    <button class="knop rood" data-actie="garagePrint">Afdrukken of pdf</button>
+    <button class="knop" data-actie="garageDeel">Als tekst delen</button>
+    <button class="knop" data-actie="garageSluit">Sluiten</button>
+    <div class="garage-hint">Bewaren als pdf kies je in het afdrukvenster.</div>
+    <textarea id="garage_tekst" readonly style="display:none" aria-label="Storingsmeldingen als tekst"></textarea>
+  </div>
+  <div id="garage_blad"></div>
+</div>
+
 <div id="lightbox"><button id="lightbox_sluit">Sluiten</button><img id="lightbox_img" alt="Bijlage"></div>
 <div id="toast" role="status"></div>
 
@@ -231,12 +287,14 @@
 /* ════════════════════════════════════════════════════════
    wagenpark.html — de vier bussen van Ernes Schilders
    Stap 1: voertuigkaart, logboek met facturen, incident melden,
-   aandachtspunten voor de eerstvolgende beurt, termijnen als taak.
+   storingen melden (v0.2.0, vervangt de aandachtspunten) met een
+   formulier voor de garage, termijnen als taak.
    De database doet het werk rond taken en kilometerstand
-   (sql/wagenpark_01_tabellen.sql en sql/wagenpark_02_incident_taak_km.sql);
+   (sql/wagenpark_01_tabellen.sql, sql/wagenpark_02_incident_taak_km.sql
+   en sql/wagenpark_03_storingen.sql);
    deze pagina leest en schrijft alleen de vijf wp_-tabellen en de bak wagenpark.
    ════════════════════════════════════════════════════════ */
-const APP_VERSION = 'v0.1.0';
+const APP_VERSION = 'v0.2.0';
 const SUPABASE_URL = 'https://gjcjpigirqbpkjkymbio.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Hwl9kLXKLN6xQ3qoxDjqOw_QgH8ksOQ';
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: 'sb-wagenpark-auth' } });
@@ -256,8 +314,9 @@ const TERMIJN_KEUZE = ['apk', 'onderhoud', 'verzekering', 'belasting', 'overig']
 const KOLOMMEN = {
   wp_voertuigen: 'id, kenteken, naam, merk, type, bouwjaar, aanschafdatum, aanschafprijs, vaste_rijder, km_stand, km_stand_op, actief, notitie, created_at',
   wp_logboek: 'id, voertuig_id, soort, datum, omschrijving, garage, bedrag, km_stand, incident_soort, status, gemeld_door, taak_id, created_at',
-  wp_bijlagen: 'id, voertuig_id, logboek_id, soort, storage_path, bestandsnaam, grootte, created_at',
-  wp_aandachtspunten: 'id, voertuig_id, tekst, gemeld_door, afgehandeld_op, afgehandeld_in, created_at'
+  wp_bijlagen: 'id, voertuig_id, logboek_id, aandachtspunt_id, soort, storage_path, bestandsnaam, grootte, created_at',
+  /* een storing is een rij in wp_aandachtspunten; de tabel houdt zijn naam van v0.1.0 */
+  wp_aandachtspunten: 'id, voertuig_id, tekst, gemeld_door, km_stand, urgentie, taak_id, afgehandeld_op, afgehandeld_in, created_at'
 };
 
 /* ═══ PUUR-BEGIN ═══ functies zonder scherm en zonder database; de tests snijden dit blok uit het bestand */
@@ -346,6 +405,44 @@ function termijnBeeld(t, vandaag){
   uit.dagen = dagenTussen(vandaag, uit.datum);
   return uit;
 }
+
+/* Storingen. Urgentie 'eerder' = moet eerder naar de garage dan de volgende beurt; al het andere kan wachten. */
+function urgentieTekst(u){ return u === 'eerder' ? 'Moet eerder naar de garage' : 'Kan wachten tot de volgende beurt'; }
+/* Eerst wat niet kan wachten, daarna in volgorde van melden. */
+function storingenOpVolgorde(lijst){
+  return lijst.slice().sort((a, b) => {
+    const ua = a.urgentie === 'eerder' ? 0 : 1, ub = b.urgentie === 'eerder' ? 0 : 1;
+    if(ua !== ub) return ua - ub;
+    const ta = String(a.created_at || ''), tb = String(b.created_at || '');
+    return ta < tb ? -1 : ta > tb ? 1 : 0;
+  });
+}
+function storingMeta(p){
+  let t = 'Gemeld op ' + datumNl(p.created_at);
+  if(p.gemeld_door) t += ' door ' + persoonNaam(p.gemeld_door);
+  if(p.km_stand != null) t += ', bij ' + kmTekst(p.km_stand);
+  return t;
+}
+function busRegels(b){
+  const uit = [];
+  const mt = [b.merk, b.type].filter(Boolean).join(' ');
+  if(mt) uit.push(['Merk en type', mt]);
+  if(b.bouwjaar) uit.push(['Bouwjaar', String(b.bouwjaar)]);
+  if(b.km_stand != null) uit.push(['Kilometerstand', kmTekst(b.km_stand) + (b.km_stand_op ? ' (stand van ' + datumNl(b.km_stand_op) + ')' : '')]);
+  return uit;
+}
+/* Het formulier voor de garage als platte tekst, om te delen of te kopieren. fotos = { <storing-id>: aantal }. */
+function garageTekst(b, punten, vandaag, fotos){
+  const r = ['Storingsmeldingen voor de garage', 'Ernes Schilders, ' + datumNl(vandaag), '', 'Kenteken: ' + kentekenToon(b.kenteken)];
+  busRegels(b).forEach(([k, w]) => r.push(k + ': ' + w));
+  storingenOpVolgorde(punten).forEach((p, i) => {
+    const n = (fotos && fotos[p.id]) || 0;
+    r.push('', (i + 1) + '. ' + (p.urgentie === 'eerder' ? urgentieTekst(p.urgentie).toUpperCase() : urgentieTekst(p.urgentie)),
+      storingMeta(p), String(p.tekst || '').trim());
+    if(n) r.push(n === 1 ? "(1 foto, zie het formulier)" : `(${n} foto's, zie het formulier)`);
+  });
+  return r.join('\n');
+}
 /* ═══ PUUR-EIND ═══ */
 
 const el = id => document.getElementById(id);
@@ -371,7 +468,14 @@ function toast(tekst, fout){
   clearTimeout(t._w);
   t._w = setTimeout(() => { t.className = ''; }, fout ? 7000 : 2800);
 }
-function toonFout(e){ const f = el('fout'); f.style.display = ''; f.textContent = 'Laden mislukt: ' + ((e && e.message) || e); console.error(e); }
+function toonFout(e){
+  const f = el('fout'), m = String((e && e.message) || e);
+  f.style.display = '';
+  /* v0.2.0 leest kolommen die pas bestaan na sql/wagenpark_03_storingen.sql */
+  f.textContent = 'Laden mislukt: ' + m + (/(aandachtspunt_id|urgentie|km_stand|taak_id)/.test(m) && /does not exist|schema cache/i.test(m)
+    ? ' De database is nog niet bijgewerkt voor deze versie: eerst sql/wagenpark_03_storingen.sql draaien.' : '');
+  console.error(e);
+}
 function wisFout(){ el('fout').style.display = 'none'; }
 
 function bevestig(tekst, jaTekst){
@@ -462,7 +566,8 @@ async function verkleinFoto(file){
 }
 
 /* Eerst naar de bak, dan de rij in wp_bijlagen (patroon van personeel.html). Geeft terug wat lukte en wat niet. */
-async function uploadBijlagen(files, voertuigId, logboekId, soort){
+/* puntId gevuld = de bijlage hoort bij een storing in plaats van bij een logboekregel. */
+async function uploadBijlagen(files, voertuigId, logboekId, soort, puntId){
   let ok = 0; const fouten = [];
   for(const f of files){
     let inhoud = f, naam = f.name || 'bestand', type = f.type || 'application/octet-stream';
@@ -471,11 +576,12 @@ async function uploadBijlagen(files, voertuigId, logboekId, soort){
       if(klein !== f){ inhoud = klein; type = 'image/jpeg'; naam = naam.replace(/\.[^.]+$/, '') + '.jpg'; }
     }
     if(inhoud.size > MAX_MB * 1048576){ fouten.push(`${naam} is groter dan ${MAX_MB} MB`); continue; }
-    const pad = uploadPad(voertuigId, logboekId, naam, Date.now());
+    const pad = uploadPad(voertuigId, puntId ? 'storing-' + puntId : logboekId, naam, Date.now());
     const { error: e1 } = await sb.storage.from(BUCKET).upload(pad, inhoud, { contentType: type });
     if(e1){ fouten.push(`${naam}: ${e1.message}`); continue; }
     const { error: e2 } = await sb.from('wp_bijlagen').insert({
-      voertuig_id: voertuigId, logboek_id: logboekId || null, soort: soort, storage_path: pad, bestandsnaam: naam, grootte: inhoud.size
+      voertuig_id: voertuigId, logboek_id: puntId ? null : (logboekId || null), aandachtspunt_id: puntId || null,
+      soort: soort, storage_path: pad, bestandsnaam: naam, grootte: inhoud.size
     });
     if(e2){ fouten.push(`${naam} staat in de opslag maar is niet geregistreerd: ${e2.message}`); continue; }
     ok++;
@@ -566,7 +672,9 @@ function standTags(b){
   const uit = [];
   const inc = openIncidenten(b.id).length, pt = openPunten(b.id).length, ev = eerstvolgende(b.id);
   if(inc) uit.push(`<span class="tag open">${inc} open ${inc === 1 ? 'incident' : 'incidenten'}</span>`);
-  if(pt) uit.push(`<span class="tag">${pt} ${pt === 1 ? 'aandachtspunt' : 'aandachtspunten'}</span>`);
+  if(pt) uit.push(`<span class="tag">${pt} ${pt === 1 ? 'storing' : 'storingen'}</span>`);
+  const spoed = openPunten(b.id).filter(p => p.urgentie === 'eerder').length;
+  if(spoed) uit.push(`<span class="tag let">${spoed === 1 ? '1 moet' : spoed + ' moeten'} eerder naar de garage</span>`);
   if(ev) uit.push(termijnTag(ev));
   return uit.join('');
 }
@@ -590,7 +698,7 @@ function htmlOverzicht(){
   const actief = BUSSEN.filter(b => b.actief), uit = BUSSEN.filter(b => !b.actief);
   if(!BUSSEN.length){
     return `<div class="kaart"><div class="busnaam">Nog geen bussen</div>
-      <p class="leeg">Voer de eerste bus in. Daarna kan iedereen er incidenten en aandachtspunten bij melden.</p>
+      <p class="leeg">Voer de eerste bus in. Daarna kan iedereen er incidenten en storingen bij melden.</p>
       <button class="knop rood" data-actie="busNieuw">Bus toevoegen</button></div>`;
   }
   const mijn = actief.filter(b => b.vaste_rijder && b.vaste_rijder === IK.persoon);
@@ -602,7 +710,7 @@ function htmlOverzicht(){
       <div class="stand">${standTags(b)}</div>
       <div class="twee">
         <button class="knop rood groot" data-actie="incident" data-bus="${b.id}">Incident melden</button>
-        <button class="knop donker groot" data-actie="punt" data-bus="${b.id}">Aandachtspunt noteren</button>
+        <button class="knop donker groot" data-actie="punt" data-bus="${b.id}">Storing melden</button>
       </div>
       <div class="onderknoppen" style="margin-top:12px"><button class="knop klein" data-actie="open" data-bus="${b.id}">Logboek en gegevens bekijken</button></div>
     </div>`;
@@ -611,7 +719,7 @@ function htmlOverzicht(){
     h += `<div class="kaart"><div class="bussub">Er staat geen bus op jouw naam. Kies bij het melden zelf de bus.</div>
       <div class="twee">
         <button class="knop rood groot" data-actie="incident">Incident melden</button>
-        <button class="knop donker groot" data-actie="punt">Aandachtspunt noteren</button>
+        <button class="knop donker groot" data-actie="punt">Storing melden</button>
       </div></div>`;
   }
   if(rest.length){
@@ -634,14 +742,14 @@ function htmlOverzicht(){
 
 function htmlBus(b){
   const nPunten = openPunten(b.id).length;
-  const tabs = [['logboek', 'Logboek'], ['punten', 'Aandachtspunten' + (nPunten ? ` (${nPunten})` : '')], ['termijnen', 'Termijnen'], ['gegevens', 'Gegevens']];
+  const tabs = [['logboek', 'Logboek'], ['punten', 'Storingen' + (nPunten ? ` (${nPunten})` : '')], ['termijnen', 'Termijnen'], ['gegevens', 'Gegevens']];
   let h = `<button class="terug" data-actie="terug">‹ Alle bussen</button>
     <div class="kaart">
       <div class="busregel">${plaat(b, true)}<div><div class="busnaam">${esc(b.naam || '')}</div><div class="bussub">${busSub(b)}</div></div></div>
       ${b.actief ? '' : '<div class="melding rustig" style="margin:12px 0 0">Deze bus is uit gebruik. Het logboek blijft bewaard.</div>'}
       <div class="twee">
         <button class="knop rood" data-actie="incident" data-bus="${b.id}">Incident melden</button>
-        <button class="knop donker" data-actie="punt" data-bus="${b.id}">Aandachtspunt noteren</button>
+        <button class="knop donker" data-actie="punt" data-bus="${b.id}">Storing melden</button>
       </div>
     </div>
     <div class="tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${TAB === k}" class="${TAB === k ? 'aan' : ''}" data-actie="tab" data-tab="${k}">${esc(t)}</button>`).join('')}</div>`;
@@ -652,8 +760,8 @@ function htmlBus(b){
   return h;
 }
 
-function htmlBijlagen(logboekId){
-  const lijst = BIJLAGEN.filter(x => x.logboek_id === logboekId);
+function htmlBijlagen(id, kolom){
+  const lijst = BIJLAGEN.filter(x => x[kolom || 'logboek_id'] === id);
   if(!lijst.length) return '';
   return `<div class="bijlagen">${lijst.map(x => `<span class="bijlage">
       <button data-actie="bijlageOpen" data-id="${x.id}" title="${esc(x.bestandsnaam || '')}">${esc(x.soort === 'factuur' ? 'Factuur: ' : x.soort === 'foto' ? 'Foto: ' : '')}${esc(x.bestandsnaam || 'bestand')}</button>
@@ -700,22 +808,32 @@ function htmlLogboek(b){
 }
 
 function htmlPunten(b){
-  const open = openPunten(b.id);
+  const open = storingenOpVolgorde(openPunten(b.id));
   const klaar = PUNTEN.filter(p => p.voertuig_id === b.id && p.afgehandeld_op).sort((x, y) => x.afgehandeld_op < y.afgehandeld_op ? 1 : -1);
-  let h = `<p class="som">Dingen om mee te geven bij de eerstvolgende beurt. Ze staan ook onderaan de onderhoudstaak van deze bus in de Takenapp.</p>
-    <div class="onderknoppen" style="margin:0 0 14px"><button class="knop" data-actie="punt" data-bus="${b.id}">Aandachtspunt noteren</button></div>`;
-  if(!open.length) h += `<div class="leeg">Geen open aandachtspunten.</div>`;
+  let h = `<p class="som">Wat er mis is met deze bus en wat de garage moet nakijken. De open storingen staan ook onderaan de onderhoudstaak van deze bus in de Takenapp.</p>
+    <div class="onderknoppen" style="margin:0 0 14px"><button class="knop" data-actie="punt" data-bus="${b.id}">Storing melden</button>
+      ${open.length ? `<button class="knop donker" data-actie="garage" data-bus="${b.id}">Formulier voor de garage</button>` : ''}</div>`;
+  if(!open.length) h += `<div class="leeg">Geen open storingen.</div>`;
   open.forEach(p => {
-    h += `<div class="regel"><div class="regel-tekst">${esc(p.tekst)}</div>
-      <div class="regel-meta"><span>${datumNl(p.created_at)}</span>${p.gemeld_door ? `<span>door ${esc(persoonNaam(p.gemeld_door))}</span>` : ''}</div>
-      <div class="regel-knoppen"><button class="knop klein" data-actie="puntKlaar" data-id="${p.id}">Vervalt, hoeft niet meer</button></div></div>`;
+    const spoed = p.urgentie === 'eerder';
+    const zonderTaak = spoed && !p.taak_id;
+    h += `<div class="regel">
+      <div class="regel-kop"><span class="regel-datum">${datumNl(p.created_at)}</span><span class="tag${spoed ? ' let' : ''}">${esc(urgentieTekst(p.urgentie).toLowerCase())}</span>${zonderTaak ? '<span class="tag let">zonder taak</span>' : ''}</div>
+      <div class="regel-tekst">${esc(p.tekst)}</div>
+      <div class="regel-meta">${p.gemeld_door ? `<span>door ${esc(persoonNaam(p.gemeld_door))}</span>` : ''}${p.km_stand != null ? `<span class="mono">${esc(kmTekst(p.km_stand))}</span>` : ''}</div>
+      ${zonderTaak ? `<div class="regel-uitleg">Voor deze storing staat geen taak bij Gian in de Takenapp. Geef het hem zelf even door.</div>` : ''}
+      ${htmlBijlagen(p.id, 'aandachtspunt_id')}
+      <div class="regel-knoppen"><button class="knop klein" data-actie="puntFoto" data-id="${p.id}">Foto toevoegen</button>
+        <button class="knop klein" data-actie="puntWijzig" data-id="${p.id}">Wijzigen</button>
+        <button class="knop klein" data-actie="puntKlaar" data-id="${p.id}">Vervalt, hoeft niet meer</button></div></div>`;
   });
   if(klaar.length){
     h += `<details class="stil"><summary>Afgehandeld (${klaar.length})</summary>`;
     klaar.forEach(p => {
       const regel = p.afgehandeld_in ? LOGBOEK.find(l => l.id === p.afgehandeld_in) : null;
       h += `<div class="regel"><div class="regel-tekst">${esc(p.tekst)}</div>
-        <div class="regel-meta"><span>${regel ? 'meegenomen bij ' + esc((SOORT_LOG[regel.soort] || regel.soort).toLowerCase()) + ' van ' + datumNl(regel.datum) : 'vervallen op ' + datumNl(p.afgehandeld_op)}</span></div>
+        <div class="regel-meta"><span>${regel ? 'verholpen bij ' + esc((SOORT_LOG[regel.soort] || regel.soort).toLowerCase()) + ' van ' + datumNl(regel.datum) : 'vervallen op ' + datumNl(p.afgehandeld_op)}</span></div>
+        ${htmlBijlagen(p.id, 'aandachtspunt_id')}
         <div class="regel-knoppen"><button class="knop klein" data-actie="puntOpen" data-id="${p.id}">Terugzetten</button></div></div>`;
     });
     h += `</details>`;
@@ -906,31 +1024,190 @@ function formIncident(busId){
   });
 }
 
+const urgentieKeuze = gekozen => `<label class="veld" style="margin-bottom:5px"><span>Hoe dringend is het</span></label>
+  <div class="vinklijst" role="radiogroup" aria-label="Hoe dringend is het">
+    <label><input type="radio" name="f_urgentie" value="beurt"${gekozen === 'beurt' ? ' checked' : ''}><span>Kan wachten tot de volgende beurt</span></label>
+    <label><input type="radio" name="f_urgentie" value="eerder"${gekozen === 'eerder' ? ' checked' : ''}><span>Moet eerder naar de garage<small class="keuze-uitleg">Gian krijgt dan direct een taak in de Takenapp.</small></span></label>
+  </div>`;
+const gekozenUrgentie = () => { const r = document.querySelector('input[name="f_urgentie"]:checked'); return r ? r.value : ''; };
+
 function formPunt(busId){
   const keuze = busId || (BUSSEN.filter(b => b.actief).length === 1 ? BUSSEN.find(b => b.actief).id : '');
   openBlad({
-    titel: 'Aandachtspunt noteren',
-    knop: 'Noteren',
+    titel: 'Storing melden',
+    knop: 'Melden',
     html:
       veld('Welke bus', `<select id="f_bus">${keuze ? '' : '<option value="">kies een bus</option>'}${busOpties(keuze)}</select>`) +
-      veld('Wat moet de garage bij de volgende beurt bekijken', `<textarea id="f_tekst" placeholder="Bijvoorbeeld: piept bij remmen, linker schuifdeur klemt"></textarea>`),
+      veld('Wat is er aan de hand', `<textarea id="f_tekst" placeholder="Bijvoorbeeld: piept bij remmen, linker schuifdeur klemt, lampje brandt"></textarea>`) +
+      urgentieKeuze('') +
+      veld('Kilometerstand', `<input id="f_km" inputmode="numeric">`, 'Als je hem weet.') +
+      veld("Foto's", `<input id="f_fotos" type="file" accept="image/*" multiple>`, 'Mag ook later, bij de storing zelf.'),
     opslaan: async () => {
       const voertuigId = waarde('f_bus');
       if(!voertuigId) throw new Error('Kies de bus.');
       const tekst = waarde('f_tekst');
-      if(!tekst) throw new Error('Schrijf het aandachtspunt op.');
-      const { error } = await sb.from('wp_aandachtspunten').insert({ voertuig_id: voertuigId, tekst: tekst });
-      if(error) throw new Error('Noteren mislukt: ' + error.message);
+      if(!tekst) throw new Error('Schrijf op wat er aan de hand is.');
+      const urgentie = gekozenUrgentie();
+      if(!urgentie) throw new Error('Kies hoe dringend het is.');
+      const km = kmUitTekst(waarde('f_km'));
+      if(Number.isNaN(km)) throw new Error('Kilometerstand: vul alleen cijfers in.');
+      if(km != null && !(await kmAkkoord(km, voertuigId))) return false;
+      const files = [...(el('f_fotos').files || [])];
+      const { data, error } = await sb.from('wp_aandachtspunten').insert({
+        voertuig_id: voertuigId, tekst: tekst, km_stand: km, urgentie: urgentie
+      }).select('id, taak_id').single();
+      if(error) throw new Error('Melden mislukt: ' + error.message);
+      const uit = files.length ? await uploadBijlagen(files, voertuigId, null, 'foto', data.id) : { ok: 0, fouten: [] };
       await herlaad();
-      toast('Aandachtspunt genoteerd');
+      if(urgentie === 'eerder' && !data.taak_id){
+        toast('Storing gemeld, maar er is geen taak voor Gian gemaakt. Geef het hem zelf even door.' +
+          (uit.fouten.length ? ' Bijlage niet gelukt: ' + uit.fouten.join('; ') : ''), true);
+      } else foutenNaUpload(uit, urgentie === 'eerder' ? 'Storing gemeld, Gian heeft een taak' : 'Storing gemeld');
     }
   });
+}
+
+function formPuntWijzig(p){
+  openBlad({
+    titel: 'Storing wijzigen',
+    html:
+      veld('Wat is er aan de hand', `<textarea id="f_tekst">${esc(p.tekst || '')}</textarea>`) +
+      urgentieKeuze(p.urgentie === 'eerder' ? 'eerder' : 'beurt') +
+      veld('Kilometerstand', `<input id="f_km" inputmode="numeric" value="${p.km_stand != null ? p.km_stand : ''}">`),
+    opslaan: async () => {
+      const tekst = waarde('f_tekst');
+      if(!tekst) throw new Error('Schrijf op wat er aan de hand is.');
+      const urgentie = gekozenUrgentie();
+      if(!urgentie) throw new Error('Kies hoe dringend het is.');
+      const km = kmUitTekst(waarde('f_km'));
+      if(Number.isNaN(km)) throw new Error('Kilometerstand: vul alleen cijfers in.');
+      if(km != null && km !== p.km_stand && !(await kmAkkoord(km, p.voertuig_id))) return false;
+      const { error } = await sb.from('wp_aandachtspunten').update({ tekst: tekst, km_stand: km, urgentie: urgentie }).eq('id', p.id);
+      if(error) throw new Error('Opslaan mislukt: ' + error.message);
+      await herlaad();
+      const nu = PUNTEN.find(x => x.id === p.id);
+      if(nu && nu.urgentie === 'eerder' && !nu.afgehandeld_op && !nu.taak_id) toast('Storing opgeslagen, maar er is geen taak voor Gian gemaakt. Geef het hem zelf even door.', true);
+      else toast('Storing opgeslagen');
+    }
+  });
+}
+
+function formPuntFoto(p){
+  openBlad({
+    titel: 'Foto toevoegen',
+    knop: 'Toevoegen',
+    html: veld("Foto's", `<input id="f_fotos" type="file" accept="image/*" multiple>`, `Maximaal ${MAX_MB} MB per bestand. Een foto wordt verkleind.`),
+    opslaan: async () => {
+      const files = [...(el('f_fotos').files || [])];
+      if(!files.length) throw new Error('Kies eerst een foto.');
+      const uit = await uploadBijlagen(files, p.voertuig_id, null, 'foto', p.id);
+      await herlaad();
+      if(uit.fouten.length){
+        if(!uit.ok) throw new Error(uit.fouten.join('; '));
+        toast(`${uit.ok} toegevoegd, niet gelukt: ` + uit.fouten.join('; '), true);
+      } else toast(uit.ok === 1 ? 'Foto toegevoegd' : `${uit.ok} foto's toegevoegd`);
+    }
+  });
+}
+
+/* ────────────────────────────────────────────────────────
+   Formulier voor de garage: alle open storingen van één bus op één blad.
+   Afdrukken of als pdf bewaren gaat met het afdrukvenster van de browser;
+   lukt dat niet, dan kan dezelfde inhoud als tekst gedeeld of gekopieerd worden.
+   ──────────────────────────────────────────────────────── */
+let GARAGE = null;   /* { busId, tekst } zolang het formulier openstaat */
+async function toonGarage(busId){
+  const b = bus(busId);
+  if(!b) return;
+  const punten = storingenOpVolgorde(openPunten(b.id));
+  if(!punten.length){ toast('Deze bus heeft geen open storingen.'); return; }
+  const fotos = BIJLAGEN.filter(x => x.aandachtspunt_id && punten.some(p => p.id === x.aandachtspunt_id) && isAfbeelding(x.bestandsnaam || x.storage_path));
+  /* zelfde aanroep als bij het openen van een bijlage; een uur geldig, ruim genoeg om af te drukken */
+  const links = {};
+  await Promise.all(fotos.map(async x => {
+    try{
+      const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(x.storage_path, 3600);
+      if(!error && data && data.signedUrl) links[x.id] = data.signedUrl;
+    }catch(e){ console.warn('[garage] foto', e); }
+  }));
+  const aantal = {};
+  fotos.forEach(x => { aantal[x.aandachtspunt_id] = (aantal[x.aandachtspunt_id] || 0) + 1; });
+  const vandaag = vandaagISO();
+  let h = `<div class="g-kop"><div><div class="g-firma">Ernes Schilders</div><h1>Storingsmeldingen voor de garage</h1></div><div class="g-datum">${datumNl(vandaag)}</div></div>
+    <div class="g-bus">${plaat(b, true)}<table class="gegevens">${busRegels(b).map(([k, w]) => `<tr><th>${esc(k)}</th><td>${esc(w)}</td></tr>`).join('')}</table></div>`;
+  punten.forEach((p, i) => {
+    const eigen = fotos.filter(x => x.aandachtspunt_id === p.id);
+    h += `<div class="g-punt${p.urgentie === 'eerder' ? ' spoed' : ''}">
+      <div class="g-nr">${i + 1}</div>
+      <div class="g-inhoud">
+        <div class="g-urgentie">${esc(urgentieTekst(p.urgentie))}</div>
+        <div class="g-meta">${esc(storingMeta(p))}</div>
+        <div class="g-tekst">${esc(p.tekst)}</div>
+        ${eigen.length ? `<div class="g-fotos">${eigen.map(x => links[x.id]
+          ? `<img src="${esc(links[x.id])}" alt="Foto bij storing ${i + 1}">`
+          : `<span class="g-geenfoto">Foto niet geladen: ${esc(x.bestandsnaam || 'zonder naam')}</span>`).join('')}</div>` : ''}
+        <div class="g-garage"><span class="g-vak"></span>Verholpen<span class="g-lijn">Opmerking garage:</span></div>
+      </div></div>`;
+  });
+  h += `<div class="g-voet">${punten.length === 1 ? '1 open storing' : punten.length + ' open storingen'}. Uit wagenpark.html ${esc(APP_VERSION)}.</div>`;
+  el('garage_blad').innerHTML = h;
+  el('garage_blad').querySelectorAll('img').forEach(im => {
+    im.onerror = () => { const sp = document.createElement('span'); sp.className = 'g-geenfoto'; sp.textContent = 'Foto niet geladen'; im.replaceWith(sp); };
+  });
+  el('garage_tekst').style.display = 'none';
+  GARAGE = { busId: b.id, tekst: garageTekst(b, punten, vandaag, aantal) };
+  document.body.classList.add('garage-open');
+  el('garage').classList.add('zie');
+  el('garage').scrollTop = 0;
+}
+function sluitGarage(){
+  GARAGE = null;
+  el('garage').classList.remove('zie');
+  document.body.classList.remove('garage-open');
+  el('garage_blad').innerHTML = '';
+}
+async function garagePrint(){
+  if(!GARAGE) return;
+  /* eerst de foto's binnen, anders drukt de browser lege vakken af; na acht seconden gaat hij toch door */
+  const imgs = [...el('garage_blad').querySelectorAll('img')].filter(im => !im.complete);
+  if(imgs.length){
+    toast("Foto's laden…");
+    await Promise.race([
+      Promise.all(imgs.map(im => new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); }))),
+      new Promise(r => setTimeout(r, 8000))
+    ]);
+  }
+  try{
+    if(typeof window.print !== 'function') throw new Error('geen afdrukfunctie');
+    window.print();
+  }catch(e){
+    console.warn('[garage] afdrukken', e);
+    toast('Afdrukken lukt hier niet. Gebruik "Als tekst delen".', true);
+  }
+}
+async function garageDeel(){
+  if(!GARAGE) return;
+  const tekst = GARAGE.tekst;
+  if(navigator.share){
+    try{ await navigator.share({ title: 'Storingsmeldingen voor de garage', text: tekst }); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; console.warn('[garage] delen', e); }
+  }
+  try{
+    await navigator.clipboard.writeText(tekst);
+    toast('Tekst gekopieerd. Plak hem in een mail of bericht.');
+  }catch(e){
+    /* laatste terugval: de tekst zelf tonen om met de hand te kopiëren */
+    const t = el('garage_tekst');
+    t.value = tekst; t.style.display = '';
+    t.focus(); t.select();
+    toast('Kopiëren lukt hier niet vanzelf. De tekst staat bovenaan: selecteer en kopieer hem.', true);
+  }
 }
 
 function formLog(busId, l){
   const nieuw = !l; l = l || {};
   const inc = l.soort === 'incident';
-  const punten = nieuw ? openPunten(busId) : [];
+  const punten = nieuw ? storingenOpVolgorde(openPunten(busId)) : [];
   openBlad({
     titel: nieuw ? 'Onderhoud of reparatie invoeren' : (inc ? 'Incident wijzigen' : 'Regel wijzigen'),
     html:
@@ -943,7 +1220,7 @@ function formLog(busId, l){
         veld('Bedrag', `<input id="f_bedrag" inputmode="decimal" value="${l.bedrag != null ? esc(String(l.bedrag).replace('.', ',')) : ''}">`) + `</div>` +
       (nieuw ? veld('Factuur of foto', `<input id="f_bestanden" type="file" multiple>`, `Mag ook later. Maximaal ${MAX_MB} MB per bestand.`) +
                veld('Soort bijlage', `<select id="f_bsoort">${opties([['factuur', 'Factuur'], ['foto', 'Foto'], ['overig', 'Overig']], 'factuur')}</select>`) : '') +
-      (punten.length ? `<label class="veld" style="margin-bottom:5px"><span>Aandachtspunten die bij deze beurt zijn meegenomen</span></label>
+      (punten.length ? `<label class="veld" style="margin-bottom:5px"><span>Storingen die bij deze beurt zijn verholpen</span></label>
         <div class="vinklijst">${punten.map(p => `<label><input type="checkbox" class="f_punt" value="${p.id}"><span>${esc(p.tekst)}</span></label>`).join('')}</div>` : ''),
     opslaan: async () => {
       const tekst = waarde('f_tekst');
@@ -973,7 +1250,7 @@ function formLog(busId, l){
       const uit = files.length ? await uploadBijlagen(files, busId, data.id, bsoort) : { ok: 0, fouten: [] };
       if(gekozen.length){
         const { error: e3 } = await sb.from('wp_aandachtspunten').update({ afgehandeld_op: new Date().toISOString(), afgehandeld_in: data.id }).in('id', gekozen);
-        if(e3) uit.fouten.push('aandachtspunten niet afgevinkt: ' + e3.message);
+        if(e3) uit.fouten.push('storingen niet afgevinkt: ' + e3.message);
       }
       await herlaad();
       if(uit.fouten.length) toast('Regel opgeslagen. Let op, niet alles is gelukt: ' + uit.fouten.join('; '), true);
@@ -1117,8 +1394,14 @@ const ACTIES = {
   bijlageNieuw: d => { const l = LOGBOEK.find(x => x.id === d.id); if(l) formBijlage(l); },
   bijlageOpen: d => openBijlage(d.id),
   bijlageWeg: d => { if(isGian()) verwijderBijlage(d.id); },
-  puntKlaar: d => zet('wp_aandachtspunten', d.id, { afgehandeld_op: new Date().toISOString(), afgehandeld_in: null }, 'Aandachtspunt vervallen'),
-  puntOpen: d => zet('wp_aandachtspunten', d.id, { afgehandeld_op: null, afgehandeld_in: null }, 'Aandachtspunt staat weer open'),
+  puntWijzig: d => { const p = PUNTEN.find(x => x.id === d.id); if(p) formPuntWijzig(p); },
+  puntFoto: d => { const p = PUNTEN.find(x => x.id === d.id); if(p) formPuntFoto(p); },
+  puntKlaar: d => zet('wp_aandachtspunten', d.id, { afgehandeld_op: new Date().toISOString(), afgehandeld_in: null }, 'Storing vervallen'),
+  puntOpen: d => zet('wp_aandachtspunten', d.id, { afgehandeld_op: null, afgehandeld_in: null }, 'Storing staat weer open'),
+  garage: d => toonGarage(d.bus),
+  garagePrint: () => garagePrint(),
+  garageDeel: () => garageDeel(),
+  garageSluit: () => sluitGarage(),
   termijnNieuw: d => formTermijn(d.bus, null, d.soort || 'apk', false),
   termijnWijzig: d => { const t = TERMIJNEN.find(x => x.id === d.id); if(t) formTermijn(t.voertuig_id, t, null, false); },
   termijnDatum: d => { const t = TERMIJNEN.find(x => x.id === d.id); if(t) formTermijnDatum(t); },

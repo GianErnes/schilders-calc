@@ -43,7 +43,7 @@ rechtstreeks met Supabase.
 | Klanten | `klanten.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/klanten.html | v0.4.0 |
 | Klantenkaart | `kaart.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/kaart.html | v0.1.0 (15-10-2026) |
 | Start | `start.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/start.html | v0.5.0 (03-12-2026) |
-| Wagenpark | `wagenpark.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/wagenpark.html | v0.1.0 (22-11-2026) |
+| Wagenpark | `wagenpark.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/wagenpark.html | v0.2.0 (12-12-2026) |
 | Voorraad | `voorraad-app_2.html` | `GianErnes/voorraad-app` | https://gianernes.github.io/voorraad-app/voorraad-app_2.html | [TE CONTROLEREN] |
 | Verzekeringsmap | geen bestand in een repo | geen: draait in Claude (claude.ai), account van Gian | https://claude.ai/artifact/9pAMGPyJnXFFGfXYjsKmce | geen `APP_VERSION`; zie de sectie van 3 december 2026 |
 
@@ -79,12 +79,14 @@ Eigen changelog: `CHANGELOG_planning.md`. Zie het dagverslag van
 
 **Wagenpark** is er op 22 november 2026 bij gekomen. Beheer van de vier
 eigen bussen: voertuigkaart, logboek met onderhoudsfacturen, incidenten
-die de mannen zelf melden, aandachtspunten voor de eerstvolgende beurt en
-termijnen (APK, onderhoud, verzekering). Incidenten en termijnen worden
+die de mannen zelf melden, storingen (tot v0.2.0 van 12 december 2026
+"aandachtspunten") met een formulier voor de garage, en
+termijnen (APK, onderhoud, verzekering). Incidenten, termijnen en storingen
+die eerder naar de garage moeten worden
 taken in de Takenapp; dat regelt de database, niet de pagina. Eigen
 changelog: `CHANGELOG_wagenpark.md`. Eigen beginscherm-icoon:
 `apple-touch-icon-wagenpark.png`. Zie de drie secties over het wagenpark
-van 21 en 22 november onderaan.
+van 21 en 22 november en de sectie van 12 december 2026 onderaan.
 
 **Gevelscanner** is op 26 juli 2026 bewust buiten dit document gelaten.
 Dat is een besluit en geen vergissing. Bestaat die app nog en raakt hij
@@ -134,6 +136,9 @@ Op 22 november 2026 kwamen daar vijf triggers bij met
 `wagenpark_02_incident_taak_km.sql`, waarvan twee op `taken`. GEMETEN op
 22-11-2026 na die aanleg: 77 tabellen, 9 opslagbakken, 81 triggers op
 tabellen in `public`. Zie de sectie van die dag over bestand 02.
+Op 12 december 2026 kwamen er drie triggers bij op `wp_aandachtspunten`
+met `wagenpark_03_storingen.sql` (storingen), en vier kolommen. GEMETEN op 12-12-2026 om 23:30 uur na die aanleg: 82 tabellen in `public`, 9 opslagbakken, 89 triggers op tabellen in `public`.
+Zie de sectie van 12 december 2026 over het wagenpark.
 Op 29 november 2026 kwam `taak_top5` erbij voor de Top 5 in de takenapp,
 met één trigger (`taak_top5_max_vijf`), aangelegd met `sql/taak_top5.sql`.
 GEMETEN op 29-11-2026 direct na die aanleg: 79 tabellen in `public` en 83
@@ -841,7 +846,7 @@ De kop zegt twaalf; met de twee regels op `offerte_accorderingen` hierboven staa
 
 **De vijftien prullenbak-triggers** heten `<tabel>_prullenbak` en staan als `before delete` op `calculaties`, `hoofdgroepen`, `onderdelen`, `calc_regels`, `calc_regel_stappen`, `meetstaat`, `staart`, `calculatie_documenten`, `calculatie_fotos`, `offerte_accorderingen`, `onderhoudsplannen`, `onderhoudsplan_beurten`, `onderhoudsplan_externe_posten`, `todos` en `calculatie_tijd`. Ze roepen allemaal dezelfde functie `prullenbak_vang()` aan, die de rij als JSON in de tabel `prullenbak` legt en daarna het verwijderen gewoon laat doorgaan; gaat het kopiëren mis, dan komt er een NOTICE in het logboek en wordt er tóch verwijderd. Terugzetten: `prullenbak_herstel(id)`; opruimen: `prullenbak_opruimen(dagen)`; de app leest de view `prullenbak_overzicht`. Aangelegd met `prullenbak_01_tabellen.sql`, `_02_externe_posten.sql` en `_03_calculatie_tijd.sql`. Zie de sectie van 19 oktober 2026.
 
-**De vijf wagenpark-triggers** (sinds 21 november 2026, `wagenpark_01_tabellen.sql`) staan allemaal op de `wp_`-tabellen, geen enkele op `taken`: `wp_logboek_voor_insert` (before insert op `wp_logboek`: vult de melder in en maakt bij een incident een taak voor Gian), `wp_termijn_taak_zet` (before insert/update op `wp_termijnen`: maakt of werkt de gekoppelde taak bij), `wp_termijn_taak_weg` (after delete op `wp_termijnen`: haalt de open taak weg), `wp_aandachtspunt_voor_insert` (before insert op `wp_aandachtspunten`: vult de melder in) en `wp_aandachtspunten_naar_taak` (after insert/update/delete op `wp_aandachtspunten`: zet de open punten onderaan de notitie van de open onderhoudstaak). Ze schrijven wel ín `taken`, als `security definer`. Zie de sectie van 21 november 2026 achteraan. **Sinds 22 november 2026 klopt "geen enkele op `taken`" niet meer:** `wagenpark_02_incident_taak_km.sql` zet er twee op `taken` (`wp_incident_taak_gewijzigd`, after update of `voltooid_op`; `wp_incident_taak_verwijderd`, after delete), beide met een WHEN-voorwaarde op `bron_kenmerk like 'wagenpark-incident:%'`, en drie op `wp_logboek` (`wp_logboek_status_naar_taak`, `wp_logboek_taak_weg`, `wp_logboek_km_naar_voertuig`). Zie de sectie van 22 november 2026 over bestand 02.
+**De vijf wagenpark-triggers** (sinds 21 november 2026, `wagenpark_01_tabellen.sql`) staan allemaal op de `wp_`-tabellen, geen enkele op `taken`: `wp_logboek_voor_insert` (before insert op `wp_logboek`: vult de melder in en maakt bij een incident een taak voor Gian), `wp_termijn_taak_zet` (before insert/update op `wp_termijnen`: maakt of werkt de gekoppelde taak bij), `wp_termijn_taak_weg` (after delete op `wp_termijnen`: haalt de open taak weg), `wp_aandachtspunt_voor_insert` (before insert op `wp_aandachtspunten`: vult de melder in) en `wp_aandachtspunten_naar_taak` (after insert/update/delete op `wp_aandachtspunten`: zet de open punten onderaan de notitie van de open onderhoudstaak). Ze schrijven wel ín `taken`, als `security definer`. Zie de sectie van 21 november 2026 achteraan. **Sinds 22 november 2026 klopt "geen enkele op `taken`" niet meer:** `wagenpark_02_incident_taak_km.sql` zet er twee op `taken` (`wp_incident_taak_gewijzigd`, after update of `voltooid_op`; `wp_incident_taak_verwijderd`, after delete), beide met een WHEN-voorwaarde op `bron_kenmerk like 'wagenpark-incident:%'`, en drie op `wp_logboek` (`wp_logboek_status_naar_taak`, `wp_logboek_taak_weg`, `wp_logboek_km_naar_voertuig`). Zie de sectie van 22 november 2026 over bestand 02. **Sinds 12 december 2026** staan er drie bij op `wp_aandachtspunten` (`wp_storing_taak`, `wp_storing_taak_weg`, `wp_storing_km_naar_voertuig`, uit `wagenpark_03_storingen.sql`); op `taken` is toen niets gewijzigd. Zie de sectie van 12 december 2026 over het wagenpark.
 
 **De Top 5-bewaking** (sinds 29 november 2026, `sql/taak_top5.sql`): `taak_top5_max_vijf`, before insert op `taak_top5`, functie `public.taak_top5_max_vijf()`. Weigert een zesde punt voor dezelfde persoon op dezelfde dag met de melding "Top 5 is vol voor deze dag" (foutcode `check_violation`). Een bestaand punt verplaatsen telt niet als nieuw. Blijft binnen de database, belt niet naar buiten.
 
@@ -8500,3 +8505,38 @@ Bouw van het ontwerp `claude/Ontwerp_Onderaannemers_lijst.md` (projectkennis, 12
 - Terug naar v4.135.1: kan zonder de database aan te raken; de oude velden zijn niet gewijzigd. Versie 7 van de functie bedient ook de oude app (tot en met v4.135.1).
 
 **Getest.** `test_onderaannemers_v4.136.0.js` (Node, 80 controles, tegenproef 16); de Edge Function met `deno check` en 62 controles tegen een nagebootste database en verzenddienst (tegenproef 14); zes live aanroepen via pg_net die geen mail kunnen versturen (GEMETEN 12-12-2026, 21:10 uur). **Niet getest:** in de echte browser, en een echte mail naar een onderaannemer; dat doet Gian met een proef.
+
+## Wat er op 12 december 2026 gedaan is: wagenpark, storing melden vervangt het aandachtspunt en er is een formulier voor de garage (wagenpark.html v0.2.0, SQL wagenpark_03_storingen, geen Edge Function)
+
+Aanleiding en besluiten van Gian staan in de entry van v0.2.0 in `CHANGELOG_wagenpark.md`. Deze sectie vervangt, waar ze verschillen, wat de secties van 21 en 22 november 2026 over aandachtspunten zeggen.
+
+| Onderdeel | Stand na 12-12-2026 |
+|---|---|
+| Begrip | een **storing** is een rij in `wp_aandachtspunten`. De tabel, de functies van bestand 01 en de kop "— Aandachtspunten voor de garage —" in de onderhoudstaak houden hun naam; alleen op het scherm heet het storing |
+| `wp_aandachtspunten` | drie kolommen erbij: `km_stand` (integer, niet negatief), `urgentie` (`beurt` of `eerder`, standaard `beurt`, niet leeg) en `taak_id` (tekst, wijst naar `taken.crmtaskid`, zonder verwijssleutel, net als bij `wp_logboek`) |
+| `wp_bijlagen` | kolom `aandachtspunt_id` erbij (verwijst naar `wp_aandachtspunten`, cascade) met index `wp_bijlagen_aandachtspunt_idx`, en de regel `wp_bijlagen_een_ouder`: een bijlage hoort bij een logboekregel of bij een storing, nooit bij beide |
+| Pad in de bak `wagenpark` | foto bij een storing: `<voertuig>/storing-<storing-id>/<tijdstempel>_<naam>`. Valt onder de bestaande spiegelbackup van de bak |
+| Trigger `wp_storing_taak` | before insert en before update of `urgentie`, `afgehandeld_op` op `wp_aandachtspunten`, `security definer`. Doet alleen iets bij een nieuwe rij of als urgentie of afhandeling echt verandert. `eerder` en open → taak voor Gian (`bron` `eigen`, `bron_kenmerk` `wagenpark-storing:<id>`, `bron_ref` de bus, onderwerp "Storing · bus · eerste regel", `piep` uit). Afgehandeld → de open taak wordt afgevinkt. Weer open → dezelfde taak gaat weer open; bestaat hij niet meer, dan komt er een nieuwe. Urgentie terug naar `beurt` → de open taak wordt verwijderd. Vangt zijn eigen fouten op: de storing wordt altijd opgeslagen, `taak_id` blijft dan leeg en er staat een WARNING in het Postgres-logboek |
+| Trigger `wp_storing_taak_weg` | after delete op `wp_aandachtspunten` als `taak_id` gevuld is: de open taak verdwijnt, een afgevinkte blijft staan |
+| Trigger `wp_storing_km_naar_voertuig` | after insert en after update of `km_stand`, `voertuig_id`: de bus krijgt de stand als die hoger is, met de datum van melden |
+| Tabel `taken` | niet gewijzigd: geen kolom, geen trigger, geen policy. Er staan nog steeds precies twee wagenpark-triggers op (bestand 02) |
+| Rijbeveiliging | ongewijzigd, het huismodel van 21-11-2026. De nieuwe kolommen vallen onder de bestaande regels; er is geen tabel bijgekomen |
+| `wagenpark.html` v0.2.0 | `formPunt` (Storing melden), `formPuntWijzig`, `formPuntFoto`, `htmlPunten`, en het blok "Formulier voor de garage": `toonGarage`, `garagePrint`, `garageDeel`, `sluitGarage`. Pure functies `storingenOpVolgorde`, `storingMeta`, `busRegels`, `garageTekst` staan in het PUUR-blok. Het formulier is een laag `#garage` in de pagina; de afdrukopmaak (`@media print`) verbergt al het andere. Er wordt niets opgeslagen en niets verstuurd |
+| SQL-bestand | `sql/wagenpark_03_storingen.sql`. Live gedraaid op 12-12-2026 om 23:30 uur door Claude via de Supabase-koppeling (`execute_sql`, dus niet in `supabase_migrations`), twee keer achter elkaar in één opdracht. GEMETEN direct daarna: acht controleregels GOED, de drie functies in de database zijn teken voor teken gelijk aan het bestand (md5 van de functietekst), de twee bestaande rijen hebben urgentie `beurt` en er is geen taak bijgekomen. Een eerste poging om 23:10 uur liep niet: de toestemmingsvraag van de koppeling bleef onbeantwoord. |
+| Telling | GEMETEN op 12-12-2026 om 23:30 uur na die aanleg: 82 tabellen in `public`, 9 opslagbakken, 89 triggers op tabellen in `public`. |
+
+**Bewuste grenzen.**
+- De taak afvinken in de Takenapp handelt de storing niet af. De taak is "afspraak maken"; de storing verdwijnt pas van het formulier als hij bij een beurt is aangevinkt of is vervallen.
+- De taak verwijderen in de Takenapp laat `taak_id` op de storing staan tot de eerstvolgende wijziging van urgentie of afhandeling; de pagina toont in die tussentijd geen "zonder taak".
+- `Kolommen.csv` en `DATADICTIONARY_SchildersCalc.md` in de repo kennen de vier nieuwe kolommen nog niet.
+
+**Als het stukgaat.**
+- De pagina meldt "De database is nog niet bijgewerkt voor deze versie" → `sql/wagenpark_03_storingen.sql` is niet gedraaid. Draaien in Supabase Studio; de uitkomst is acht keer GOED.
+- Een storing "moet eerder naar de garage" heeft het label "zonder taak" → de taak is niet gemaakt; reden in het Postgres-logboek, zoek op `wp_storing_taak`. De storing zelf is goed opgeslagen. Op *Wijzigen* de keuze even op "kan wachten" en weer terug zetten maakt een nieuwe taak.
+- Het afdrukvenster opent niet → *Als tekst delen* gebruiken, of de pagina in Safari of Chrome openen in plaats van via het icoon op het beginscherm.
+- Foto's ontbreken op het formulier ("Foto niet geladen") → de ondertekende link kon niet gemaakt worden; formulier sluiten en opnieuw openen.
+- De koppeling met de Takenapp uitzetten zonder gegevens te verliezen: `alter table public.wp_aandachtspunten disable trigger wp_storing_taak;`
+- Terug naar v0.1.0 van de pagina kan zonder de database aan te raken: de oude pagina leest de nieuwe kolommen niet en schrijft storingen met urgentie `beurt`. Foto's bij storingen zijn dan niet zichtbaar.
+- Het bestand mag opnieuw gedraaid worden; het is idempotent en de zelftest (proefbus ZZ-TEST-97) draait zichzelf terug.
+
+**Getest.** Zie de entry van v0.2.0 in `CHANGELOG_wagenpark.md`: 11 groepen pure functies, 56 controles in Chromium op telefoonbreedte met zes tegenproeven, en het SQL-bestand drie keer in een echte Postgres in het geheugen bovenop bestand 01 en 02. Tegen de echte database: de zelftest in het bestand (13 punten, proefbus ZZ-TEST-97, tegen de echte tabel `taken`) is twee keer geslaagd en teruggedraaid. **Niet getest:** op een echte iPhone en door een mens; dat doet Gian in echt gebruik.
