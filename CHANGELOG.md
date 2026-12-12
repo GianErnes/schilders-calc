@@ -1,3 +1,52 @@
+## v4.135.1 — De naam van de optieregel is de titel van de optie (2026-12-12)
+
+Gebouwd op v4.135.0, live opgehaald van GitHub op 12-12-2026 om 21:06 uur (2.355.577 bytes, identiek aan de levering van 20:55 uur) en opnieuw vlak voor het klaarzetten. Alleen `index.html` en een nieuw testbestand. Geen SQL, geen Edge Function.
+
+**Aanleiding**
+- Gian, 12-12-2026 vanaf 20:58 uur, bij zijn eerste proef met v4.135.0 in calculatie `d2dffc19`: "Het klopt nog niet!". Op de offerte stond "Optie 1: Glasweefsel" met "Geldt voor: Binnen › Woonkamer › Glasweefsel", terwijl de optie renovlies is: "geen optie naam Renovlies, gewoon twee keer Glasweefsel. Dat snapt toch niemand?"
+- GEMETEN in de database om 20:58 uur: in alle vier de ruimten heet de basisregel "Glasweefsel" en de optieregel "Renovlies"; de vier opties hadden de titel "Glasweefsel". De offerte toont achter "Optie 1:" de titel van de optie en nooit de naam van de optieregel. Sinds v4.135.0 noemt "Geldt voor" de basisregel, dus wat Gian bij de optieregel had ingevuld bereikte de klant nergens meer.
+- Zijn vraag: "Doet de app dan helemaal niets met wat ik hier invul?" en zijn eis: het naamveld van de optieregel moet één op één overeenkomen met de titel in het blok Opties, "zonder dat ik bij de opties de naam van de optie alsnog moet ingeven". Op het voorstel daarvoor: "ik denk dat het zo goed komt."
+- Dit is een fout in het ontwerp van v4.135.0 (keuze A1 zoals Claude die had voorgesteld), geen fout in de uitvoering: twee velden voor hetzelfde, waarvan de klant er maar één zag.
+
+**Gewijzigd**
+- Bij een optie "in plaats van" zijn de naam van de optieregel en de titel van de optie hetzelfde.
+  - Naam wijzigen bij de optieregel (`updReg`, nieuw: `optRegelNaam`): de titel van de optie wordt die naam.
+  - Titel wijzigen in het blok Opties voor de klant (`optZetVeld`): de optieregel krijgt die titel als naam.
+  - Heeft een optie meer optieregels, dan heten ze allemaal gelijk; hernoem je er één, dan gaan de titel en de andere mee.
+  - Leegmaken kan niet, van geen van beide kanten: "Een optie heeft een titel nodig; die staat op de offerte. De naam is teruggezet."
+  - Volgorde van schrijven (`_optNaamEnTitel`): eerst de titel in `offerte_config` (gericht, met telling), dan de regels. Lukt de titel niet, dan wordt de regel niet hernoemd. Lukt een regel niet, dan springt die naam terug en zegt de melding dat.
+  - Bij een vergrendelde offerte kan de naam van een optieregel niet wijzigen (de titel kon dat al niet).
+- Het naamveld van een optieregel heeft de hulptekst "Naam van de optie: dit is ook de titel op de offerte". De zin in het optievenster is daarop aangepast.
+- Versieankers: `APP_VERSION`, welkomstkop, een nieuwe eerste introalinea en de bovenste regel van `RELEASE_HIGHLIGHTS`.
+
+**Niet gewijzigd**
+- "Geldt voor" (`_optWaar`): blijft bij een alternatief de basisregel noemen. Samen met de koppeling geeft dat "Optie 1: Renovlies" met "Geldt voor: Binnen › Woonkamer › Glasweefsel".
+- Een hele regel als optie: de naam van de regel blijft los van de titel, want daar is de regelnaam wat onder "Geldt voor" staat. Ook de basisregel, gewone regels, de andere velden van een optieregel en de omschrijving voor de klant schrijven letter voor letter hetzelfde als v4.135.0 (GEMETEN door de test, deel 2 en 3).
+- ⧉, het optievenster, de rekenkern, de Edge Function en de database.
+- In het hele bestand: 4 regels gewijzigd, 39 nieuw; 2.359.761 bytes (GEMETEN door de poorten).
+
+**Gevolg voor bestaande offertes**
+- De app past niets vanzelf aan. De koppeling werkt vanaf het moment dat een naam of titel gewijzigd wordt. Een bestaand alternatief dat anders heet dan zijn optie blijft zo tot een van de twee wordt aangeraakt.
+- De eerder voorgestelde tekst "Renovlies in plaats van Glasweefsel" onder de titel is niet gebouwd; ze is met deze koppeling vervallen.
+
+**Getest**
+- `test_optienaam_v4.135.1.js` (Node, zelfde opzet als de test van v4.135.0, met v4.135.0 ernaast): 35 controles, 35 goed. Aanroep: `node test_optienaam_v4.135.1.js <index.html v4.135.0> <index.html v4.135.1>`, met `test_keuzes_laad.js` en `test_keuzes_fixture.js` in dezelfde map.
+  - Deel 1: naam invullen bij de optieregel, met het geval van 12-12 (de offerte geeft "Optie 1: Renovlies" en "Geldt voor: … › Glasweefsel"), spaties, leegmaken. Deel 2: titel wijzigen in het blok. Deel 3: wat niet gekoppeld is, naast v4.135.0. Deel 4: twee optieregels onder één optie. Deel 5: vergrendeld, een weigerende database, twee wijzigingen direct na elkaar. Deel 6: het scherm en welke functies nieuw en gewijzigd zijn.
+- Tegenproef: 14 van de 14 keer valt de test om als de app opzettelijk stuk wordt gemaakt.
+- `test_optievenster_v4.135.0.js` op v4.135.1 (met v4.134.1 ernaast): 125 van 127. De twee andere verwachtingen zijn de lijsten "nieuwe functies" en "gewijzigde functies" in deel 8, die bij v4.135.0 horen en de drie nieuwe en drie extra gewijzigde functies van deze versie niet kennen.
+- Poorten: de inline scripts ontleden zonder fout, div- en scripttagbalans gelijk aan v4.135.0, CSS ongewijzigd, de vier ankers en de eerste introalinea op v4.135.1.
+
+**Niet getest**
+- **In de echte browser met de echte database.** Af is het pas als Gian bij een optieregel een naam invult en die als titel op de offerte leest.
+- `test_keuzes_v4.128.0.js`, `test_posten_v4.129.0.js`, `test_optieregel_v4.129.1.js` en `test_online_v4.131.2.js` zijn op v4.135.1 niet opnieuw gedraaid.
+- Twee tabbladen met dezelfde calculatie.
+
+**Open**
+- Wijzig je de naam twee keer heel snel achter elkaar, dan wordt de tweede wijziging niet opgeslagen en springt het veld terug naar de eerste (GEMETEN door de test, deel 5). Naam en titel blijven daarbij gelijk aan elkaar.
+- De open punten van v4.135.0 staan nog: de melding over opties met dezelfde titel, en de naam van de optieregel op de werkbon na een vastgelegde keuze (AANNAME, niet nagegaan).
+
+---
+
 ## v4.135.0 — Optievenster: systeem kiezen zoals bij wisselen, en opties mee naar andere ruimten (2026-12-12)
 
 Gebouwd op v4.134.1, live opgehaald van GitHub op 12-12-2026 om 20:27 uur en opnieuw om 20:48 uur vlak voor het klaarzetten (2.334.780 bytes, beide keren identiek). Bouw van het ontwerp `claude/Ontwerp_Optievenster_en_opties_kopieren.md` (projectkennis). Alleen `index.html` en een nieuw testbestand. Geen SQL, geen Edge Function.

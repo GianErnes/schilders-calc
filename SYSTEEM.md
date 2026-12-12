@@ -34,7 +34,7 @@ rechtstreeks met Supabase.
 
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
-| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.135.0 (12-12-2026) |
+| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.135.1 (12-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
@@ -8472,3 +8472,5 @@ Bouw van het ontwerp `claude/Ontwerp_Optievenster_en_opties_kopieren.md` (projec
 **Edge Function.** `offerte-accord` (versie 45) is niet gewijzigd: het veld `waar` wordt in de app berekend en door de functie alleen doorgegeven (GEMETEN in de bron op 12-12-2026).
 
 **Getest.** `test_optievenster_v4.135.0.js` (Node, 127 controles, met een tegenproef van 30), met v4.134.1 ernaast. **Niet getest:** in de echte browser met de echte database; dat doet Gian met een proef. `test_online_v4.131.2.js` is in deze sessie niet gedraaid.
+
+**v4.135.1, dezelfde avond: de naam van de optieregel is de titel van de optie.** Bij zijn eerste proef zag Gian op de offerte twee keer "Glasweefsel" terwijl de optie renovlies was: de titel van de optie en de naam van de optieregel waren twee losse velden, en sinds v4.135.0 bereikte alleen de titel de klant. Sinds v4.135.1 zijn ze bij een optie "in plaats van" hetzelfde: `updReg` stuurt een naamswijziging van een alternatief naar `optRegelNaam`, `optZetVeld` doet dat voor een titelwijziging, en `_optNaamEnTitel` schrijft eerst de titel in `calculaties.offerte_config.opties[].titel` en dan `calc_regels.naam` van alle alternatieven van die optie (`_optAltRegels`). Leegmaken kan niet. Bij een hele regel als optie blijven naam en titel los. De app past bestaande opties niet vanzelf aan; de koppeling werkt vanaf de eerstvolgende wijziging. Staan naam en titel toch ongelijk (een regel die niet kon worden opgeslagen, of een offerte van vóór deze versie): vul de naam bij de optieregel opnieuw in. Getest met `test_optienaam_v4.135.1.js` (35 controles, tegenproef van 14); niet getest in de echte browser.
