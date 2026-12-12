@@ -1,3 +1,60 @@
+## v4.136.0 — Aanvraag onderaannemer: meer bedrijven per vakgebied, stukadoor erbij en eigen vakgebieden (2026-12-12)
+
+Gebouwd op v4.135.1, live opgehaald van GitHub op 12-12-2026 om 21:19 en 21:20 uur en opnieuw om 21:22 uur vlak voor het klaarzetten (2.359.761 bytes, elke keer identiek). Eerst gebouwd op v4.135.0 (opgehaald om 20:55 uur) en om 21:16 uur in de chat gezet; omdat een andere chat intussen v4.135.1 had gebouwd is die levering niet geüpload en is de wijziging met hetzelfde patchscript opnieuw op v4.135.1 gezet. De vervangingen troffen elk precies één plek; v4.135.1 raakt het blok Aanvraag onderaannemer niet. Bouw van het ontwerp `claude/Ontwerp_Onderaannemers_lijst.md` (projectkennis). `index.html`, een nieuw testbestand en een nieuwe versie van de Edge Function `onderaannemer-aanvraag`. Geen SQL.
+
+**Aanleiding**
+- Gian, 12-12-2026: "We missen nog een onderaannemer en ik moet meerdere een mail kunnen sturen naar aanleiding van een opname, nu beperkt tot 1 discipline en behoefte aan meerdere timmerbedrijven als optie." Daarna: de stukadoor ontbreekt, en hij wil een tweede en derde timmerbedrijf, een tweede glaszetter en een tweede installateur of glaszetter.
+- GEMETEN in `index.html` v4.134.1 en in de bron van de Edge Function (versie 6): vier vaste vakgebieden, per vakgebied één naam en één e-mailadres (`<vak>Naam`, `<vak>Email` in `app_settings.data`). GEMETEN in de database op 12-12-2026 rond 20:33 uur: alleen `steigerNaam` en `steigerEmail` zijn gevuld; `calculatie_aanvragen` telt 7 rijen, alle steiger.
+- Besluiten Gian 12-12-2026: stukadoor erbij; meer bedrijven per vakgebied; "bouw maar" om 20:55 uur op het voorstel (lijst onder Instellingen, eigen vakgebieden, per vakgebied bedrijven aanvinken, elk bedrijf een eigen mail, venster blijft open, één opvolgtaak per verzending). Eén knop die naar alle vakgebieden tegelijk mailt is afgeraden en niet gebouwd: tekst en foto's verschillen per vak.
+
+**Gewijzigd**
+- Instellingen, Onderaannemers: de acht vaste velden zijn vervangen door een lijst per vakgebied (`_oaInstRender`). Met + Bedrijf komt er een regel bij (bedrijfsnaam en e-mailadres), met ✕ gaat hij weg. Een e-mailadres dat niet klopt wordt rood en geeft een melding; dat bedrijf is in het venster niet te kiezen.
+- Vijfde vaste vakgebied: Stukadoor (sleutel `stuc`, "offerte voor stucwerk", foto-zin over wanden en plafonds, taak "Offerte stukadoor … al binnen?").
+- Eigen vakgebieden: onderaan de lijst voeg je een vakgebied toe met twee velden, wie het is (Dakdekker) en waarvoor je een offerte vraagt (dakwerk). Een eigen vakgebied krijgt de algemene foto-zin en het icoon 🔧. Weghalen kan alleen als er geen bedrijven meer onder staan. Een vast vakgebied kan niet weg en niet overschreven worden.
+- Opslag: `app_settings.data.onderaannemers` = `[{ id, vak, naam, email }]` en `app_settings.data.oaVakken` = `[{ key, label, werk }]`. De oude velden (`steigerEmail` en de rest) blijven staan en worden niet meer bijgewerkt.
+- Overgang zonder ingreep: staat er nog geen lijst in de instellingen, dan leiden app en server hem af uit de oude velden (id `oud-<vak>`), zonder iets op te slaan. De steigerbouwer staat er dus meteen in. Bij de eerste wijziging onder Instellingen wordt de lijst opgeslagen.
+- Venster Aanvraag onderaannemer: onder de vakknoppen staan de bedrijven van het gekozen vakgebied met een vinkje, en per bedrijf of het voor deze calculatie al is aangeschreven (op e-mailadres, binnen het vakgebied). Eén bedrijf dat nog niets kreeg staat aangevinkt; bij meer bedrijven, of als het bedrijf al is aangeschreven, staat er niets aan. De verstuurknop noemt het aantal en is uit zolang er niets is aangevinkt. De vakknop noemt het aantal bedrijven.
+- De aanhef staat niet meer in het tekstvak: de server zet per bedrijf "Beste <bedrijfsnaam>," boven de tekst (zonder naam: "Beste,").
+- Na het versturen blijft het venster open en wordt het opnieuw getekend: de stand per bedrijf klopt, aangevinkte foto's en een zelf aangepaste tekst blijven staan. Een bedrijf waarbij het versturen mislukte blijft aangevinkt. De knop Annuleren heet Sluiten.
+- De melding noemt alle bedrijven waar de mail naartoe is, en apart (rood) wie niet gelukt is en waarom.
+- De groene knop bovenaan de calculatie toont ook Stukadoor en eigen vakgebieden; de uitleg noemt per aanvraag bedrijf en adres.
+- Vervallen functies: `_oaEmailVan`, `_oaNaamVan`. Nieuw: `_oaVakken`, `_oaLijst`, `_oaBedrijvenVan`, `_oaEmailOk`, `_oaAanhef`, `_oaLaatsteNaar`, `_oaVoorkeuze`, `_oaVerstuurTekst`, `_oaNamenRij`, `_oaNieuwId`, `_oaInstLijst`, `_oaInstOpslaan`, `_oaInstRender`, `oaInstBedrijfErbij`, `oaInstBedrijfWijzig`, `oaInstBedrijfWeg`, `oaInstVakErbij`, `oaInstVakWeg`. `loadSettings` roept `_oaInstRender` aan.
+- Versieankers: `APP_VERSION`, welkomstkop, een nieuwe eerste introalinea en de bovenste regel van `RELEASE_HIGHLIGHTS`.
+
+**Edge Function `onderaannemer-aanvraag`, versie 7 (live sinds 12-12-2026, 21:08 uur, door Claude uitgerold via de Supabase-koppeling)**
+- Aanroep: `POST { calculatie_id, vakgebied, ontvanger_ids: [id, …], tekst, fotos }`. De functie zoekt naam en adres zelf op in `app_settings.data.onderaannemers`; de app stuurt geen adressen mee. Een id dat niet in de lijst staat, bij een ander vakgebied hoort of geen geldig adres heeft wordt geweigerd, met de reden in het antwoord. Hooguit tien bedrijven per aanroep; twee keer hetzelfde adres wordt één mail.
+- Per bedrijf een eigen mail (aan één adres, blinde kopie naar administratie@ernes.nl), met de aanhef erboven. Tussen twee mails 0,6 seconde pauze.
+- Per verstuurde mail een rij in `calculatie_aanvragen`; per aanroep één opvolgtaak (over 7 dagen, 09:00 uur, gian) met alle aangeschreven bedrijven in de notitie.
+- Antwoord: `resultaten` per bedrijf (`ok`, `fout`, `aanvraag_id`). `ok` is waar zodra minstens één mail weg is; mislukt alles, dan 502 en geen logrij en geen taak.
+- Vakgebieden: de vijf vaste plus `app_settings.data.oaVakken`. Een eigen vakgebied krijgt onderwerp "Aanvraag <werk>" en taak "Offerte <naam>".
+- Terugval: zonder opgeslagen lijst leest de functie de oude velden. Een app van vóór v4.136.0 (geen `ontvanger_ids`) werkt als voorheen: mail naar het eerste bedrijf met een geldig adres van dat vakgebied, zonder extra aanhef.
+
+**Terugvalgedrag in de app**
+- Draait de server nog versie 6 (antwoord zonder `resultaten`), dan meldt de app in rood dat alleen het oude vaste adres is gemaild, zonder aanhef per bedrijf.
+- Terug naar v4.135.1 kan zonder de database aan te raken: v4.135.1 leest de oude velden, die niet zijn gewijzigd. Bedrijven die alleen in de nieuwe lijst staan ziet v4.135.1 niet; de server mailt dan het eerste bedrijf van het vakgebied uit de lijst.
+
+**Bekende beperkingen**
+- De instellingen worden als één geheel opgeslagen (bestaand gedrag). Staat de app op twee apparaten open en wijzig je op beide de instellingen, dan wint de laatste; dat geldt nu ook voor de lijst onderaannemers.
+- De bedrijfsnaam is ook de aanhef. Wil je "Beste Jan," dan zet je Jan in het naamveld.
+- Een ander vakgebied kiezen voor een bestaand bedrijf kan niet; haal het weg en zet het onder het andere vakgebied.
+- Na een mislukte mail staat de eigen tekst nog in het venster, maar de opvolgtaak noemt alleen de gelukte bedrijven; opnieuw versturen naar de mislukte geeft een tweede taak.
+
+**Getest**
+- `test_onderaannemers_v4.136.0.js` (Node, de app in een eigen vm-context via `test_keuzes_laad.js`, de serveraanroep nagebootst): 80 controles, 80 goed. Aanroep: `node test_onderaannemers_v4.136.0.js <index.html v4.136.0>`. Deel 1: vakgebieden en de lijst, ook afgeleid uit de oude velden. Deel 2: standaardtekst, stand per bedrijf, voorkeuze. Deel 3: het venster. Deel 4: openen. Deel 5: versturen (meer bedrijven, opnieuw sturen, deels mislukt, taak of log mislukt, server weigert, oude server, eigen tekst). Deel 6: de knop bovenaan. Deel 7: instellingen.
+- Tegenproef app: 16 van de 16 keer valt de test om als de app opzettelijk stuk wordt gemaakt (onder meer: ongeldig adres toch te kiezen, alles vooraf aangevinkt, aanhef terug in de tekst, vreemde id's mee naar de server, oude velden niet gelezen, mislukte mail als gelukt geteld, geen vraag bij opnieuw sturen, naam niet veilig in het venster).
+- Edge Function: `deno check` zonder fout; test met een nagebootste database en verzenddienst: 62 controles, 62 goed (drie timmerbedrijven in één aanroep, niemand ziet een ander, aanhef per bedrijf, één taak, deels en geheel mislukt, geweigerde id's, steiger, stuc, eigen vakgebied, onbekende vakgebieden waaronder `constructor` en `__proto__`, instellingen zonder lijst, de oude aanroep zonder `ontvanger_ids`). Tegenproef: 14 van 14.
+- Live, 12-12-2026 om 21:10 uur, zes aanroepen via de database (pg_net) die geen mail kunnen versturen: onbekend vakgebied geeft 400; `stuc` wordt herkend en meldt dat er geen bedrijf is; niets aangevinkt geeft 400; `oud-steiger` komt met de huidige instellingen door tot "onbekende calculatie" (404), dus de afleiding uit de oude velden werkt op de echte instellingen; de oude aanroep zonder `ontvanger_ids` idem (404); de oude aanroep voor timmer meldt dat er geen bedrijf is. GEMETEN in `net._http_response`.
+- De tests van de vorige twee releases, elk gedraaid op v4.135.1 en op v4.136.0: `test_optienaam_v4.135.1.js` (v4.135.0 ernaast) 35 van 35 op v4.135.1 en 32 van 35 op v4.136.0; `test_optievenster_v4.135.0.js` (v4.134.1 ernaast) 125 van 127 op v4.135.1 en 124 van 127 op v4.136.0. Alles wat op v4.136.0 extra afwijkt is een inventariscontrole (nieuwe, verdwenen en gewijzigde functies) die de functies van deze release ziet; geen inhoudelijke controle wijkt af.
+- Poorten: het inline script ontleedt zonder fout, div- en scripttagbalans gelijk verschoven met v4.135.1 (twee div's erbij, twee sluitingen erbij), CSS ongewijzigd, de vier ankers en de eerste introalinea op v4.136.0.
+
+**Niet getest**
+- In de echte browser met de echte database, en een echte mail naar een onderaannemer: dat doet Gian met een proef (eerst zichzelf als bedrijf in de lijst).
+- De uitgerolde functie is dezelfde tekst als het geteste bestand, maar niet byte voor byte vergeleken; de zes live aanroepen hierboven zijn het bewijs dat versie 7 draait.
+- De pauze van 0,6 seconde tussen twee mails is een AANNAME over de grens van de verzenddienst (twee per seconde); bij een weigering staat het bedrijf rood in de melding en blijft het aangevinkt.
+- `test_keuzes_v4.128.0.js`, `test_posten_v4.129.0.js`, `test_optieregel_v4.129.1.js` en `test_online_v4.131.2.js` zijn in deze sessie niet gedraaid; deze release raakt de opties niet.
+
+---
+
 ## v4.135.1 — De naam van de optieregel is de titel van de optie (2026-12-12)
 
 Gebouwd op v4.135.0, live opgehaald van GitHub op 12-12-2026 om 21:06 uur (2.355.577 bytes, identiek aan de levering van 20:55 uur) en opnieuw vlak voor het klaarzetten. Alleen `index.html` en een nieuw testbestand. Geen SQL, geen Edge Function.

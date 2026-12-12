@@ -34,7 +34,7 @@ rechtstreeks met Supabase.
 
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
-| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.135.1 (12-12-2026) |
+| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.136.0 (12-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
@@ -745,7 +745,7 @@ notitie tijdens de opname over. Dit is gekozen en geen vergeten risico.
 | `offerte-leescontrole` | Calc | controleert de offerte op fouten |
 | `offerte-verzenden` | Calc | verstuurt de offerte of het onderhoudsplan |
 | `offerte-wachtrij` | Calc | verstuurt ingeplande offertes uit `offerte_verzendwachtrij` door `offerte-verzenden` aan te roepen (v4.110.0, 6 november 2026) |
-| `onderaannemer-aanvraag` | Calc | offerteaanvraag per mail aan een vaste onderaannemer (steiger, timmerwerk, glas, installatie) met foto's; logrij in `calculatie_aanvragen` en opvolgtaak; sinds 29-10-2026, vervangt `steiger-aanvraag` (26-09) |
+| `onderaannemer-aanvraag` | Calc | offerteaanvraag per mail aan een of meer onderaannemers van één vakgebied (steiger, timmerwerk, glas, installatie, stucwerk en eigen vakgebieden) met foto's, elk bedrijf een eigen mail; ontvangers uit `app_settings.data.onderaannemers`; per mail een logrij in `calculatie_aanvragen`, per aanroep één opvolgtaak; sinds 29-10-2026, versie 7 sinds 12-12-2026 (zie de sectie van 12 december 2026 over onderaannemers) |
 | `reisafstand` | Calc | rijafstand naar het werkadres |
 | `yoobi-klant` | Calc | klantgegevens uit Yoobi lezen; sinds v4.112.0 ook relatie + contactpersoon aanmaken vanuit een boeking (aparte schrijfkoppeling, alleen POST customers/getCustomerByEmail; poort `YOOBI_SCHRIJF_AAN=1`, anders droogloop). Functieversie 38 (08-11-2026): slot `opname_boekingen.yoobi_bezig_op` tegen dubbel aanmaken, status `aangemaakt_niet_teruggeschreven`. Functieversie 41 (01-12-2026): de leesroute `?code=` geeft per contactpersoon ook `voorletters`, `voornaam`, `tussenvoegsel` en `achternaam` los mee; `naam` blijft erbij voor een app van voor v4.132.2 |
 | `yoobi-taken-sync` | Taken | taken en projectnamen uit Yoobi |
@@ -8474,3 +8474,29 @@ Bouw van het ontwerp `claude/Ontwerp_Optievenster_en_opties_kopieren.md` (projec
 **Getest.** `test_optievenster_v4.135.0.js` (Node, 127 controles, met een tegenproef van 30), met v4.134.1 ernaast. **Niet getest:** in de echte browser met de echte database; dat doet Gian met een proef. `test_online_v4.131.2.js` is in deze sessie niet gedraaid.
 
 **v4.135.1, dezelfde avond: de naam van de optieregel is de titel van de optie.** Bij zijn eerste proef zag Gian op de offerte twee keer "Glasweefsel" terwijl de optie renovlies was: de titel van de optie en de naam van de optieregel waren twee losse velden, en sinds v4.135.0 bereikte alleen de titel de klant. Sinds v4.135.1 zijn ze bij een optie "in plaats van" hetzelfde: `updReg` stuurt een naamswijziging van een alternatief naar `optRegelNaam`, `optZetVeld` doet dat voor een titelwijziging, en `_optNaamEnTitel` schrijft eerst de titel in `calculaties.offerte_config.opties[].titel` en dan `calc_regels.naam` van alle alternatieven van die optie (`_optAltRegels`). Leegmaken kan niet. Bij een hele regel als optie blijven naam en titel los. De app past bestaande opties niet vanzelf aan; de koppeling werkt vanaf de eerstvolgende wijziging. Staan naam en titel toch ongelijk (een regel die niet kon worden opgeslagen, of een offerte van vóór deze versie): vul de naam bij de optieregel opnieuw in. Getest met `test_optienaam_v4.135.1.js` (35 controles, tegenproef van 14); niet getest in de echte browser.
+
+---
+
+## Wat er op 12 december 2026 gedaan is: onderaannemers als lijst, meer bedrijven per vakgebied (index.html v4.136.0, Edge Function onderaannemer-aanvraag versie 7, geen SQL)
+
+Bouw van het ontwerp `claude/Ontwerp_Onderaannemers_lijst.md` (projectkennis, 12-12-2026). Aanleiding en besluiten van Gian van die avond staan in de CHANGELOG-entry van v4.136.0. Deze sectie vervangt, waar ze verschillen, de beschrijving in de sectie van 29 oktober 2026.
+
+| Onderdeel | Stand na 12-12-2026 |
+|---|---|
+| `app_settings.data.onderaannemers` | nieuw: lijst `[{ id, vak, naam, email }]`, beheerd onder Instellingen, Onderaannemers. Ontstaat bij de eerste wijziging daar; tot dan leiden app en server de lijst af uit de oude velden, met id `oud-<vak>` |
+| `app_settings.data.oaVakken` | nieuw: eigen vakgebieden `[{ key, label, werk }]`, sleutel begint met `x` |
+| `app_settings.data.<vak>Email` / `<vak>Naam` | blijven staan, worden niet meer bijgewerkt; alleen nog gelezen zolang `onderaannemers` geen lijst is |
+| Vaste vakgebieden | `steiger`, `timmer`, `glas`, `installatie`, `stuc` (nieuw). Staan op twee plekken die gelijk moeten blijven: `VAKGEBIEDEN` in index.html en `VAKGEBIEDEN` in de Edge Function |
+| Edge Function `onderaannemer-aanvraag` versie 7 | `POST { calculatie_id, vakgebied, ontvanger_ids, tekst, fotos }`; zoekt de bedrijven zelf op en weigert id's van een ander vakgebied; per bedrijf een eigen mail via Resend met bcc administratie en de aanhef erboven; per mail een rij in `calculatie_aanvragen`; per aanroep één taak (bron `onderaannemer`, `bron_kenmerk` `<vak>-opvolging`); antwoord met `resultaten` per bedrijf. Zonder `ontvanger_ids` (app tot v4.135.0): het eerste bedrijf met geldig adres van dat vakgebied, zonder extra aanhef. Verify JWT aan. De bron staat niet in deze repo maar in `ernes-edge-functions` |
+| index.html v4.136.0 | blok "AANVRAAG ONDERAANNEMER": `_oaVakken`, `_oaLijst`, `_oaBedrijvenVan`, `_oaRender`, `_oaVerstuur`, en het instellingendeel `_oaInstRender`, `oaInstBedrijfErbij` / `Wijzig` / `Weg`, `oaInstVakErbij` / `Weg` |
+| `calculatie_aanvragen`, `taken` | ongewijzigd van opzet; bij meer bedrijven meer rijen met hetzelfde tijdstip, en één taak |
+
+**Als het stukgaat.**
+- Een vakgebied is in het venster niet te kiezen → er staat geen bedrijf met een geldig e-mailadres onder (Instellingen, Onderaannemers; een fout adres is rood).
+- De melding zegt "de server draait nog de oude versie" → de Edge Function staat op versie 6 of ouder; versie 7 opnieuw uitrollen uit `ernes-edge-functions`.
+- "staat niet (meer) in de lijst onderaannemers" → het bedrijf is op een ander apparaat weggehaald; pagina verversen.
+- Eén bedrijf rood in de melding met "Resend …" → de verzenddienst weigerde die mail; het bedrijf blijft aangevinkt, nog een keer versturen. Logboek van de functie voor de reden.
+- De lijst is leeg na een wijziging op een ander apparaat → de instellingen worden als één geheel opgeslagen en de laatste wint. De oude velden staan er nog; haal je `onderaannemers` uit `app_settings.data`, dan komt de steigerbouwer daaruit terug.
+- Terug naar v4.135.1: kan zonder de database aan te raken; de oude velden zijn niet gewijzigd. Versie 7 van de functie bedient ook de oude app (tot en met v4.135.1).
+
+**Getest.** `test_onderaannemers_v4.136.0.js` (Node, 80 controles, tegenproef 16); de Edge Function met `deno check` en 62 controles tegen een nagebootste database en verzenddienst (tegenproef 14); zes live aanroepen via pg_net die geen mail kunnen versturen (GEMETEN 12-12-2026, 21:10 uur). **Niet getest:** in de echte browser, en een echte mail naar een onderaannemer; dat doet Gian met een proef.
