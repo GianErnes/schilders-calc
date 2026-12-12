@@ -34,7 +34,7 @@ rechtstreeks met Supabase.
 
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
-| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.134.1 (11-12-2026) |
+| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.135.0 (12-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
@@ -8446,3 +8446,29 @@ GEMETEN 11-12-2026 na het draaien: 85 bewerkingen met een zin, 85 met de vorm "w
 **v4.134.1, dezelfde avond: de regelnaam altijd in het kopje.** Bij zijn eerste proef in de echte app zag Gian dat de tekst alleen het onderdeel noemde (`Voorgevel`) en niet wat er geschilderd wordt (`Gevelvlakken`). In zijn calculaties is het onderdeel de plek en de regel het bouwdeel (GEMETEN in vier calculaties). Sinds v4.134.1 staat de regelnaam altijd achter het onderdeel; hoe namen en onderdelen worden samengevoegd staat in de CHANGELOG. Alleen `_wkcSamenstellen` is gewijzigd, geen database. Test: `test_klanttekst_v4.134.1.py` (154 controles, tegenproef van 27). De test van v4.134.0 verwacht de oude kopjes en hoort niet meer bij de live versie. De sectie Onderdelen is niet gewijzigd: wie het blok gebruikt kan haar per offerte uitzetten met het vinkje. **Niet getest:** in de echte browser.
 
 **Open.** `Balkon onderkant` en `Balkon onderkanten` hebben twee stappen zonder bewerking. `Behangwerk` onder Steenachtig binnen eindigt op inlijmen. De handleiding van de vraagbaak, `Kolommen.csv` en de datadictionary kennen de drie kolommen nog niet. Een regel zonder verfsysteem of zonder hoeveelheid staat niet in de samengestelde tekst en de Controleer-knop meldt dat niet. Dezelfde bewerking eerst gedeeltelijk en dan volledig geeft twee bijna gelijke zinnen achter elkaar. `klantzin_01_bewerkingen.sql` staat in de hoofdmap van de repo in plaats van in `sql/`.
+
+## Wat er op 12 december 2026 gedaan is: het optievenster kiest een systeem zoals bij wisselen, en ⧉ neemt opties mee (index.html v4.135.0, geen SQL, geen Edge Function)
+
+Bouw van het ontwerp `claude/Ontwerp_Optievenster_en_opties_kopieren.md` (projectkennis, 12-12-2026). Keuzes van Gian van die avond: A1, B2 en de naam onder C. Details en testuitslag staan in de CHANGELOG bij v4.135.0.
+
+**Wat het is.** Vier dingen aan de opties voor de klant, zonder iets aan het rekenen of aan de database te veranderen.
+
+| Onderdeel | Hoe het nu werkt | Plek in de code |
+|---|---|---|
+| Het andere verfsysteem kiezen | Dezelfde keuzelijst als bij Verfsysteem wisselen, in het optievenster zelf: zoeken, binnen of buiten naar de naam van de hoofdgroep, alleen de eenheid van de regel, prijs per systeem. Niets is vooraf gekozen. | `_optSysLocatie`, `_optSysKeuze`, `_optSysLijstHtml`, `optSysTeken`, `optSysKies`; de keuze staat in `_optMaakCtx.sysId` |
+| De naam van de optieregel | Een alternatief heet naar de titel van zijn optie. | `optMaakBevestig` |
+| "Geldt voor" | Bij een alternatief de naam van de basisregel (wat er vervangen wordt); is die leeg, dan die van de optieregel. | `_optWaar` |
+| De tweede soort | Heet op het scherm "Zelfde systeem, andere uitvoering". In de code blijft de waarde `kopie`; in `offerte_config.opties[].soort` staat net als voorheen `vervang`. | `optOpenMaak`, `_optRegelKnopHtml`, `renderOptiesBlok` |
+| ⧉ Regels kopiëren | Neemt optieregels mee. Per doelonderdeel komt er per optie uit de bron een nieuwe optie in `offerte_config.opties` met dezelfde titel, omschrijving en soort; het alternatief krijgt `alternatief_voor` = de kopie van zijn basisregel. | `_kopieerOptiePlan`, `_kopieerOptieInfoHtml`, `executeKopieerRegels` |
+
+**Volgorde van schrijven bij ⧉ met opties.** Eerst de nieuwe opties in `calculaties.offerte_config` (één gerichte schrijfronde, met telling), dan per doel de regels en hun bewerkingen. Lukt de eerste stap niet, dan wordt er niets gekopieerd. Komt bij een optieregel de koppeling niet terug uit de database, dan wordt die regel weer verwijderd. Een nieuwe optie die geen regel heeft gekregen wordt in een tweede schrijfronde weer uit `offerte_config` gehaald. Tijdens het kopiëren met opties staat `_optBezig` aan.
+
+**Grenzen.** Hooguit acht opties per offerte (`OPT_MAX`); past de kopie daar niet in, dan kopieert ⧉ niets. Geen optie binnen een keuze: naar een onderdeel of hoofdgroep die zelf een keuze is gaan alleen de gewone regels. Bij een vergrendelde offerte of een vastgelegde keuze gaan optieregels niet mee. Posten bij een optie en meetstaatkoppelingen gaan nooit mee. Met het vinkje in het venster uit werkt ⧉ zoals in v4.134.1.
+
+**Als het misgaat.**
+- Na ⧉ staat er een optie zonder regels in het blok Opties voor de klant: de opruimronde is mislukt (de melding zegt dat). Hef de lege optie op met de knop in het blok.
+- Terug naar v4.134.1: kan zonder de database aan te raken. De opties en regels die v4.135.0 heeft gemaakt zijn gewone opties en optieregels; v4.134.1 leest ze. Alleen "Geldt voor" toont dan weer de naam van de optieregel.
+
+**Edge Function.** `offerte-accord` (versie 45) is niet gewijzigd: het veld `waar` wordt in de app berekend en door de functie alleen doorgegeven (GEMETEN in de bron op 12-12-2026).
+
+**Getest.** `test_optievenster_v4.135.0.js` (Node, 127 controles, met een tegenproef van 30), met v4.134.1 ernaast. **Niet getest:** in de echte browser met de echte database; dat doet Gian met een proef. `test_online_v4.131.2.js` is in deze sessie niet gedraaid.

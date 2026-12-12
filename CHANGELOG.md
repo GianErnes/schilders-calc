@@ -1,3 +1,60 @@
+## v4.135.0 — Optievenster: systeem kiezen zoals bij wisselen, en opties mee naar andere ruimten (2026-12-12)
+
+Gebouwd op v4.134.1, live opgehaald van GitHub op 12-12-2026 om 20:27 uur en opnieuw om 20:48 uur vlak voor het klaarzetten (2.334.780 bytes, beide keren identiek). Bouw van het ontwerp `claude/Ontwerp_Optievenster_en_opties_kopieren.md` (projectkennis). Alleen `index.html` en een nieuw testbestand. Geen SQL, geen Edge Function.
+
+**Aanleiding**
+- Gian, zaterdag 12-12-2026, tijdens het maken van een echte offerte (calculatie `d2dffc19`, hoofdgroep Binnen, vier ruimten met elk een regel Glasweefsel): de lijst bij "Ander verfsysteem" toonde ook alle buitensystemen, het systeem Behangwerk glasweefsel stond er niet in terwijl het bij Verfsysteem wisselen wel stond ("dat is het 'grootste' pijn punt"), de weergave was heel anders dan bij wisselen, de titel uit het venster kwam niet mee als naam van de optieregel, en opties konden niet mee naar andere ruimten.
+- GEMETEN in de code van v4.134.1: de lijst was een uitklaplijst zonder lege eerste keuze, dus het eerste systeem op naam was vooraf gekozen ("Balkon onderkant (Beton)" op de schermafbeelding van 18:00 uur); er was geen filter op binnen of buiten en geen zoekveld; het systeem van de regel zelf was uitgesloten. `executeKopieerRegels` (⧉) sloeg optieregels over sinds v4.125.0.
+- Keuzes van Gian, 12-12-2026 om 20:28 uur: A1 (de optieregel krijgt de titel als naam, "Geldt voor" noemt de basisregel), B2 (per doelruimte een nieuwe optie met dezelfde titel en omschrijving), C akkoord (de naam "Zelfde systeem, andere uitvoering").
+
+**Gewijzigd**
+- Optievenster, "Ander verfsysteem": in plaats van de uitklaplijst dezelfde keuzelijst als bij Verfsysteem wisselen, in het venster zelf getekend. Een zoekveld; per systeem de naam, het label binnen, buiten of beide, en daaronder ondergrond, eenheid en verkoopprijs; alleen systemen die bij de locatie passen, met het vinkje "Toon ook systemen die niet bij de locatie passen" (standaard uit). De locatie komt uit de naam van de hoofdgroep (bevat "buiten" of "binnen", zoals bij wisselen); zegt die niets, dan uit het systeem van de regel; is dat "beide" of onbekend, dan is er geen filter en geen vinkje. Alleen systemen met de eenheid van de regel. Onder de lijst staat hoeveel systemen door de locatie en door de eenheid niet getoond worden. Het systeem van de regel staat grijs bovenaan met "systeem van nu" en is niet te kiezen. Nieuwe functies: `_optSysLocatie`, `_optSysKeuze`, `_optSysRegelTekst`, `_optSysLijstHtml`, `optSysTeken`, `optSysKies`.
+- Geen voorkeuze: er is niets gekozen tot je zelf een systeem aanklikt (`_optMaakCtx.sysId`). Het gekozen systeem is gemarkeerd en staat onder de lijst genoemd, ook als je daarna verder zoekt. Optie maken zonder keuze geeft "Kies eerst een verfsysteem." en schrijft niets.
+- Naam van de optieregel (`optMaakBevestig`): bij "Ander verfsysteem" en bij de tweede soort krijgt de nieuwe optieregel de titel van de optie als naam; hoort de regel bij een bestaande optie, dan de titel van die optie. Bij "Hele regel als optie" verandert niets.
+- "Geldt voor" (`_optWaar`): bij een alternatief de naam van de basisregel; heeft die geen naam, dan die van de optieregel. Bij een hele regel als optie en bij delen ongewijzigd. Het venster zegt vooraf wat de klant onder de titel leest.
+- De tweede soort heet "Zelfde systeem, andere uitvoering" in plaats van "Extra bewerking": in het venster, in de knoptekst van het ruitje, in de lege staat van het blok Opties en in de melding na het maken. De waarde in de code (`kopie`) is gebleven.
+- ⧉ "Regels kopiëren naar andere onderdelen" neemt optieregels mee (`executeKopieerRegels`, nieuw: `_kopieerOptiePlan`, `_kopieerOptieInfoHtml`). Elk gekozen doelonderdeel krijgt per optie uit de bron een nieuwe optie met dezelfde titel, omschrijving en soort. Een alternatief hangt aan de kopie van zijn basisregel in het doel; een hele regel als optie gaat mee als optieregel. De app schrijft eerst de nieuwe opties en dan de regels; een nieuwe optie die geen regel heeft gekregen gaat weer weg. Het venster zegt vooraf hoeveel optieregels meegaan, hoeveel opties er per ruimte bijkomen en voor hoeveel ruimten er plaats is.
+- Past het niet binnen `OPT_MAX` (8), dan kopieert ⧉ niets, ook de gewone regels niet, en zegt hoeveel opties er nodig zijn en hoeveel plaats er is.
+- Optieregels gaan niet mee: naar een doel dat zelf een keuze is (geen optie binnen een keuze, v4.128.0), als de offerte vergrendeld is, als er een keuze is vastgelegd, of als de optie of de basisregel van de optieregel ontbreekt in het brononderdeel. De melding zegt welke van deze het was.
+- Versieankers: `APP_VERSION`, welkomstkop, een nieuwe eerste introalinea en de bovenste regel van `RELEASE_HIGHLIGHTS`.
+
+**Afwijkingen van het ontwerp, door Claude ingevuld**
+- Het vinkje "N optieregels meekopiëren" in het venster van ⧉ staat standaard aan. De versie van het ontwerp in de projectkennis (bijgewerkt om 20:26 uur, in de bouw pas na de levering gelezen) zei: past het niet binnen de acht, dan staat het vinkje uit en vast. Gebouwd is: het venster zegt vooraf voor hoeveel ruimten er plaats is, en bij Kopieer regels weigert ⧉ alles met de melding hoeveel opties nodig zijn. Reden: of het past hangt af van het aantal ruimten dat je daarna aanvinkt. Met het vinkje uit kopieer je de gewone regels, precies zoals in v4.134.1.
+- De melding "opties hebben dezelfde titel" (v4.131.2) is niet aangepast. Dezelfde versie van het ontwerp stelt voor haar alleen te tonen als ook "Geldt voor" gelijk is; dat is aan Gian voorgelegd en nog niet besloten.
+- Een meegekopieerde optieregel neemt de stand aan of uit over van de bron. Het ontwerp zei "uit in de basis"; dat is de gewone stand en dan is het resultaat hetzelfde. Staat een optie in de bron aan zonder vastgelegde keuze, dan staat de kopie ook aan.
+- De lijst staat op naam gesorteerd (zoals de oude uitklaplijst); het wisselvenster toont de volgorde van de bibliotheek.
+
+**Niet gewijzigd**
+- Het venster Verfsysteem wisselen, het dupliceren van een calculatie, de rekenkern, de Edge Function `offerte-accord` en de database. GEMETEN op 12-12-2026 in de bron van `offerte-accord` versie 45 (opgehaald via de Supabase-koppeling): het veld `waar` wordt alleen doorgegeven (`waar: String(o.waar ?? "").trim().slice(0, 300)`), dus de functie hoefde niet mee.
+- Posten bij een optie en meetstaatkoppelingen gaan bij ⧉ niet mee.
+- ⧉ zonder optieregels in de bron, en met het vinkje uit, schrijft letter voor letter hetzelfde naar de database en geeft dezelfde melding als v4.134.1 (GEMETEN door de test, deel 6).
+- In het hele bestand: 27 regels gewijzigd of vervallen, 228 nieuw; 2.355.577 bytes (GEMETEN door de poorten).
+
+**Gevolg voor bestaande offertes**
+- "Geldt voor" verandert alleen waar een alternatief anders heet dan zijn basisregel. GEMETEN in de database op 12-12-2026 om 20:18 uur (uit het ontwerp): dat zijn de vier alternatieven in `d2dffc19`; daar wordt "… › Glasweefsel" de naam van de basisregel. Een link die al gemaakt is houdt zijn tekst.
+- Opties met dezelfde titel: het blok Opties meldt al sinds v4.131.2 dat opties dezelfde titel hebben. Na ⧉ met opties staat die melding er dus; "Geldt voor" noemt per optie de ruimte.
+
+**Getest**
+- `test_optievenster_v4.135.0.js` (Node, de app in een eigen vm-context met een nagebootste pagina en database, v4.134.1 ernaast): 127 controles, 127 goed. Aanroep: `node test_optievenster_v4.135.0.js <index.html v4.134.1> <index.html v4.135.0>`, met `test_keuzes_laad.js` en `test_keuzes_fixture.js` in dezelfde map.
+  - Deel 1 en 2: de lijst (binnen, buiten, beide, eenheid, zoeken, vinkje, locatie onbekend), de opmaak, geen voorkeuze, kiezen. Deel 3: de naam van de optieregel per soort en bij een bestaande optie. Deel 4: "Geldt voor", met het document en de tabel van de link naast v4.134.1. Deel 5: de nieuwe naam. Deel 6: ⧉ zonder optieregels naast v4.134.1. Deel 7: ⧉ met optieregels, het maximum, een doel dat zelf een keuze is, vastgelegde keuze, vergrendeld, een alternatief dat vóór zijn basisregel staat, twee opties in één ruimte, een weigerende database, dubbel klikken. Deel 8: welke functies nieuw en gewijzigd zijn, en dat de bedragen gelijk zijn aan v4.134.1.
+- Tegenproef: 30 van de 30 keer valt de test om als de app opzettelijk stuk wordt gemaakt (onder meer: filter uit, voorkeuze terug, naam terug, "Geldt voor" terug, alternatief niet gekoppeld, kopie bij de optie van de bron, maximum niet bewaakt, optie binnen een keuze, posten mee).
+- De bestaande optietests, elk gedraaid op v4.134.1 en op v4.135.0:
+  - `test_keuzes_v4.128.0.js`: 189 van 189 op v4.134.1; op v4.135.0 188, met één andere verwachting: "venster optie maken: drie nieuwe namen" verwacht `Extra bewerking`.
+  - `test_posten_v4.129.0.js`: 69 van 69 op beide.
+  - `test_optieregel_v4.129.1.js`: 23 van 23 op v4.134.1; op v4.135.0 22, met één andere verwachting: "gewone regel: gelijk aan v4.129.0 op het ruitje na" vergelijkt de regel letterlijk en ziet de nieuwe knoptekst van het ruitje.
+- Poorten: de inline scripts ontleden zonder fout, div- en scripttagbalans gelijk aan v4.134.1, CSS ongewijzigd, de vier ankers en de eerste introalinea op v4.135.0.
+
+**Niet getest**
+- **In de echte browser met de echte database.** Af is het pas na de proef van Gian: een optie maken in een hoofdgroep Binnen, en ⧉ naar een tweede ruimte.
+- `test_online_v4.131.2.js` is niet gedraaid: de werkruimte van deze sessie weigerde het script uit te voeren. VERMOEDEN: de verwachtingen daarin over "Geldt voor" veranderen niet, omdat optieregel en basisregel in de testgegevens dezelfde naam hebben; te beslissen door de test te draaien.
+- Het venster op de iPad. De nagebootste pagina kent geen echte keuzelijsten en geen opmaak: hoe de lijst eruitziet is niet gezien, alleen welke HTML er staat.
+
+**Open**
+- Na het vastleggen van een keuze staat de optieregel aan en heet hij naar de titel van de optie. AANNAME: die naam komt dan op de werkbon en in de samengestelde tekst bij Werkzaamheden; niet nagegaan in deze bouw.
+- Uit het ontwerp, niet in deze bouw: het prijsverschil per systeem ten opzichte van het systeem van nu, de volgorde van de drie soorten in het venster, en de twee open punten bij Werkzaamheden uit v4.134.1.
+
+---
+
 ## v4.134.1 — Werkzaamheden uit de calculatie: de regelnaam staat altijd in het kopje (2026-12-11)
 
 Gebouwd op v4.134.0, live opgehaald van GitHub op 11-12-2026 om 19:37 en 19:52 uur en opnieuw vlak voor het klaarzetten (2.332.848 bytes, elke keer identiek aan de levering van die avond). Alleen `index.html` en een nieuw testbestand. Geen SQL, geen Edge Function.
