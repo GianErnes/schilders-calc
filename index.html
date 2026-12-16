@@ -2550,8 +2550,9 @@
 
   <section class="panel active" id="dashboard">
     <div class="intro intro-collapsible collapsed" id="introBlock">
-      <h2 onclick="document.getElementById('introBlock').classList.toggle('collapsed')" style="cursor:pointer; user-select:none;"><span class="intro-caret">▸</span> Welkom bij v4.136.0</h2>
+      <h2 onclick="document.getElementById('introBlock').classList.toggle('collapsed')" style="cursor:pointer; user-select:none;"><span class="intro-caret">▸</span> Welkom bij v4.137.0</h2>
       <div class="intro-body">
+        <p><strong>⏱ Tijd per calculatie meet alleen nog apptijd, zonder doortellen (v4.137.0).</strong> De teller loopt van aanraking tot aanraking en stopt bij je laatste tik of toets. De tien minuten die er na elke laatste aanraking bij kwamen zijn weg: een calculatie openen en kijken kost geen tijd meer, en een venster dat open blijft staan telt niet. Zit er tussen twee aanrakingen hooguit <strong>5 minuten</strong>, dan telt die tijd mee; een langere stilte telt niet. <strong>Opname of Uitwerking kiest de app zelf</strong>: op de iPad is je eerste bezoek aan een calculatie Opname, en zodra je 45 minuten niets aan die calculatie hebt gedaan is alles daarna Uitwerking, ook op de iPad. Op de iMac is het altijd Uitwerking. De knoppen gebruik je alleen nog voor de uitzondering, zoals een tweede bezoek bij de klant; je tik geldt tot een stilte van 45 minuten. De tijden van vóór vandaag zijn omgerekend (de tien minuten per blok eraf) en vallen dus lager uit dan je gewend was; in de database staan ze nog zoals ze gemeten zijn. Het getal is <em>apptijd</em>: lopen, meten en praten bij de klant zonder de iPad aan te raken zit er niet in, reistijd ook niet. Vereist SQL (<code>tijd_03_meting.sql</code>), die staat al in de database.</p>
         <p><strong>📨 Aanvraag onderaannemer: meer bedrijven per vakgebied, stukadoor erbij en eigen vakgebieden (v4.136.0).</strong> Onder Instellingen, bij <strong>Onderaannemers</strong>, staat nu per vakgebied een lijst: met <em>+ Bedrijf</em> zet je er zoveel bedrijven in als je wilt (een tweede en derde timmerbedrijf, een tweede glaszetter). <strong>Stukadoor</strong> is er als vijfde vakgebied bij, en onderaan voeg je zelf een vakgebied toe dat nog ontbreekt. Je steigerbouwer staat er al in. In het venster <em>Aanvraag onderaannemer</em> kies je het vakgebied en vink je aan welke bedrijven de aanvraag krijgen; per bedrijf zie je of het voor deze calculatie al is aangeschreven. Elk bedrijf krijgt een eigen mail met zijn eigen naam in de aanhef, ze zien elkaar niet. De aanhef staat daarom niet meer in het tekstvak. Bij één bedrijf dat nog niets kreeg staat het vinkje al aan; bij meer bedrijven vink je zelf aan. Na het versturen blijft het venster open, zodat je door kunt naar het volgende vakgebied; foto's en een zelf aangepaste tekst blijven staan. Per verzending komt er één opvolgtaak, met alle aangeschreven bedrijven erin. <strong>Vereist</strong> de nieuwe versie van de Edge Function <code>onderaannemer-aanvraag</code> (staat al live). Geen SQL.</p>
         <p><strong>◇ De naam van de optieregel is de titel van de optie (v4.135.1).</strong> Bij een optie <em>in plaats van</em> zijn de naam die je bij de optieregel invult en de titel van de optie op de offerte voortaan hetzelfde. Vul je bij de optieregel <em>Renovlies</em> in, dan staat er op de offerte <em>Optie 1: Renovlies</em>, zonder dat je de titel in het blok Opties voor de klant nog eens hoeft in te vullen. Andersom werkt het ook: wijzig je de titel in het blok, dan heet de optieregel meteen zo. Leegmaken kan niet, want een optie heeft een titel nodig. <em>Geldt voor</em> blijft de basisregel noemen, dus wat er vervangen wordt. Bij een <em>hele regel als optie</em> verandert niets: daar blijft de naam van de regel los van de titel. Bestaande opties worden niet vanzelf aangepast; de koppeling werkt vanaf het moment dat je een naam of titel wijzigt.</p>
         <p><strong>◇ Optie maken: systeem kiezen zoals bij wisselen, en opties mee naar andere ruimten (v4.135.0).</strong> In het venster <em>Optie voor de klant</em> kies je het andere verfsysteem nu uit dezelfde lijst als bij <strong>Verfsysteem wisselen</strong>: met een zoekveld, alleen de systemen die bij binnen of buiten passen (met het vinkje <em>Toon ook systemen die niet bij de locatie passen</em>), en per systeem de ondergrond en de verkoopprijs. Er is niets vooraf gekozen: je klikt zelf een systeem aan. Het systeem van de regel staat grijs bovenaan. De soort <em>Extra bewerking</em> heet nu <strong>Zelfde systeem, andere uitvoering</strong> (een extra laag, andere percentages of een ander materiaal). De nieuwe optieregel krijgt de titel van de optie als naam; onder <em>Geldt voor</em> leest de klant bij een alternatief de naam van de basisregel, dus wat er vervangen wordt. En <strong>⧉</strong> op een onderdeel neemt optieregels voortaan mee: elke gekozen ruimte krijgt een eigen optie met dezelfde titel en omschrijving. Het venster zegt vooraf hoeveel opties er bijkomen; past het niet binnen de acht, dan kopieert de app niets en zegt hij hoeveel er nodig zijn.</p>
@@ -4171,7 +4172,7 @@ Hout binnen;Gronden;m²;6;0,10</div>
 // ============================================================
 // VERSIE — één plek voor alle UI-versie-displays
 // ============================================================
-const APP_VERSION = 'v4.136.0';
+const APP_VERSION = 'v4.137.0';
 // v4.64.0 - Alleen dit account mag de Calculatie-app gebruiken. Andere accounts
 // worden bij inloggen of sessieherstel direct weer uitgelogd (zie _showApp).
 // Dit is een controle in de app, geen database-beveiliging: de policies op de
@@ -4594,6 +4595,7 @@ const MATERIAAL_GROEPEN = [
 // v3.18.0 — Versie-geschiedenis: 1-regel highlights per versie sinds v3.8.
 // Newest first. Bij elke nieuwe versie 1 regel BOVENAAN toevoegen.
 const RELEASE_HIGHLIGHTS = [
+  { v: '4.137.0', d: '2026-12-13', h: 'Tijd per calculatie meet alleen apptijd: de teller stopt bij de laatste aanraking (geen 10 minuten doortellen meer), een stilte tot 5 minuten telt mee. Opname of Uitwerking kiest de app zelf: iPad eerste bezoek = Opname, na 45 minuten stilte Uitwerking; iMac altijd Uitwerking. Oude tijden zijn omgerekend. Vereist SQL: tijd_03_meting.sql (kolom meting).' },
   { v: '4.136.0', d: '2026-12-12', h: 'Aanvraag onderaannemer: onder Instellingen een lijst met zoveel bedrijven per vakgebied als je wilt, Stukadoor als vijfde vakgebied en eigen vakgebieden erbij; in het venster vink je per vakgebied de bedrijven aan, elk krijgt een eigen mail met eigen aanhef, het venster blijft open voor het volgende vakgebied en er komt één opvolgtaak per verzending. Nieuwe versie van Edge Function onderaannemer-aanvraag.' },
   { v: '4.135.1', d: '2026-12-12', h: 'Opties: bij een optie in plaats van zijn de naam van de optieregel en de titel van de optie hetzelfde; wat je bij de optieregel invult staat als titel op de offerte en andersom. Geen databasewijziging.' },
   { v: '4.135.0', d: '2026-12-12', h: 'Opties: het andere verfsysteem kies je uit dezelfde lijst als bij Verfsysteem wisselen (zoeken, binnen of buiten, prijs) en er is niets vooraf gekozen; Extra bewerking heet Zelfde systeem, andere uitvoering; de optieregel krijgt de titel als naam en Geldt voor noemt de basisregel; ⧉ neemt optieregels mee naar andere ruimten, per ruimte een eigen optie. Geen databasewijziging.' },
@@ -33909,26 +33911,41 @@ async function _accordMeldingenRender() {
 
 
 // ============================================================
-// TIJDREGISTRATIE PER CALCULATIE (v4.95.0)
-// Meet hoe lang er aan een calculatie gewerkt wordt, gesplitst in Opname en Uitwerking.
-// Regel (Gian, 17-10-2026): elke stilte telt voor maximaal 10 minuten mee, op elk apparaat.
-// Een blok begint bij de eerste aanraking/toets met een geopende calculatie op een calc-tab
-// en eindigt op laatste activiteit + 10 min. Komt er binnen die 10 min weer activiteit, dan loopt
-// het blok door; daarna begint een nieuw blok. Een stand-wissel (Opname ↔ Uitwerking) splitst het
-// blok zonder de 10 minuten toe te voegen, anders zou wisselen tijd opleveren.
-// Wat telt: tabs Calculatie (incl. notities/foto's), Meetstaat (incl. kozijntekenaar) en Onderhoudsplan.
-// Wat niet telt: dashboard, lijst, instellingen, verfsystemen, materialen, planning.
-// Wegschrijven: blok aanmaken bij start, einde bijwerken om de 2 min en bij tab-wissel/weglegen.
-// Een lege batterij kost dus hooguit 2 minuten. Geen terugwerkende kracht; alleen zichtbaar in de app.
+// TIJDREGISTRATIE PER CALCULATIE (v4.95.0; meetregel herzien in v4.137.0)
+// Meet hoe lang er in de app aan een calculatie gewerkt wordt, gesplitst in Opname en Uitwerking.
+//
+// Regel sinds v4.137.0 (Gian, 13-12-2026: "meet alleen hoelang ik met de app bezig ben"):
+// - Alleen apptijd. Een blok begint bij een aanraking of toets met een geopende calculatie op een
+//   calc-tab en eindigt op de LAATSTE aanraking. Er wordt niet meer doorgeteld (tot v4.136.0: + 10 min).
+// - Zit er tussen twee aanrakingen hooguit 5 minuten (TIJD_STILTE_MS), dan telt die tijd mee en loopt
+//   het blok door. Is de stilte langer, dan telt hij niet mee en begint er een nieuw blok.
+// - Eén aanraking zonder vervolg is een blok van nul: openen en kijken kost geen tijd.
+// - Opname of Uitwerking kiest de app zelf (_tijdVoorzetStand). iPad: het eerste bezoek is Opname,
+//   tot je 45 minuten (TIJD_BEZOEK_MS) niets aan die calculatie hebt gedaan; alles daarna is
+//   Uitwerking. iMac en iPhone: Uitwerking. Een tik op de knoppen geldt tot een stilte van 45 minuten.
+//   De 45 minuten bepalen alleen het label, ze voegen geen tijd toe.
+// - Een stand-wissel (Opname ↔ Uitwerking) splitst het blok op het moment van de tik.
+// Wat telt: tabs Calculatie (incl. offerte, notities, foto's), Meetstaat (incl. kozijntekenaar) en Onderhoudsplan.
+// Wat niet telt: dashboard, lijst, instellingen, verfsystemen, materialen, offerteteksten, planning.
+// Wegschrijven: blok aanmaken bij start (einde = begin), einde bijwerken om de 2 min en bij tab-wissel/weglegen.
+// Oude blokken (kolom meting = 1 of leeg, van vóór v4.137.0) blijven in de database staan zoals ze
+// gemeten zijn; bij het optellen gaat de staart van 10 minuten eraf (_tijdCorrigeerBlokken).
+// Vereist SQL: sql/tijd_03_meting.sql (kolom meting). Alleen zichtbaar in de app.
 // ============================================================
-const TIJD_STILTE_MS = 10 * 60 * 1000;
+const TIJD_STILTE_MS = 5 * 60 * 1000;       // langste stilte tussen twee aanrakingen die nog meetelt
+const TIJD_BEZOEK_MS = 45 * 60 * 1000;      // na zo'n stilte is het bezoek (of een handkeuze) voorbij; alleen voor het label
+const TIJD_STAART_OUD_MS = 10 * 60 * 1000;  // de staart die blokken van vóór v4.137.0 in de database hebben
 const TIJD_FLUSH_MS  = 2 * 60 * 1000;
 const TIJD_CALC_TABS = { calculatie: true, meetstaat: true, onderhoud: true };
 const _tijd = {
   userId: null, apparaat: '',
   calcId: null, stand: null, blokId: null, blokPending: false, begin: 0, laatste: 0,
   geschreven: 0,                 // laatste einde-waarde die in de DB staat (ms), om nutteloze updates te sparen
-  blokken: {},                   // calcId -> [{ stand, begin, einde }] afgesloten blokken (uit DB + lokaal); optellen gebeurt bij het tonen, afgetopt op nu
+  blokken: {},                   // calcId -> [{ stand, begin, einde }] afgesloten blokken (uit DB + lokaal), oude blokken al zonder staart
+  laatsteAct: {},                // calcId -> ms van de laatste aanraking aan die calculatie (welke stand ook)
+  laatsteOpname: {},             // calcId -> ms van de laatste aanraking in de stand Opname
+  hand: {},                      // calcId -> { s, t } laatste tik op de knoppen Opname/Uitwerking
+  naPending: {},                 // begin(ms) -> einde(ms) van een blok dat gesloten werd voordat de database zijn id teruggaf
   geladen: false
 };
 
@@ -33945,17 +33962,50 @@ function _tijdActieveTab() {
   return b ? b.dataset.tab : '';
 }
 
-// Voorzet voor de stand van een calculatie.
-// v4.99.0 — Op de iPad is de voorzet altijd Opname: daar wordt opgenomen, nooit uitgewerkt. Een tik op
-// Uitwerking geldt alleen voor het lopende blok en wordt op de iPad niet onthouden (besluit Gian 22-10-2026,
-// "hard"). Op de iMac en iPhone: eerder gekozen stand (bewaard per apparaat), anders afleiden uit de tab.
-function _tijdVoorzetStand(calcId) {
-  if (_tijd.apparaat === 'ipad') return 'opname';
-  try { const v = localStorage.getItem('verfcalc_tijdstand_' + calcId); if (v === 'opname' || v === 'uitwerking') return v; } catch (e) {}
-  const tab = _tijdActieveTab();
-  const fotoOverlay = document.getElementById('fmkOverlay'); // markeerscherm van een foto, bestaat alleen als het open is
-  if (tab === 'meetstaat' || fotoOverlay) return 'opname';
-  return 'uitwerking';
+// Loopt er op dit apparaat een blok voor deze calculatie?
+function _tijdLoopt(calcId) {
+  return (_tijd.blokId !== null || _tijd.blokPending) && _tijd.calcId === calcId && !!_tijd.begin;
+}
+
+// Laatste aanraking aan deze calculatie (afgesloten blokken plus het lopende blok).
+function _tijdLaatsteAct(calcId) {
+  let t = _tijd.laatsteAct[calcId] || 0;
+  if (_tijdLoopt(calcId)) t = Math.max(t, _tijd.laatste);
+  return t;
+}
+function _tijdLaatsteOpname(calcId) {
+  let t = _tijd.laatsteOpname[calcId] || 0;
+  if (_tijdLoopt(calcId) && _tijd.stand === 'opname') t = Math.max(t, _tijd.laatste);
+  return t;
+}
+
+// De laatste tik op de knoppen voor deze calculatie (bewaard per apparaat).
+function _tijdHand(calcId) {
+  let h = _tijd.hand[calcId];
+  if (!h) {
+    try {
+      const o = JSON.parse(localStorage.getItem('verfcalc_tijdhand_' + calcId) || 'null');
+      if (o && (o.s === 'opname' || o.s === 'uitwerking') && isFinite(o.t)) h = _tijd.hand[calcId] = { s: o.s, t: Number(o.t) };
+    } catch (e) {}
+  }
+  return h || null;
+}
+
+// Voorzet voor de stand van een calculatie (v4.137.0, besluit Gian 13-12-2026).
+// 1. Een tik op de knoppen geldt zolang er daarna geen stilte van meer dan 45 minuten is geweest.
+// 2. iMac en iPhone: Uitwerking.
+// 3. iPad: nog nooit Opname gemeten bij deze calculatie -> Opname (je staat bij de klant en begint).
+// 4. iPad: laatste aanraking in Opname hooguit 45 minuten geleden -> Opname (zelfde bezoek).
+// 5. iPad, anders: Uitwerking (aanvullen na het bezoek). Een tweede bezoek zet je met de knop op Opname.
+// Vervangt v4.99.0 (iPad altijd Opname) en de onthouden stand per apparaat van v4.95.0.
+function _tijdVoorzetStand(calcId, nuMs) {
+  const nu = nuMs || Date.now();
+  const h = _tijdHand(calcId);
+  if (h && (nu - Math.max(h.t, _tijdLaatsteAct(calcId))) <= TIJD_BEZOEK_MS) return h.s;
+  if (_tijd.apparaat !== 'ipad') return 'uitwerking';
+  const lo = _tijdLaatsteOpname(calcId);
+  if (!lo) return 'opname';
+  return (nu - lo) <= TIJD_BEZOEK_MS ? 'opname' : 'uitwerking';
 }
 
 async function _tijdUserId() {
@@ -33967,36 +34017,73 @@ async function _tijdUserId() {
   return _tijd.userId;
 }
 
-// Alle afgesloten blokken ophalen en per calculatie optellen (eenmalig bij het laden, en na afsluiten van een blok lokaal bijgehouden).
+// Blokken van één calculatie terugbrengen tot apptijd. Een blok van de oude meting (meting niet 2)
+// eindigt in de database op laatste aanraking + 10 minuten; die staart gaat eraf. Uitzondering: een
+// blok dat door een stand-wissel is afgesloten had geen staart; dat herken je doordat een ander blok
+// van dezelfde calculatie binnen 2 seconden na zijn einde begint. De database blijft ongemoeid.
+function _tijdCorrigeerBlokken(rows) {
+  return rows.map(r => {
+    let e = r.einde;
+    if (r.meting !== 2) {
+      const hard = rows.some(o => o !== r && Math.abs(o.begin - r.einde) < 2000);
+      if (!hard) e = Math.max(r.begin, r.einde - TIJD_STAART_OUD_MS);
+    }
+    return { stand: r.stand, begin: r.begin, einde: e };
+  });
+}
+
+// Alle blokken ophalen en per calculatie klaarzetten (eenmalig bij het laden; daarna lokaal bijgehouden).
+// v4.137.0 — in bladzijden van 1000: zonder bereik geeft de database hooguit 1000 rijen terug en zou het
+// totaal vanaf het duizendste blok stil te laag worden (op 13-12-2026 stonden er 607).
 async function _tijdLaadTotalen() {
   if (!_sb) return;
-  const { data: rows, error } = await _sbQuery(
-    _sb.from('calculatie_tijd').select('calculatie_id, stand, begin, einde'), 'Tijdregistratie laden'
-  );
-  if (error || !Array.isArray(rows)) return;
-  const per = {};
+  const STAP = 1000;
+  let rows = [], kolommen = 'calculatie_id, stand, begin, einde, meting';
+  for (let van = 0; van < 200000; van += STAP) {
+    let res = await _sbQuery(
+      _sb.from('calculatie_tijd').select(kolommen).order('begin', { ascending: true }).order('id', { ascending: true }).range(van, van + STAP - 1), 'Tijdregistratie laden'
+    );
+    // Terugval: kolom meting bestaat nog niet (sql/tijd_03_meting.sql niet gedraaid) -> alles telt als oude meting.
+    if (res && res.error && van === 0 && kolommen.indexOf('meting') !== -1) {
+      kolommen = 'calculatie_id, stand, begin, einde';
+      res = await _sbQuery(
+        _sb.from('calculatie_tijd').select(kolommen).order('begin', { ascending: true }).order('id', { ascending: true }).range(van, van + STAP - 1), 'Tijdregistratie laden'
+      );
+    }
+    if (!res || res.error || !Array.isArray(res.data)) return;
+    rows = rows.concat(res.data);
+    if (res.data.length < STAP) break;
+  }
+  const ruw = {};
   rows.forEach(r => {
     const b = Date.parse(r.begin), e = Date.parse(r.einde);
-    if (!isFinite(b) || !isFinite(e) || e <= b) return;
-    (per[r.calculatie_id] || (per[r.calculatie_id] = [])).push({ stand: r.stand === 'opname' ? 'opname' : 'uitwerking', begin: b, einde: e });
+    if (!isFinite(b) || !isFinite(e) || e < b) return;
+    (ruw[r.calculatie_id] || (ruw[r.calculatie_id] = [])).push({ stand: r.stand === 'opname' ? 'opname' : 'uitwerking', begin: b, einde: e, meting: Number(r.meting) === 2 ? 2 : 1 });
   });
-  _tijd.blokken = per;
+  const per = {}, act = {}, opn = {};
+  Object.keys(ruw).forEach(id => {
+    _tijdCorrigeerBlokken(ruw[id]).forEach(b => {
+      act[id] = Math.max(act[id] || 0, b.einde);
+      if (b.stand === 'opname') opn[id] = Math.max(opn[id] || 0, b.einde);
+      if (b.einde > b.begin) (per[id] || (per[id] = [])).push(b);
+    });
+  });
+  // Wat dit apparaat sinds het openen zelf al gemeten heeft, blijft staan als het recenter is.
+  Object.keys(_tijd.laatsteAct).forEach(id => { act[id] = Math.max(act[id] || 0, _tijd.laatsteAct[id]); });
+  Object.keys(_tijd.laatsteOpname).forEach(id => { opn[id] = Math.max(opn[id] || 0, _tijd.laatsteOpname[id]); });
+  _tijd.blokken = per; _tijd.laatsteAct = act; _tijd.laatsteOpname = opn;
   _tijd.geladen = true;
   _tijdRenderKop();
 }
 
-// Totalen voor een calculatie: afgesloten blokken plus het lopende blok, alles afgetopt op nu.
-// (Een blok eindigt in de DB op laatste + 10 min; dat deel is pas tijd als het verstreken is.)
+// Totalen voor een calculatie: afgesloten blokken plus het lopende blok tot en met de laatste aanraking.
 function _tijdTotaalVoor(calcId) {
-  const nu = Date.now();
   const uit = { opname: 0, uitwerking: 0 };
   (_tijd.blokken[calcId] || []).forEach(b => {
-    const e = Math.min(b.einde, nu);
-    if (e > b.begin) uit[b.stand] += (e - b.begin);
+    if (b.einde > b.begin) uit[b.stand] += (b.einde - b.begin);
   });
-  if ((_tijd.blokId !== null || _tijd.blokPending) && _tijd.calcId === calcId && _tijd.begin) {
-    const e = Math.min(_tijd.laatste + TIJD_STILTE_MS, nu);
-    if (e > _tijd.begin) uit[_tijd.stand === 'opname' ? 'opname' : 'uitwerking'] += (e - _tijd.begin);
+  if (_tijdLoopt(calcId) && _tijd.laatste > _tijd.begin) {
+    uit[_tijd.stand === 'opname' ? 'opname' : 'uitwerking'] += (_tijd.laatste - _tijd.begin);
   }
   return uit;
 }
@@ -34013,7 +34100,7 @@ function _tijdFmt(ms) {
 function _tijdLabel(calcId) {
   const t = _tijdTotaalVoor(calcId);
   if (t.opname < 30000 && t.uitwerking < 30000) return '';
-  return 'Opname ' + _tijdFmt(t.opname) + ' \u00b7 Uitwerking ' + _tijdFmt(t.uitwerking);
+  return 'Opname ' + _tijdFmt(t.opname) + ' · Uitwerking ' + _tijdFmt(t.uitwerking);
 }
 
 // Hart van de registratie: aangeroepen bij elke aanraking of toetsaanslag.
@@ -34022,14 +34109,14 @@ function _tijdActiviteit() {
   if (!TIJD_CALC_TABS[_tijdActieveTab()]) return;
   const calcId = data.calc.id;
   const nu = Date.now();
-  // Lopend blok voor deze calc en de stilte is korter dan de grens: doorlopen.
-  if ((_tijd.blokId !== null || _tijd.blokPending) && _tijd.calcId === calcId && (nu - _tijd.laatste) <= TIJD_STILTE_MS) {
+  // Lopend blok voor deze calc en de stilte is hooguit de grens: de stilte telt mee, het blok loopt door.
+  if (_tijdLoopt(calcId) && (nu - _tijd.laatste) <= TIJD_STILTE_MS) {
     _tijd.laatste = nu;
     return;
   }
-  // Anders: vorige blok afsluiten (op laatste + 10 min) en een nieuw blok beginnen.
+  // Anders: vorige blok afsluiten op zijn laatste aanraking (de stilte telt niet) en een nieuw blok beginnen.
   _tijdSluitBlok(false);
-  _tijdStartBlok(calcId, _tijdVoorzetStand(calcId), nu);
+  _tijdStartBlok(calcId, _tijdVoorzetStand(calcId, nu), nu);
 }
 
 function _tijdStartBlok(calcId, stand, nu) {
@@ -34038,19 +34125,30 @@ function _tijdStartBlok(calcId, stand, nu) {
   const mijnBegin = nu;
   (async () => {
     const userId = await _tijdUserId();
-    const { data: rows, error } = await _sbQuery(
-      _sb.from('calculatie_tijd').insert([{
-        calculatie_id: calcId, user_id: userId, stand: stand,
-        begin: new Date(nu).toISOString(), einde: new Date(nu + TIJD_STILTE_MS).toISOString(),
-        apparaat: _tijd.apparaat
-      }]).select('id'), 'Tijdblok aanmaken'
-    );
+    const rij = {
+      calculatie_id: calcId, user_id: userId, stand: stand,
+      begin: new Date(nu).toISOString(), einde: new Date(nu).toISOString(),
+      apparaat: _tijd.apparaat, meting: 2
+    };
+    let res = await _sbQuery(_sb.from('calculatie_tijd').insert([rij]).select('id'), 'Tijdblok aanmaken');
+    // Terugval: kolom meting bestaat nog niet -> zonder die kolom wegschrijven, zodat er geen tijd verloren gaat.
+    // Zo'n blok telt later als oude meting (staart eraf) en valt dus te laag uit; daarom eerst de SQL draaien.
+    if (res && res.error && /meting/i.test(String(res.error.message || ''))) {
+      delete rij.meting;
+      res = await _sbQuery(_sb.from('calculatie_tijd').insert([rij]).select('id'), 'Tijdblok aanmaken');
+    }
+    const rows = res ? res.data : null, error = res ? res.error : true;
+    const id = (!error && rows && rows[0]) ? rows[0].id : null;
     // Alleen koppelen als dit nog hetzelfde blok is (de gebruiker kan intussen gewisseld hebben).
     if (_tijd.blokPending && _tijd.begin === mijnBegin && _tijd.calcId === calcId) {
       _tijd.blokPending = false;
-      if (!error && rows && rows[0]) { _tijd.blokId = rows[0].id; _tijd.geschreven = nu + TIJD_STILTE_MS; _tijdFlush(); }
+      if (id) { _tijd.blokId = id; _tijd.geschreven = nu; _tijdFlush(); }
       else { _tijd.blokId = null; _tijd.begin = 0; }
+    } else if (id && _tijd.naPending[mijnBegin] > mijnBegin) {
+      // Het blok is al gesloten voordat de database antwoordde: zijn einde alsnog wegschrijven.
+      _sbQuery(_sb.from('calculatie_tijd').update({ einde: new Date(_tijd.naPending[mijnBegin]).toISOString() }).eq('id', id), 'Tijdblok bijwerken').then(() => {});
     }
+    delete _tijd.naPending[mijnBegin];
   })();
   _tijdRenderKop();
 }
@@ -34058,32 +34156,39 @@ function _tijdStartBlok(calcId, stand, nu) {
 // Einde van het lopende blok wegschrijven als dat veranderd is. Vuren-en-vergeten.
 function _tijdFlush(eindeMs) {
   if (_tijd.blokId === null || !_tijd.begin) return;
-  const einde = eindeMs || (_tijd.laatste + TIJD_STILTE_MS);
+  const einde = eindeMs || _tijd.laatste;
   if (einde === _tijd.geschreven) return;
   _tijd.geschreven = einde;
   _sbQuery(_sb.from('calculatie_tijd').update({ einde: new Date(einde).toISOString() }).eq('id', _tijd.blokId), 'Tijdblok bijwerken').then(() => {});
 }
 
-// Blok afsluiten. hardNu=true: einde op dit moment (stand-wissel); anders op laatste + 10 min.
+// Blok afsluiten. hardNu=true: einde op dit moment (stand-wissel, de tik zelf is de aanraking);
+// anders op de laatste aanraking. Er komt geen tijd bij.
 function _tijdSluitBlok(hardNu) {
   if ((_tijd.blokId === null && !_tijd.blokPending) || !_tijd.begin) { _tijd.blokPending = false; return; }
-  const einde = hardNu ? Date.now() : (_tijd.laatste + TIJD_STILTE_MS);
+  const einde = hardNu ? Date.now() : _tijd.laatste;
   if (_tijd.blokId !== null) _tijdFlush(einde);
+  else if (_tijd.blokPending) _tijd.naPending[_tijd.begin] = einde;
   // Lokaal bewaren (zelfde vorm als uit de DB) zodat de weergave klopt zonder herladen.
+  const st = _tijd.stand === 'opname' ? 'opname' : 'uitwerking';
   if (einde > _tijd.begin) {
-    (_tijd.blokken[_tijd.calcId] || (_tijd.blokken[_tijd.calcId] = [])).push({ stand: _tijd.stand === 'opname' ? 'opname' : 'uitwerking', begin: _tijd.begin, einde });
+    (_tijd.blokken[_tijd.calcId] || (_tijd.blokken[_tijd.calcId] = [])).push({ stand: st, begin: _tijd.begin, einde });
   }
+  _tijd.laatsteAct[_tijd.calcId] = Math.max(_tijd.laatsteAct[_tijd.calcId] || 0, einde);
+  if (st === 'opname') _tijd.laatsteOpname[_tijd.calcId] = Math.max(_tijd.laatsteOpname[_tijd.calcId] || 0, einde);
   _tijd.blokId = null; _tijd.blokPending = false; _tijd.begin = 0;
 }
 
-// Stand omzetten (knop in de kop): splitst het lopende blok zonder de 10 minuten toe te voegen.
+// Stand omzetten (knop in de kop): splitst het lopende blok op dit moment en onthoudt de keuze
+// (per apparaat) tot er 45 minuten niets aan deze calculatie is gedaan.
 function _tijdZetStand(stand) {
   if (!data.calc) return;
   if (stand !== 'opname' && stand !== 'uitwerking') return;
   const calcId = data.calc.id;
-  if (_tijd.apparaat !== 'ipad') { try { localStorage.setItem('verfcalc_tijdstand_' + calcId, stand); } catch (e) {} } // v4.99.0 — iPad onthoudt niets
-  if ((_tijd.blokId !== null || _tijd.blokPending) && _tijd.calcId === calcId && _tijd.stand !== stand) {
-    const nu = Date.now();
+  const nu = Date.now();
+  _tijd.hand[calcId] = { s: stand, t: nu };
+  try { localStorage.setItem('verfcalc_tijdhand_' + calcId, JSON.stringify({ s: stand, t: nu })); } catch (e) {}
+  if (_tijdLoopt(calcId) && _tijd.stand !== stand) {
     _tijdSluitBlok(true);
     _tijdStartBlok(calcId, stand, nu);
   }
@@ -34096,19 +34201,22 @@ function _tijdRenderKop() {
   if (!el) return;
   if (!data.calc) { el.innerHTML = ''; return; }
   const calcId = data.calc.id;
-  const stand = (_tijd.calcId === calcId && _tijd.stand) ? _tijd.stand : _tijdVoorzetStand(calcId);
+  const nu = Date.now();
+  // Het rode stipje brandt zolang de laatste aanraking hooguit 5 minuten geleden is; daarna toont de kop
+  // de stand waarin het volgende blok begint.
+  const live = _tijdLoopt(calcId) && (nu - _tijd.laatste) <= TIJD_STILTE_MS;
+  const stand = (live && _tijd.stand) ? _tijd.stand : _tijdVoorzetStand(calcId, nu);
   const t = _tijdTotaalVoor(calcId);
-  const live = (_tijd.blokId !== null || _tijd.blokPending) && _tijd.calcId === calcId;
   el.innerHTML =
-    `<span class="tijd-knoppen" title="Waar ben je mee bezig? Bepaalt onder welke noemer de tijd telt. Voorzet: op de iPad altijd Opname; op de iMac Meetstaat en foto\u2019s = Opname.">` +
+    `<span class="tijd-knoppen" title="Onder welke noemer telt de tijd? De app kiest zelf: op de iPad is het eerste bezoek Opname, na een stilte van meer dan 45 minuten is het Uitwerking; op de iMac altijd Uitwerking. Een tik hier geldt tot je 45 minuten niets aan deze calculatie doet.">` +
       `<button class="tijd-knop${stand === 'opname' ? ' aan' : ''}" onclick="_tijdZetStand('opname')">Opname</button>` +
       `<button class="tijd-knop${stand === 'uitwerking' ? ' aan' : ''}" onclick="_tijdZetStand('uitwerking')">Uitwerking</button>` +
     `</span>` +
-    `<span class="tijd-totaal" title="Gemeten tijd aan deze calculatie, alle gebruikers samen. Elke stilte telt voor maximaal 10 minuten mee.">\u23f1 ${_tijdFmt(t.opname)} / ${_tijdFmt(t.uitwerking)}${live ? ' <span class="tijd-live">\u25cf</span>' : ''}</span>`;
+    `<span class="tijd-totaal" title="Tijd dat er in de app aan deze calculatie gewerkt is, alle gebruikers samen. Telt van aanraking tot aanraking; een stilte langer dan 5 minuten telt niet mee.">⏱ ${_tijdFmt(t.opname)} / ${_tijdFmt(t.uitwerking)}${live ? ' <span class="tijd-live">●</span>' : ''}</span>`;
 }
 
-// Bij wisselen van tab of weglegen: einde wegschrijven. Het blok blijft logisch open;
-// komt de gebruiker binnen 10 minuten terug op een calc-tab, dan loopt het door.
+// Bij wisselen van tab of weglegen: einde (de laatste aanraking) wegschrijven. Het blok blijft logisch
+// open; komt de gebruiker binnen 5 minuten terug op een calc-tab, dan loopt het door.
 function _tijdPauze() { _tijdFlush(); }
 
 // Haakjes.

@@ -34,7 +34,7 @@ rechtstreeks met Supabase.
 
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
-| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.136.0 (12-12-2026) |
+| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.137.0 (13-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
@@ -8540,3 +8540,32 @@ Aanleiding en besluiten van Gian staan in de entry van v0.2.0 in `CHANGELOG_wage
 - Het bestand mag opnieuw gedraaid worden; het is idempotent en de zelftest (proefbus ZZ-TEST-97) draait zichzelf terug.
 
 **Getest.** Zie de entry van v0.2.0 in `CHANGELOG_wagenpark.md`: 11 groepen pure functies, 56 controles in Chromium op telefoonbreedte met zes tegenproeven, en het SQL-bestand drie keer in een echte Postgres in het geheugen bovenop bestand 01 en 02. Tegen de echte database: de zelftest in het bestand (13 punten, proefbus ZZ-TEST-97, tegen de echte tabel `taken`) is twee keer geslaagd en teruggedraaid. **Niet getest:** op een echte iPhone en door een mens; dat doet Gian in echt gebruik.
+
+## Wat er op 13 december 2026 gedaan is: tijd per calculatie meet alleen apptijd, zonder doortellen (index.html v4.137.0, SQL tijd_03_meting, geen Edge Function)
+
+Aanleiding, metingen en besluiten van Gian staan in de entry van v4.137.0 in `CHANGELOG.md`. Deze sectie vervangt wat eerder over de tijdregistratie van v4.95.0 en v4.99.0 gold (elke stilte telt 10 minuten mee; iPad altijd Opname).
+
+| Onderdeel | Stand na 13-12-2026 |
+|---|---|
+| Wat gemeten wordt | **apptijd**: de tijd tussen aanrakingen (`pointerdown`, `keydown`) in een geopende calculatie op de tabs Calculatie (met offerte, notities en foto's), Meetstaat en Onderhoudsplan. Niet: dashboard, lijst, instellingen, verfsystemen, materialen, offerteteksten, planning |
+| Einde van een blok | de laatste aanraking. Er wordt niet doorgeteld. Eén aanraking zonder vervolg is een blok van nul (einde = begin) |
+| `TIJD_STILTE_MS` | 5 minuten: een stilte tot en met 5 minuten tussen twee aanrakingen telt mee; een langere stilte telt niet en begint een nieuw blok. Aanname van 13-12-2026, niet gemeten |
+| `TIJD_BEZOEK_MS` | 45 minuten: bepaalt alleen het label Opname of Uitwerking, voegt geen tijd toe |
+| Opname of Uitwerking | `_tijdVoorzetStand`: (1) een tik op de knoppen geldt tot 45 minuten stilte aan die calculatie; (2) iMac en iPhone: Uitwerking; (3) iPad zonder eerdere opname bij die calculatie: Opname; (4) iPad met een aanraking in Opname hooguit 45 minuten geleden: Opname; (5) anders Uitwerking |
+| `calculatie_tijd.meting` | nieuwe kolom (smallint, standaard 1, leeg toegestaan, regel `calculatie_tijd_meting_check`: 1 of 2). 1 of leeg = blok van vóór v4.137.0, einde = laatste aanraking + 10 minuten. 2 = einde = laatste aanraking |
+| Oude blokken | staan ongewijzigd in de database. De app haalt bij het optellen 10 minuten van elk blok met meting 1 of leeg af (`_tijdCorrigeerBlokken`), behalve als een ander blok van dezelfde calculatie binnen 2 seconden na zijn einde begint (gesloten door een stand-wissel, had geen staart) |
+| Wie zelf rekent in SQL | dezelfde regel toepassen: `case when meting = 2 or <door wissel gesloten> then einde - begin else greatest(einde - begin - interval '10 minutes', interval '0') end`. Zonder die correctie tel je oude en nieuwe blokken door elkaar |
+| Laden | `_tijdLaadTotalen` haalt de blokken op in bladzijden van 1000, gesorteerd op `begin`, `id` |
+| Op het apparaat bewaard | `verfcalc_tijdhand_<calculatie-id>` = `{ s, t }`, de laatste tik op de knoppen. `verfcalc_tijdstand_<id>` (v4.95.0) wordt niet meer gelezen en mag blijven staan |
+| SQL-bestand | `sql/tijd_03_meting.sql`. Live gedraaid op 13-12-2026 om 22:09 uur door Claude via de Supabase-koppeling (`execute_sql`, dus niet in `supabase_migrations`). Idempotent |
+| Telling | GEMETEN op 13-12-2026 om 22:09 uur: 607 blokken, alle meting 1; 82 tabellen in `public` (ongewijzigd, er is alleen een kolom bijgekomen); geen trigger, functie of policy erbij |
+
+**Bewuste grenzen.** Het getal is apptijd en geen opnametijd: lopen, meten en praten bij de klant zonder de iPad aan te raken zit er niet in, reistijd ook niet. Een tweede bezoek bij de klant telt als Uitwerking tenzij er op Opname getikt wordt. De prullenbak zet een tijdblok van vóór 13-12-2026 terug met een lege `meting`; dat telt als oude meting en dat klopt. `Kolommen.csv` en `DATADICTIONARY_SchildersCalc.md` kennen de kolom nog niet.
+
+**Als het stukgaat.**
+- De tijden in de lijst zijn ineens veel lager dan vroeger → dat is de bedoeling: de staart van 10 minuten per blok telt niet meer mee.
+- Er komt geen tijd meer bij → kijk in de browserconsole naar `[Tijdblok aanmaken] error`. Noemt de melding de kolom `meting`, dan is `sql/tijd_03_meting.sql` niet gedraaid; de app schrijft dan zonder de kolom en die blokken vallen 10 minuten te laag uit. Draai het bestand in Supabase Studio; de uitkomst is drie keer GOED.
+- Op de iPad staat een opname onder Uitwerking → er zat meer dan 45 minuten stilte tussen, of het is een tweede bezoek. Tik op Opname; rechtzetten achteraf kan in de tabel (`update public.calculatie_tijd set stand = 'opname' where id = …`).
+- Terug naar v4.136.0 kan zonder de database aan te raken. Blokken met meting 2 vallen in de oude telling korter uit dan de rest.
+
+**Getest.** `test_tijd_v4.137.0.js` (Node, 62 controles, tegenproef op de module van v4.136.0 zakt op 16 punten) en het SQL-bestand twee keer in een lokale Postgres 16. Niet getest in een echte browser; dat doet Gian op de iPad en de iMac.

@@ -1,3 +1,52 @@
+## v4.137.0 — Tijd per calculatie: alleen apptijd, zonder doortellen; de app kiest zelf Opname of Uitwerking (2026-12-13)
+
+Gebouwd op v4.136.0, live opgehaald van GitHub op 13-12-2026 om 20:49 uur, opnieuw om 22:03 uur (identiek) en vlak voor het klaarzetten om 22:08 uur (nog v4.136.0).
+
+**Aanleiding**
+- Gian, 13-12-2026: "Kun je al iets zeggen over de tijd die ik besteed aan de opnames en aan de uitwerking van calculaties". Bij het uitlezen bleek de meetregel van v4.95.0 het antwoord te bepalen.
+- GEMETEN in `calculatie_tijd` op 13-12-2026 (607 blokken, 86 calculaties, 19-10 t/m 13-12): 167,1 uur in de app-telling. Elk blok eindigt 10 minuten na de laatste aanraking; zonder die staart blijft 67,7 uur over (opname 20,8, uitwerking 46,9; 10 blokken zijn door een stand-wissel gesloten en hadden geen staart). Op de klok, zonder overlap tussen calculaties, 117,2 uur: bij wisselen van calculatie liep de vorige 10 minuten door. 74 blokken zijn precies 10 minuten (één aanraking); op 57 van de 241 dagen dat er in een calculatie is uitgewerkt was het alleen openen en kijken.
+- GEMETEN in `index.html` v4.136.0: alleen `pointerdown` en `keydown` voeden de teller; een open venster telt niet uit zichzelf. De offerte en de foto's zijn vensters binnen de tab Calculatie en tellen dus al mee (eerder in de chat stond dat ze niet meetelden; dat was fout).
+- Besluiten Gian 13-12-2026: "meet alleen hoelang ik met de app bezig ben, het meest zuiver"; "Graag" op het voorstel (één regel, grens 5 minuten, geen staart, label automatisch); "als ik een nieuwe calculatie open op de ipad ben ik bij de nieuwe klant en start daarvan de calculatie"; en over de schakelaar: "vergeet ik altijd om te zetten".
+
+**Gewijzigd**
+- Meetregel: een blok eindigt op de laatste aanraking (`_tijdSluitBlok`, `_tijdFlush`), niet meer op laatste aanraking + 10 minuten. Een nieuw blok staat in de database met einde = begin. Eén aanraking zonder vervolg is nul minuten.
+- Stiltegrens `TIJD_STILTE_MS` van 10 naar 5 minuten: zit er tussen twee aanrakingen hooguit 5 minuten, dan telt die tijd mee; een langere stilte telt niet. De 5 minuten is een AANNAME (losse aanrakingen zijn nooit bewaard, dus niet uit de gegevens te halen).
+- Een andere calculatie openen sluit de vorige op haar laatste aanraking; er is geen dubbeltelling meer.
+- Opname of Uitwerking kiest de app zelf (`_tijdVoorzetStand`): op de iPad is het Opname zolang er bij die calculatie nog geen opname gemeten is, of de laatste aanraking in Opname hooguit 45 minuten geleden is (`TIJD_BEZOEK_MS`); daarna is het Uitwerking, ook op de iPad en ook op een latere dag. iMac en iPhone: altijd Uitwerking (de voorzet "Meetstaat = Opname" op de iMac is weg). De 45 minuten bepalen alleen het label, ze voegen geen tijd toe. Onderbouwing: GEMETEN 71 stiltes langer dan 10 minuten op de iPad (zelfde dag, zelfde calculatie): 42 korter dan 30 min, 9 van 30 tot 45, 3 van 45 tot 60, 17 langer dan een uur.
+- Een tik op de knoppen geldt tot er 45 minuten niets aan die calculatie is gedaan (bewaard per apparaat in `verfcalc_tijdhand_<id>`). Vervangt "iPad altijd Opname" van v4.99.0 en de voor altijd onthouden stand van v4.95.0 (`verfcalc_tijdstand_<id>` wordt niet meer gelezen).
+- Kop van de calculatie: het rode stipje gaat uit na 5 minuten stilte en de knoppen tonen dan de stand waarin het volgende blok begint. Nieuwe hulpteksten op de knoppen en het totaal.
+- Oude blokken (`meting` 1 of leeg) blijven in de database staan zoals ze gemeten zijn. Bij het optellen haalt de app de staart van 10 minuten eraf (`_tijdCorrigeerBlokken`), behalve bij een blok dat door een stand-wissel is gesloten. De tijden in de kop en in de lijst vallen daardoor lager uit dan tot nu toe.
+- Bijvangst, stille fout: `_tijdLaadTotalen` haalde alles in één verzoek op en de database geeft dan hooguit 1000 rijen terug. Bij 607 blokken ging dat nog goed; vanaf het duizendste blok zouden de totalen zonder melding te laag zijn geworden. Nu in bladzijden van 1000.
+- Bijvangst: een blok dat gesloten werd voordat de database zijn id had teruggegeven (trage verbinding) krijgt zijn einde alsnog weggeschreven (`_tijd.naPending`).
+
+**Database**
+- `sql/tijd_03_meting.sql`: kolom `calculatie_tijd.meting` (smallint, standaard 1, leeg toegestaan) en regel `calculatie_tijd_meting_check` (1 of 2). De app schrijft 2 bij een nieuw blok. Live gedraaid op 13-12-2026 om 22:09 uur door Claude via de Supabase-koppeling (`execute_sql`); daarna GEMETEN: 607 blokken, alle met meting 1, 82 tabellen in `public` (ongewijzigd). Geen bestaand blok is gewijzigd.
+- Volgorde maakt niet uit: v4.136.0 noemt de kolom niet en schrijft dus vanzelf meting 1.
+
+**Getest**
+- `test_tijd_v4.137.0.js` (Node, de module rechtstreeks uit het gepatchte bestand gesneden, nagebootste database en klok): 62 controles goed. Onder meer: 4 minuten werk is 4 minuten; 16 minuten stilte voegt niets toe; één aanraking is 0; de grens van precies 5 minuten; wisselen van calculatie zonder overlap; welke tabs tellen; iPad eerste bezoek, 20 en 45 minuten stilte, daarna uitwerking; tik op Opname voor een tweede bezoek en het vervallen daarvan; een nieuwe calculatie op de iPad begint als opname; oude blokken omrekenen; 2300 blokken in drie bladzijden; terugval zonder de kolom `meting`; trage verbinding.
+- Tegenproef: dezelfde controles op de module van v4.136.0 zakken op 16 punten en lopen dan vast; de proeven meten dus het verschil.
+- `tijd_03_meting.sql` in een lokale Postgres 16: fout zonder de tabel, twee keer achter elkaar goed met de tabel, standaard 1, 2 en leeg toegestaan, 3 geweigerd.
+- Poorten: `node --check` op het scriptblok, tag-balans gelijk aan live (alleen één alinea erbij), CSS ongewijzigd, vijf versieankers.
+
+**Niet getest**
+- In een echte browser, op de iPad en op de iMac. Niets is af voor Gian het in echt gebruik heeft gezien.
+- `_tijdCorrigeerBlokken` op de echte 607 blokken in de app zelf; de uitkomst is wel in SQL nagerekend met dezelfde regel (67,7 uur).
+
+**Bewuste grenzen**
+- Het getal is apptijd, geen opnametijd. GEMETEN: bij 46 bezoeken van een kwartier of langer zit er 65 minuten tussen eerste en laatste aanraking op de iPad (mediaan), terwijl de apptijd ongeveer 22 minuten is. Lopen, meten en praten met de klant zonder de iPad aan te raken zit er niet in, reistijd ook niet.
+- Een tweede bezoek bij de klant telt als Uitwerking tenzij Gian op Opname tikt.
+- Een bestaande calculatie zonder gemeten opname (bijvoorbeeld van vóór 19-10-2026) begint op de iPad als Opname, ook als het aanvullen is.
+- Rijd je binnen 45 minuten naar huis en vul je daar op de iPad aan, dan telt dat als Opname.
+- Oude blokken bevatten nog stiltes tussen 5 en 10 minuten; die zijn er niet uit te halen.
+- De stand van een ander apparaat kent de app alleen van het moment van openen.
+- Een apparaat met een oude versie in het geheugen schrijft nog blokken met staart (meting 1); de app rekent die bij het optellen om.
+- `Kolommen.csv` en `DATADICTIONARY_SchildersCalc.md` in de repo kennen de kolom `meting` nog niet.
+
+**Terugvalweg**
+- Terug naar v4.136.0 kan zonder de database aan te raken: de oude app negeert de kolom en telt weer met staart. Blokken die v4.137.0 intussen schreef hebben geen staart en vallen in de oude telling dus korter uit dan de rest.
+- De kolom weghalen (hoeft niet): `alter table public.calculatie_tijd drop column meting;`. v4.137.0 valt dan terug op laden en schrijven zonder de kolom en behandelt alle blokken als oude meting; nieuwe blokken vallen dan 10 minuten te laag uit. Dus alleen samen met het terugzetten van v4.136.0.
+
 ## v4.136.0 — Aanvraag onderaannemer: meer bedrijven per vakgebied, stukadoor erbij en eigen vakgebieden (2026-12-12)
 
 Gebouwd op v4.135.1, live opgehaald van GitHub op 12-12-2026 om 21:19 en 21:20 uur en opnieuw om 21:22 uur vlak voor het klaarzetten (2.359.761 bytes, elke keer identiek). Eerst gebouwd op v4.135.0 (opgehaald om 20:55 uur) en om 21:16 uur in de chat gezet; omdat een andere chat intussen v4.135.1 had gebouwd is die levering niet geüpload en is de wijziging met hetzelfde patchscript opnieuw op v4.135.1 gezet. De vervangingen troffen elk precies één plek; v4.135.1 raakt het blok Aanvraag onderaannemer niet. Bouw van het ontwerp `claude/Ontwerp_Onderaannemers_lijst.md` (projectkennis). `index.html`, een nieuw testbestand en een nieuwe versie van de Edge Function `onderaannemer-aanvraag`. Geen SQL.
