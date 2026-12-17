@@ -34,7 +34,7 @@ rechtstreeks met Supabase.
 
 | App | Bestand | Repo | Adres | Versie |
 |---|---|---|---|---|
-| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.137.0 (13-12-2026) |
+| Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.138.0 (17-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
 | Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
@@ -8181,8 +8181,8 @@ from cp;
 **Verder vastgesteld (06-12, gemeten).** Alle tabellen in public hebben rijbeveiliging aan. `sync_state`, `fin_belasting_invoer` en `fin_belasting_tarieven` hebben geen policy en zijn daarmee dicht voor de apps; alleen `service_role` komt erbij. Zes accounts in Auth, allemaal @ernes.nl. Geen dubbele automatische staartposten (er staat er nog geen enkele). Supabase-abonnement: Pro.
 
 **Open.**
-- Controle op gelekte wachtwoorden staat uit in Supabase Auth (melding van de adviseur). Gian zet hem aan in het dashboard.
-- De adviseur noemt nog 28 andere `security definer`-functies die `anon` mag uitvoeren. De meeste zijn triggerfuncties; `prullenbak_ouder_bestaat` laat een buitenstaander nagaan of een id in een tabel bestaat (geen inhoud). Per functie nalopen staat nog open.
+- Controle op gelekte wachtwoorden staat uit in Supabase Auth (melding van de adviseur). Gian zet hem aan in het dashboard. **Afgehandeld op 16-12-2026, zie de sectie van die dag.**
+- De adviseur noemt nog 28 andere `security definer`-functies die `anon` mag uitvoeren. De meeste zijn triggerfuncties; `prullenbak_ouder_bestaat` laat een buitenstaander nagaan of een id in een tabel bestaat (geen inhoud). Per functie nalopen staat nog open. **Afgehandeld op 16-12-2026, zie de sectie van die dag.**
 
 ## 6 december 2026 — Yoobi wijkt af van de planning: taak voor Maud en knop in de planning (planning.html v0.32.0, planning_14)
 
@@ -8569,3 +8569,69 @@ Aanleiding, metingen en besluiten van Gian staan in de entry van v4.137.0 in `CH
 - Terug naar v4.136.0 kan zonder de database aan te raken. Blokken met meting 2 vallen in de oude telling korter uit dan de rest.
 
 **Getest.** `test_tijd_v4.137.0.js` (Node, 62 controles, tegenproef op de module van v4.136.0 zakt op 16 punten) en het SQL-bestand twee keer in een lokale Postgres 16. Niet getest in een echte browser; dat doet Gian op de iPad en de iMac.
+
+## Wat er op 16 december 2026 gedaan is: controle op gelekte wachtwoorden aan en vier functies dicht voor niet-ingelogde bezoekers (SQL anon_dicht_vier_functies, geen app-wijziging, geen Edge Function)
+
+**Aanleiding.** De twee open punten uit de sectie van 6 december 2026 (herplan_taak_maak dicht): de controle op gelekte wachtwoorden stond uit, en de `security definer`-functies die `anon` mag uitvoeren waren nog niet per stuk nagelopen.
+
+**Controle op gelekte wachtwoorden.** Door Gian aangezet op 16-12 in het Supabase-dashboard: project `schilders-calc` → Authentication → Sign In / Providers → Email → *Prevent use of leaked passwords*. Daarna is de beveiligingscontrole van Supabase opnieuw gedraaid: de melding is weg. De schakelaar werkt bij aanmelden en bij het wijzigen van een wachtwoord (tekst in het dashboard); bestaande wachtwoorden worden er niet door geraakt. **Niet getest:** een echte wachtwoordwijziging met een gelekt wachtwoord.
+
+**De functies nagelopen (16-12, gemeten in de database).** De adviseur noemde er 30. Alle 30 opgevraagd, van de 10 die geen trigger zijn de code gelezen.
+
+| Groep | Aantal | Oordeel |
+|---|---|---|
+| Triggerfuncties | 20 | Postgres weigert een losse aanroep. Blijven zo. |
+| Zoeken op de ingelogde gebruiker: `taken_rol`, `taken_persoon`, `taken_mijn_rol`, `taken_mijn_persoon`, `taken_yoobi_naam`, `yoobi_mag_lezen` | 6 | Zonder inlog leeg of "nee". Blijven bewust open: rijbeveiliging kan ze gebruiken, intrekken kan daar fouten geven. |
+| `taken_sync_status()`, `prullenbak_cron_stand()`, `prullenbak_ouder_bestaat(text, uuid)`, `prullenbak_calc_id(text, jsonb, text)` | 4 | Gaven zonder inlog een klein beetje prijs (stand van de sync, of een id bestaat, het id van een calculatie bij een bekend id; nooit inhoud). Dichtgezet. |
+
+Het oordeel over de eerste twee groepen berust op de code en op hoe Postgres werkt; ze zijn niet als anonieme bezoeker aangeroepen.
+
+**Gedaan.** `sql/anon_dicht_vier_functies.sql`, door Claude live gedraaid op 16-12 (migratie `anon_dicht_vier_functies`): `revoke execute ... from public, anon` op de vier functies, en `grant execute ... to authenticated, service_role`.
+
+**Waarom er niets breekt (nagelopen in de repo, commit 6870551 van 12-12-2026).**
+- `taken.html` roept `taken_sync_status` alleen aan in `haalYoobiOp`, na de controle op een geldige inlog. Geen andere pagina noemt een van de vier functies.
+- De prullenbak in `index.html` leest de view `prullenbak_overzicht` (`security_invoker`, alleen `authenticated` en `service_role` mogen lezen). Die view gebruikt `prullenbak_ouder_bestaat`; `authenticated` houdt dat recht.
+- `prullenbak_calc_id` wordt aangeroepen door de trigger `prullenbak_vang`, die als eigenaar draait.
+
+**Getest (16-12, in de live database, niets gewijzigd door de proeven).**
+- Rechten per functie: `anon` nee, `authenticated` ja, `service_role` ja, `postgres` ja.
+- Aanroep als `anon`: alle vier geweigerd (`permission denied for function ...`).
+- Aanroep als `authenticated`: alle vier toegelaten; `prullenbak_overzicht` gelezen (87 rijen).
+- De rechtenregels een tweede keer gedraaid: zelfde uitkomst.
+- Beveiligingscontrole van Supabase daarna: 26 functies in plaats van 30 bij "zonder inloggen uit te voeren", en precies de 20 plus 6 hierboven.
+- **Niet getest:** *Yoobi ophalen* in taken.html en de prullenbak in index.html in de echte browser. Dat doet Gian bij het eerstvolgende gebruik: werkt ophalen en opent de prullenbak, dan is het goed.
+
+**Als het misgaat.** Blijft *Yoobi ophalen* hangen of opent de prullenbak niet, draai dan de vier `grant`-regels onder "Terugdraaien" bovenin `sql/anon_dicht_vier_functies.sql`.
+
+**Let op bij herbouw.** Wordt een van de vier functies met `drop` en `create` opnieuw gemaakt, dan komen de standaardrechten terug en moet het bestand opnieuw gedraaid worden. `create or replace` laat de rechten ongemoeid.
+
+**Wat de adviseur nu nog meldt (16-12).** 26 functies zonder inlog uit te voeren (de 20 plus 6 hierboven, bewust zo); 39 functies die ingelogde gebruikers mogen uitvoeren (hoort zo, de apps gebruiken ze); 9 functies zonder vast zoekpad; de uitbreiding `pg_net` in het schema public; 3 tabellen met rijbeveiliging zonder policy (`sync_state`, `fin_belasting_invoer`, `fin_belasting_tarieven`, bewust dicht, zie 6 december). De 9 functies zonder vast zoekpad en `pg_net` zijn niet nagelopen.
+
+**Aangevuld op 17-12-2026.** Deze sectie stond sinds 16-12 als los bestand `SYSTEEM_sectie_2026-12-16_anon_dicht.md` in de repo en is op 17-12 hier ingevoegd; het losse bestand kan weg. Het punt onder "Niet getest" is afgehandeld: Gian meldde op 16-12-2026 dat *Yoobi ophalen* in de takenapp en de prullenbak in de calculatie-app allebei werken (bron: de notitie van de uploadtaak van 16-12 in de tabel `taken`).
+
+## Wat er op 17 december 2026 gedaan is: de inleidende zin staat vanzelf boven de werkzaamheden uit de calculatie (index.html v4.138.0, geen SQL-bestand, geen Edge Function)
+
+Aanleiding, besluit van Gian en de tests staan in de entry van v4.138.0 in `CHANGELOG.md`. Dit is een aanvulling op de sectie van 11 december 2026 (de tekst bij Werkzaamheden uit de calculatie).
+
+| Onderdeel | Stand na 17-12-2026 |
+|---|---|
+| Wat de klant leest | Staat bij Werkzaamheden het blok *Uit de calculatie*, dan staat er direct boven dat blok één alinea met de inleidende zin. In het voorbeeld, het HTML-document, de PDF, de leescontrole en de tekst naar Craft |
+| Waar de zin vandaan komt | tabel `offerte_teksten`, sectie `werkzaamheden`, naam `Inleiding bij Uit de calculatie` (`_wkcInleiding`). Aanpassen: tabblad Offerteteksten. GEMETEN op 17-12-2026: "Hieronder leest u per onderdeel welke werkzaamheden in onze prijs zijn opgenomen.", volgorde 5, standaard aangevinkt voor Particulier, VvE en Zakelijk |
+| Tekst bestaat niet | de vaste zin in de app (`WKC_INLEIDING_VAST`, dezelfde zin) |
+| Tekst is leeg | geen zin. Zo zet je hem uit, voor alle offertes |
+| Wanneer niet | de zin staat al in de sectie (eigen blok, eigen tekst of de aangepaste tekst van het blok); het blok levert geen tekst op; er is geen blok *Uit de calculatie* |
+| Opslag | niets. `_wkcMetInleiding(code, blokken)` voegt bij het tonen een los blok in; `offerte_config` van de calculatie verandert niet |
+| Controleer | een blok met alleen de inleidende zin telt niet als "andere tekst naast de tekst uit de calculatie" (`_wkcIsInleidingBlok`) |
+| Niet aangesloten | de brief bij een onderhoudsplan (`_ohpBriefBlokken`) en het Offerte-blok zelf (daar zie je de zin niet, in het voorbeeld wel) |
+
+**Ook op 17 december 2026: klantzinnen gevelverf.** Door Claude via de Supabase-koppeling gewijzigd in `bewerkingen` (14:36 uur, teruggelezen), voor `Aanbrengen gevelverf`, `Aanbrengen gevelverf Alphaloxan` en `Aanbrengen gevelverf Keim Soldalan`: `klantzin` is "Wij werken af met een laag gevelverf." (was "Wij brengen een laag gevelverf aan."), `klantzin_waar_nodig` is "werken wij bij met gevelverf" (was "brengen wij een laag gevelverf aan"). Reden: dezelfde bewerking eerst gedeeltelijk en dan volledig gaf twee bijna gelijke zinnen achter elkaar. Zelfde formulering als de drie muurverf-bewerkingen sinds 13-12-2026.
+
+**Bewuste grenzen.** De koppeling loopt via de naam van de bibliotheektekst: hernoemen maakt dat de app de vaste zin gebruikt en aanpassingen niet meer volgt, zonder melding. Verwijderen zet de zin niet uit (leegmaken wel). Uitzetten per offerte kan niet.
+
+**Als het stukgaat.**
+- De zin staat er niet → staat er wel een blok *Uit de calculatie* en levert dat tekst op? Is de bibliotheektekst leeg? Kijk in de browserconsole naar "Inleidende zin bij Werkzaamheden overgeslagen".
+- De zin staat er dubbel → dan wijkt het ene exemplaar in woorden af van het andere (bijvoorbeeld een oude getypte versie). Haal het getypte blok weg.
+- Er staat een andere zin dan in de bibliotheek → de bibliotheektekst is hernoemd; geef hem de naam `Inleiding bij Uit de calculatie` terug.
+- Terug naar v4.137.0 kan zonder de database aan te raken.
+
+**Getest.** `test_klanttekst_v4.138.0.py` (Playwright in Chrome, 166 controles, tegenproef op v4.137.0 zakt op 13 punten) en `test_inleiding_v4.138.0.js` (Node, 21 controles). Niet getest in de echte app met de echte database; dat doet Gian.

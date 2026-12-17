@@ -1,3 +1,56 @@
+## v4.138.0 — Werkzaamheden uit de calculatie: de inleidende zin staat vanzelf boven het blok (2026-12-17)
+
+Gebouwd op v4.137.0, live opgehaald van GitHub op 17-12-2026 om 14:33 uur en opnieuw om 14:38 uur (identiek, 2.382.509 bytes) en vlak voor het klaarzetten. `index.html` en twee nieuwe testbestanden. Geen SQL-bestand, geen Edge Function. Wel twee wijzigingen in de inhoud van de database, zie "Database".
+
+**Aanleiding**
+- Gian, 17-12-2026, met een schermafbeelding van een offerte: "Ik mis de tekst dat de beschrijving wat houterig lijkt maar dat dat komt vanwege synchroniteit met de bewerkingen uit de calculatie". Op 13-12-2026 was daarvoor de zin "Hieronder leest u per onderdeel welke werkzaamheden in onze prijs zijn opgenomen." afgesproken (zonder het woord calculatie, keuze Gian) en als bibliotheektekst "Inleiding bij Uit de calculatie" bij Werkzaamheden gezet. Die tekst moest per offerte met de hand in een eigen blok boven het blok "Uit de calculatie" worden gekozen.
+- GEMETEN in `offerte_teksten` op 17-12-2026: de tekst staat er (volgorde 5) en is aangevinkt als standaard voor Particulier, VvE en Zakelijk. Op 13-12 stonden die vinkjes uit; ze zijn daarna aangezet.
+- GEMETEN in `index.html` v4.137.0 (`_offStandaardVariantId`): een nieuwe offerte krijgt door die vinkjes één blok met de inleiding. Wie dat blok in de keuzelijst omzet naar "Uit de calculatie" vervangt de inleiding. AANNAME dat het zo in de offerte van de schermafbeelding is gegaan; welke calculatie het was is niet nagekeken.
+- In dezelfde schermafbeelding: "Waar nodig brengen wij een laag gevelverf aan. Wij brengen een laag gevelverf aan." Hetzelfde dubbel als bij de muurverf van 13-12-2026.
+- Besluit Gian 17-12-2026: "graag" op het voorstel om de zin vast in de app te bouwen en de klantzinnen van gevelverf aan te passen zoals bij muurverf.
+
+**Gewijzigd**
+- Staat in de sectie Werkzaamheden een blok "Uit de calculatie", dan staat de inleidende zin als eigen alinea direct boven dat blok (`_wkcMetInleiding`). Dat geldt voor het voorbeeld, het HTML-document, de PDF (en dus de accordeerlink), de leescontrole en de tekst naar Craft. Ook boven een tekst uit de calculatie die met de hand is aangepast.
+- De zin komt uit de bibliotheek: de tekst bij Werkzaamheden met de naam "Inleiding bij Uit de calculatie" (`_wkcInleiding`; hoofdletters en spaties in de naam maken niet uit). Gian past de zin dus zelf aan bij de offerteteksten.
+- De zin komt er niet als hij al ergens in de sectie staat (in een eigen blok erboven, getypt in een eigen tekst, of in de aangepaste tekst van het blok zelf). Offertes waarin hij met de hand boven het blok is gezet krijgen hem dus niet dubbel.
+- De zin komt er niet als het blok geen tekst oplevert, en niet in een offerte zonder het blok.
+- Er wordt niets opgeslagen: de blokken van de offerte blijven zoals ze zijn, de zin wordt bij het tonen ingevoegd. Het Offerte-blok (het scherm waar je de blokken kiest) is ongewijzigd en toont de zin niet; het voorbeeld wel.
+- De melding "naast de tekst uit de calculatie staat er nog een andere tekst in deze sectie" telt een blok dat alleen de inleidende zin bevat niet meer mee (`_wkcIsInleidingBlok`).
+
+**Terugvalgedrag**
+- Bestaat de bibliotheektekst niet (verwijderd of hernoemd), dan gebruikt de app de vaste zin van 13-12-2026 (`WKC_INLEIDING_VAST`).
+- Bestaat hij wel maar is hij leeg, dan komt er geen zin. Zo zet je hem uit.
+- Gaat er bij het bepalen van de zin iets fout, dan komt het document er zonder zin en staat er een waarschuwing in de browserconsole.
+
+**Database**
+- Geen structuurwijziging.
+- Klantzinnen gevelverf, op 17-12-2026 om 14:36 uur door Claude gewijzigd via de Supabase-koppeling (`execute_sql`) en teruggelezen, voor `Aanbrengen gevelverf`, `Aanbrengen gevelverf Alphaloxan` en `Aanbrengen gevelverf Keim Soldalan`: volledige zin was "Wij brengen een laag gevelverf aan.", is "Wij werken af met een laag gevelverf."; waar nodig was "brengen wij een laag gevelverf aan", is "werken wij bij met gevelverf". Zelfde formulering als bij muurverf (Gian, 13-12-2026). In de schermafbeelding wordt de tekst dan: "Waar nodig werken wij bij met gevelverf. Wij werken af met een laag gevelverf." Geldt direct, in elke versie van de app, voor elke offerte waarvan de link nog niet is gemaakt. Aanpassen kan bij Bewerkingen met het vinkje Klantzinnen tonen.
+- De vinkjes van de bibliotheektekst "Inleiding bij Uit de calculatie" zijn niet aangeraakt.
+
+**Getest**
+- `test_klanttekst_v4.138.0.py`, de opvolger van de test van v4.134.1 (Playwright, de echte `index.html` in Chrome, Supabase nagebootst, v4.137.0 ernaast): 166 controles, 166 goed. Aanroep: `python3 test_klanttekst_v4.138.0.py <index.html v4.138.0> <index.html v4.137.0> <map met bibliotheken>`. Een offerte zonder het blok is letter voor letter gelijk aan v4.137.0 (A3 tot en met A10). Met het blok verschilt het HTML-document alleen in de ene alinea met de zin (A12) en de tekst van de echte PDF alleen in die zin, tussen de kop en het eerste kopje (A12b). Nieuw blok I, 12 controles: vaste zin zonder bibliotheektekst, bibliotheektekst gevolgd en veilig weergegeven, leeg is uit, niet dubbel in document en PDF, plaats direct boven het blok, geen zin zonder blok of zonder tekst, en het document komt er ook als het bepalen van de zin een fout geeft.
+- Tegenproef: dezelfde test op v4.137.0 valt om op 13 punten (A2, A12, A12b, A13, E1, E7 tot en met E10, I1, I3, I7, I8).
+- Nulmeting vooraf: `test_klanttekst_v4.134.1.py` op v4.137.0 gaf 151 van 154 (de drie die v4.134.0 ernaast verwachten); op v4.138.0 vielen er precies vijf bij (A13, E1, E8, E9, E10), alle vijf door de zin.
+- `test_inleiding_v4.138.0.js` (Node, de functies rechtstreeks uit het gepatchte bestand gesneden): 21 controles, 21 goed; op v4.137.0 vallen er 10 om. Aanroep: `node test_inleiding_v4.138.0.js <index.html>`.
+- `node --check` op het scriptblok goed; `<div>` 1614 open en 1617 dicht en 6 scripttags, gelijk aan v4.137.0.
+
+**Niet getest**
+- De echte app met de echte database, de iPad, een echte accordeerlink. De leescontrole (Edge Function) en Craft met de extra zin: de tekst die ernaartoe gaat is getest, de aanroep zelf niet.
+- De andere testsets (opties, onderaannemers, tijd) zijn niet opnieuw gedraaid; deze release raakt die delen niet.
+- De nieuwe klantzinnen van gevelverf zijn in de database teruggelezen, niet in een echte offerte bekeken.
+
+**Bewuste grenzen**
+- De zin hangt aan de naam van de bibliotheektekst. Hernoem je die tekst, dan volgt de app je aanpassingen niet meer en staat de vaste zin op de offerte, zonder melding.
+- Verwijder je de bibliotheektekst, dan komt de vaste zin terug. Uitzetten doe je door de tekst leeg te maken, niet door hem te verwijderen.
+- Uitzetten per offerte kan niet; het is voor alle offertes aan of uit.
+- Zolang de bibliotheektekst als standaard is aangevinkt, begint een nieuwe offerte met een blok met alleen de zin en zonder het blok "Uit de calculatie". Dat is niet veranderd.
+- Een PDF die al bij een accordeerlink hoort verandert niet.
+- De sectie Werkzaamheden in de brief bij een onderhoudsplan doet niet mee.
+
+**Terugvalweg**
+- Terug naar v4.137.0 kan zonder de database aan te raken: de zin staat dan alleen nog waar hij met de hand als blok is gekozen.
+- De klantzinnen van gevelverf terugzetten: bij Bewerkingen, vinkje Klantzinnen tonen, de twee zinnen per bewerking overtypen uit "Database" hierboven.
+
 ## v4.137.0 — Tijd per calculatie: alleen apptijd, zonder doortellen; de app kiest zelf Opname of Uitwerking (2026-12-13)
 
 Gebouwd op v4.136.0, live opgehaald van GitHub op 13-12-2026 om 20:49 uur, opnieuw om 22:03 uur (identiek) en vlak voor het klaarzetten om 22:08 uur (nog v4.136.0).
