@@ -8635,3 +8635,41 @@ Aanleiding, besluit van Gian en de tests staan in de entry van v4.138.0 in `CHAN
 - Terug naar v4.137.0 kan zonder de database aan te raken.
 
 **Getest.** `test_klanttekst_v4.138.0.py` (Playwright in Chrome, 166 controles, tegenproef op v4.137.0 zakt op 13 punten) en `test_inleiding_v4.138.0.js` (Node, 21 controles). Niet getest in de echte app met de echte database; dat doet Gian.
+
+
+## Wat er op 18 december 2026 gedaan is: Yoobi wijkt af, Maud krijgt er een verzameltaak bij op maandag 15:30 (SQL claude_planning_16_yoobi_verzameltaak, geen app-wijziging, geen Edge Function)
+
+**De regel (Gian 18-12-2026).** Staan er projecten in de lijst *Yoobi wijkt af van de planning*, dan krijgt Maud naast de losse taken per project (6-12-2026, planning_14) één verzameltaak met het onderwerp `Yoobi wijkt af van de planning` op de eerstvolgende maandag 15:30. De losse taken per project (maandag 13:30) blijven ongewijzigd.
+
+**Hoe het loopt.** Dezelfde drie triggers als bij planning_14 roepen `herplan_sync_trg` aan. Die doet nu twee dingen na elkaar, elk in een eigen foutblok: eerst `herplan_sync(true)` (de losse taken, ongewijzigd), daarna `yoobi_verzameltaak_sync()`.
+
+| Situatie | Wat `yoobi_verzameltaak_sync()` doet |
+|---|---|
+| Lijst heeft projecten (toestand `open` of `nieuw`; `wacht` telt niet mee), er staat nog geen open verzameltaak | Maakt de taak: bron `eigen`, kenmerk `yoobi-afwijking:<datum van die maandag>`, op naam van maud, maandag 15:30, met melding |
+| Er staat al een open verzameltaak | Werkt alleen het aantal in de notitie bij. Ook een niet afgevinkte van een eerdere maandag blijft de enige; er komt geen tweede naast |
+| Maud vinkte de verzameltaak van deze maandag al af | Niets tot na die maandag 15:30; daarna komt er bij de eerstvolgende wijziging of Yoobi-stand een voor de maandag erna, als de lijst dan nog projecten heeft |
+| Lijst is leeg | Een open verzameltaak krijgt status `vervallen` |
+| De laatste Yoobi-stand is helemaal leeg | Overgeslagen, net als bij `herplan_sync` |
+
+**Wanneer hij loopt.** Alleen als een van de drie triggers vuurt: opslaan in de planning, of een nieuwe Yoobi-stand (dinsdagochtend of *Yoobi verversen*). Er is geen eigen cronjob. Gebeurt er een hele week niets, dan komt er die week ook geen nieuwe verzameltaak; in de praktijk vuurt de dinsdagstand hem.
+
+**Zo tel je het na.**
+
+```sql
+select count(*) from plan_yoobi_afwijkingen() where toestand <> 'wacht';
+select crmtaskid, gepland_op, status, bron_kenmerk, left(notitie, 30)
+  from taken where bron_kenmerk like 'yoobi-afwijking:%' order by gepland_op desc;
+```
+
+Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder `voltooid_op` en met status `actueel`. GEMETEN 18-12-2026 na de eerste run: 17 projecten, één verzameltaak op 21-12-2026 15:30, 17 losse taken ongewijzigd.
+
+**Als het misgaat.**
+- Er komt geen verzameltaak: kijk in de Postgres-log naar `yoobi_verzameltaak_sync`. Met de hand draaien kan: `select yoobi_verzameltaak_sync();` (het antwoord zegt wat hij deed en waarom).
+- Een fout hierin raakt de losse taken niet en het opslaan in de planning gaat altijd door.
+- Terug naar de oude werking: de opdrachten onderaan `sql/claude_planning_16_yoobi_verzameltaak.sql`.
+
+**Getest.** Acht gevallen in één transactie op de echte database, daarna teruggedraaid: bestaande taak overnemen, tweede run verandert niets, aantal bijwerken, al afgevinkt voor dezelfde maandag, nieuwe taak voor de volgende maandag (15:30, melding 14:30 UTC), lege lijst laat vervallen, opnieuw gevuld maakt een nieuwe, en de trigger zelf via `plan_projecten`. Niet getest: of de taak in taken.html bij Maud goed in beeld staat; dat kijkt Gian na.
+
+**Bijzonderheden.** Live gedraaid op 18-12-2026 via de Supabase-koppeling (`apply_migration`, dus wel in `supabase_migrations`). De functie is dicht voor `anon` en `authenticated`. De eerste verzameltaak (21-12-2026) is op 18-12 met de hand gezet en daarna door het SQL-bestand als verzameltaak gemerkt. `p_aantal` in de functie is alleen voor testen.
+
+**Open.** De handleiding in planning.html (hoofdstuk Yoobi verversen) noemt de verzameltaak nog niet.
