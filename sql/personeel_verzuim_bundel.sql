@@ -16,6 +16,8 @@
 --  5. taken_verzuim_afgevinkt: plant alleen de volgende mijlpaal als de
 --     afgevinkte taak een mijlpaal is (bron_kenmerk is een weeknummer).
 --  6. Toelichting van mijlpaal week 6 en week 42 aangevuld.
+--  7. Nieuwe trigger pers_verzuim_verwijderd: een verwijderde ziekmelding
+--     neemt al haar taken mee.
 --
 -- Bronnen voor de teksten: polisblad aanhangsel 11 (17-12-2026), voorwaarden
 -- QL-VOV 2027 en de welkomstmail van Amplio360 (15-12-2026).
@@ -219,6 +221,28 @@ drop trigger if exists pers_verzuim_na_wijziging on public.pers_verzuim;
 create trigger pers_verzuim_na_wijziging
   after insert or update of tot, percentage on public.pers_verzuim
   for each row execute function public.pers_verzuim_na_wijziging();
+
+-- Ziekmelding verwijderd (alleen voor foutieve invoer): alle taken die erbij
+-- hoorden gaan weg, ook de vervallen en afgevinkte. Toegevoegd 18-12-2026 na
+-- de test van Gian: de app zette ze alleen op vervallen en ze bleven staan.
+create or replace function public.pers_verzuim_verwijderd()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+begin
+  -- Een ziekmelding verwijderen is alleen voor foutieve invoer. De taken die
+  -- erbij hoorden, open, vervallen of afgevinkt, gaan dan ook weg.
+  delete from public.taken where bron = 'verzuim' and bron_ref = old.id;
+  return old;
+end;
+$function$;
+
+drop trigger if exists pers_verzuim_verwijderd on public.pers_verzuim;
+create trigger pers_verzuim_verwijderd
+  after delete on public.pers_verzuim
+  for each row execute function public.pers_verzuim_verwijderd();
 
 -- 4. De mijlpalenketen: altijd naar gian, met de regel over de garantie ------
 
