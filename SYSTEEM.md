@@ -8673,3 +8673,43 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 **Bijzonderheden.** Live gedraaid op 18-12-2026 via de Supabase-koppeling (`apply_migration`, dus wel in `supabase_migrations`). De functie is dicht voor `anon` en `authenticated`. De eerste verzameltaak (21-12-2026) is op 18-12 met de hand gezet en daarna door het SQL-bestand als verzameltaak gemerkt. `p_aantal` in de functie is alleen voor testen.
 
 **Open.** De handleiding in planning.html (hoofdstuk Yoobi verversen) noemt de verzameltaak nog niet.
+
+---
+
+## Wat er op 18 december 2026 gedaan is: takenbundel bij ziekmelding, herstel en gewijzigd percentage (SQL personeel_verzuim_bundel, geen app-versie, geen Edge Function)
+
+**Aanleiding.** Per 1-1-2027 loopt de verzuimverzekering als MKB Verzuim-ontzorgverzekering (Quantum Leben via CVB Inkomen, arbodienst Amplio). De voorwaarden QL-VOV 2027 eisen een ziekmelding binnen twee werkdagen (art. 10.1); te laat melden kost uitkering (art. 10.4). De bestaande poortwachterketen in `personeel.html` begon pas bij week 6. Gian, 17 en 18-12-2026: geen losse stappenkaart, maar een takenbundel met uitleg in de notitie, gestart door de registratie van de ziekmelding; alle verzuimtaken altijd naar Gian.
+
+**Hoe de keten werkte tot 18-12 (GEMETEN 17-12-2026 in de database; stond tot vandaag niet in dit document).**
+- Trigger `pers_verzuim_na_wijziging` op `pers_verzuim` (after insert or update of `tot`) riep `pers_verzuim_plan_volgende(id, 0)` aan.
+- `pers_verzuim_plan_volgende` maakt van de eerstvolgende actieve rij in `pers_verzuim_mijlpalen` (week 6, 8, 26, 42, 52, 87) één taak in `taken`: `bron 'verzuim'`, `bron_ref` = id van de ziekmelding, `bron_kenmerk` = het weeknummer, gepland op `van` + week x 7 dagen om 09:00.
+- Trigger `taken_verzuim_afgevinkt` op `taken` plant bij afvinken de volgende mijlpaal.
+- Wordt `pers_verzuim.tot` gevuld, dan gaan alle open verzuimtaken naar `status 'vervallen'`.
+
+**Wat er vandaag is gewijzigd (alles in de database, uitgevoerd door Claude via de Supabase-koppeling als twee migraties; het bestand `personeel_verzuim_bundel.sql` bevat het geheel en is idempotent).**
+
+| Onderdeel | Wat het doet |
+|---|---|
+| Tabel `pers_verzuim_bundel` (nieuw) | De taken die direct klaargezet worden. Kolommen: `code` (pk), `moment` (`start`, `herstel` of `wijziging`), `volgorde`, `titel`, `toelichting`, `werkdagen` (uiterste termijn in werkdagen na de gebeurtenis), `actief`. RLS aan, policy `pers_verzuim_bundel_directie` (`pers_mag_zien()`), gelijk aan `pers_verzuim_mijlpalen`. Vijf rijen: `melden`, `navragen`, `planning` (start), `herstel` (herstel), `percentage` (wijziging). |
+| Functie `pers_werkdag_plus(datum, werkdagen)` (nieuw) | Telt maandag t/m vrijdag. Feestdagen tellen mee als werkdag; dat geeft hooguit een te vroege datum. |
+| Functie `pers_verzuim_plan_bundel(verzuim_id, moment)` (nieuw) | Maakt per actieve rij van dat moment een taak: `bron 'verzuim'`, `bron_ref` = id van de ziekmelding, `bron_kenmerk` = `<moment>:<code>` (bijvoorbeeld `start:melden`), `toegewezen_aan 'gian'`, de uiterste datum in het onderwerp, de toelichting als notitie. Slaat een taak over die al openstaat. Niet aanroepbaar voor `anon`. |
+| Functie `pers_verzuim_na_wijziging` (vervangen) | Nieuwe ziekmelding: eerste mijlpaal plus de startbundel. `tot` gevuld: open taken vervallen, daarna de hersteltaak. `tot` weer leeg: hersteltaak vervalt en de keten gaat verder na de laatst afgevinkte mijlpaal (was: opnieuw vanaf het begin). Ander `percentage` bij een lopende melding: de wijzigtaak. |
+| Trigger `pers_verzuim_na_wijziging` (opnieuw aangemaakt) | Nu `after insert or update of tot, percentage`. Was alleen `tot`; zonder `percentage` kwam de wijzigtaak nooit. |
+| Functie `pers_verzuim_plan_volgende` (vervangen) | Taken gaan altijd naar `gian` (was: `taken_rollen.persoon` van wie registreerde). Notitie krijgt een regel over de poortwachtergarantie (art. 7.6). `aangemaakt_door` valt terug op het account van gian als de ziekmelding geen maker heeft. |
+| Functie `taken_verzuim_afgevinkt` (vervangen) | Plant alleen de volgende mijlpaal als `bron_kenmerk` een getal is. Zonder die controle liep het afvinken van een bundeltaak stuk op de omzetting naar een getal. |
+| `pers_verzuim_mijlpalen` week 6 en 42 | Toelichting aangevuld met de verzekeringsregel (passend werk na zes weken, art. 7.3; aansprakelijke derde melden, art. 10.8). |
+
+**Fout die hiermee ook weg is (GEMETEN 18-12-2026).** `taken_toegewezen_aan_check` staat alleen `gian`, `max`, `maud`, `jens` en `bjorn` toe. De oude functie wees de taak toe aan `taken_rollen.persoon` van de maker; bij het account `administratie` is dat `administratie`. Een ziekmelding die met het administratie-account werd vastgelegd, zou daardoor zijn geweigerd. VERMOEDEN dat dit nooit is opgetreden: `pers_verzuim` had 0 rijen.
+
+**Getest (18-12-2026, in de database, in een blok dat zichzelf terugdraait; er is niets van blijven staan: `pers_verzuim` 0 rijen, `taken` met `bron 'verzuim'` 0 rijen).** Nieuwe melding door het administratie-account: 4 taken bij gian (week 6 plus drie starttaken), termijn vrijdag + 2 werkdagen = dinsdag. Starttaak afvinken: geen fout, geen extra mijlpaal. Week 6 afvinken: week 8 gepland. Bewaren met ongewijzigd percentage: geen taak. Percentage 100 naar 50: één wijzigtaak; daarna naar 25: geen tweede. Herstel: open taken vervallen, hersteltaak erbij. Herstel teruggedraaid: hersteltaak vervalt, week 8 opnieuw (niet week 6). Melding zonder maker: taken op naam van gian. Melding die al afgesloten wordt ingevoerd: geen taken. De vijf functies in de database zijn gelijk aan het bestand (md5 van `prosrc` vergeleken). SQL gevalideerd met pglast.
+
+**Niet getest.** Een echte ziekmelding via `personeel.html` en het zien en afvinken van de taken in `taken.html`.
+
+**Bekend en bewust zo gelaten.**
+- `personeel.html` v0.5.0 toont bij een lopende melding één open taak als "Open taak: week <bron_kenmerk> — ...". Pakt hij een bundeltaak, dan staat er "week start:melden". Alleen de weergave; op te lossen in een volgende versie van `personeel.html` (alle open taken tonen, of alleen die met een getal als kenmerk).
+- De bundelteksten staan in `pers_verzuim_bundel` en zijn nog niet in de app te bewerken. Aanpassen kan in Supabase Studio of via Claude.
+- Wordt een herstel teruggedraaid, dan komen starttaken die door het herstel waren vervallen niet terug.
+- De hersteltaak komt altijd, ook als in de app "Hersteld gemeld op" is ingevuld.
+- De teksten noemen de Verzuimregisseur van Amplio (Petra Dam, 06-14 60 29 63) en de artikelen van QL-VOV 2027. Bij een andere verzekeraar, arbodienst of nieuwe voorwaarden: de vijf rijen en de twee mijlpalen nalopen.
+
+**Terugdraaien.** De vorige versies van de drie vervangen functies staan niet in dit document en niet in het SQL-bestand. Ze horen in de schema-export van de backup van vóór 18-12-2026 te staan **[TE CONTROLEREN]**. Terugdraaien is naar verwachting niet nodig: de tabel `pers_verzuim_bundel` leegmaken of `actief` op false zetten schakelt de bundel uit zonder iets terug te draaien; de keten blijft dan werken.
