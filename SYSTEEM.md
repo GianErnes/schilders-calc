@@ -263,7 +263,7 @@ zelf bestanden lezen en takken en voorstellen (pull requests) maken.
 | Rechten van de app, alleen lezen | Dependabot alerts, administration, commit statuses, merge queues, metadata |
 | Rechten van de app, lezen en schrijven | actions, checks, code, discussions, issues, pull requests, repository creation, repository hooks, workflows |
 | Wat Claude niet kan | een tak verwijderen (GitHub weigert met 403), instellingen van de repo wijzigen |
-| Regel op `main` | "Bescherm main branch" (sinds 15 mei 2026): `main` kan niet verwijderd worden en de geschiedenis kan niet overschreven worden. De beheerder mag die regel omzeilen, en GitHub meldt dat ook voor de toegang van Claude. Rechtstreeks schrijven in `main` is technisch **niet** geblokkeerd |
+| Regel op `main` | "Bescherm main branch" (sinds 15 mei 2026, aangescherpt op 20 december 2026): `main` kan niet verwijderd worden, de geschiedenis kan niet overschreven worden en een wijziging kan alleen via een voorstel (pull request), met 0 verplichte goedkeurders. Niemand mag de regel omzeilen, ook de beheerder niet |
 
 > **De afspraak (besluit Gian, 20 december 2026).** Claude schrijft nooit
 > rechtstreeks in `main`. Elke wijziging komt op een tak die begint met
@@ -281,8 +281,15 @@ zelf bestanden lezen en takken en voorstellen (pull requests) maken.
 > niemand meer rechtstreeks in `main` schrijven, ook Gian niet via "Add
 > files via upload": hij kiest bij het uploaden voor een nieuwe tak met
 > voorstel en keurt dat zelf goed. Gian stelt het slot zelf in; Claude
-> kan dat niet (GETEST op 20 december: GitHub weigert met 403). Of het
-> slot erop staat en werkt: **[TE CONTROLEREN]**. Het slot stopt een
+> kan dat niet (GETEST op 20 december: GitHub weigert met 403). Het slot
+> staat erop sinds 20 december 2026, 12:54 uur: de lijst met
+> uitzonderingen is leeg en GitHub meldt voor de toegang van Claude
+> "omzeilen: nooit" (GELEZEN via de API). Het eerste voorstel is er op
+> 20 december om 13:16 uur doorheen gegaan met de goedkeurknop van Gian
+> (GETEST). Om 13:19 uur heeft Claude, met uitdrukkelijk akkoord van
+> Gian en eenmalig, geprobeerd een lege wijziging rechtstreeks in `main`
+> te zetten. GitHub weigerde met GH013, "Changes must be made through a
+> pull request"; `main` bleef op `612369c` (GETEST). Het slot stopt een
 > vergissing, geen opzet: een voorstel staat op naam van Gian en een
 > verplichte tweede goedkeurder kan daarom niet.
 
@@ -8783,4 +8790,6 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 - Schrijven in `voorraad-app` en `ernes-edge-functions`. Bij de laatste eerst nagaan of er sleutels in de code staan.
 - Dit voorstel is het eerste dat de hele keten doorloopt: tak, voorstel, goedkeuring door Gian, live.
 
-**Besluit Gian, 20 december 2026.** Het slot komt er nu op en wordt dit weekend in gebruik getest. De afspraak voor alle chats staat in het nieuwe bestand `CLAUDE.md`. Nog te doen: Gian stelt het slot in, daarna vastleggen dat het werkt en de markering [TE CONTROLEREN] in 2.1 weghalen.
+**Besluit Gian, 20 december 2026.** Het slot komt er nu op en wordt dit weekend in gebruik getest. De afspraak voor alle chats staat in het nieuwe bestand `CLAUDE.md`.
+
+**Uitgevoerd op 20 december 2026.** Gian heeft om 12:54 uur het slot ingesteld (Settings, Rulesets, "Bescherm main branch": uitzondering voor Repository admin verwijderd, "Require a pull request before merging" aan, 0 goedkeurders). Om 13:16 uur heeft hij voorstel 1 goedgekeurd; `main` ging daarmee van `b92ecc0` naar `612369c`. Daarmee is de hele keten een keer doorlopen: tak, voorstel, goedkeurknop, live. "Automatically delete head branches" staat nog uit (Settings van de repo, General, kopje Pull Requests); takken ruimt Gian tot die tijd zelf op met de knop "Delete branch" onder het voorstel. Om 13:19 uur is het slot bewezen: een rechtstreekse lege wijziging van Claude in `main`, eenmalig en met uitdrukkelijk akkoord van Gian, werd door GitHub geweigerd (GH013). Die proef is geen vrijbrief: de afspraak in `CLAUDE.md` blijft dat een chat dit nooit doet. Nog te testen in gebruik: een upload van Gian via de website, die nu via een nieuwe tak met voorstel moet lopen. Nog te doen: hetzelfde slot en dezelfde afspraak voor `voorraad-app` en `ernes-edge-functions`.
