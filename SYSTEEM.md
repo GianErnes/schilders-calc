@@ -265,12 +265,26 @@ zelf bestanden lezen en takken en voorstellen (pull requests) maken.
 | Wat Claude niet kan | een tak verwijderen (GitHub weigert met 403), instellingen van de repo wijzigen |
 | Regel op `main` | "Bescherm main branch" (sinds 15 mei 2026): `main` kan niet verwijderd worden en de geschiedenis kan niet overschreven worden. De beheerder mag die regel omzeilen, en GitHub meldt dat ook voor de toegang van Claude. Rechtstreeks schrijven in `main` is technisch **niet** geblokkeerd |
 
-> **Afspraak, geen slot.** Claude schrijft nooit rechtstreeks in `main`.
-> Elke wijziging komt op een tak die begint met `claude/`, met een
-> voorstel in gewoon Nederlands. Gian drukt op de goedkeurknop en pas dan
-> staat het live, want alles in `main` wordt direct door GitHub Pages
-> uitgeserveerd. Dat is een werkafspraak: de techniek houdt een
-> rechtstreekse wijziging in `main` op dit moment niet tegen.
+> **De afspraak (besluit Gian, 20 december 2026).** Claude schrijft nooit
+> rechtstreeks in `main`. Elke wijziging komt op een tak die begint met
+> `claude/`, met een voorstel in gewoon Nederlands. Alleen Gian drukt op
+> de goedkeurknop en pas dan staat het live, want alles in `main` wordt
+> direct door GitHub Pages uitgeserveerd. Een chat voegt nooit zelf samen
+> en komt niet aan het slot. De volledige afspraak staat in `CLAUDE.md`
+> in de root van deze repo; elke chat die de repo koppelt krijgt dat
+> bestand te lezen. Wordt de afspraak geschonden, dan trekt Gian de
+> toegang in.
+
+> **Het slot.** Gian heeft op 20 december 2026 besloten dat `main` op
+> slot gaat: "Require a pull request before merging" in de regel
+> "Bescherm main branch", zonder uitzondering voor de beheerder. Dan kan
+> niemand meer rechtstreeks in `main` schrijven, ook Gian niet via "Add
+> files via upload": hij kiest bij het uploaden voor een nieuwe tak met
+> voorstel en keurt dat zelf goed. Gian stelt het slot zelf in; Claude
+> kan dat niet (GETEST op 20 december: GitHub weigert met 403). Of het
+> slot erop staat en werkt: **[TE CONTROLEREN]**. Het slot stopt een
+> vergissing, geen opzet: een voorstel staat op naam van Gian en een
+> verplichte tweede goedkeurder kan daarom niet.
 
 > **Intrekken.** Op GitHub: Settings, Applications, Installed GitHub
 > Apps, Claude, Uninstall (of daar een repository weghalen). Of bij
@@ -8769,4 +8783,4 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 - Schrijven in `voorraad-app` en `ernes-edge-functions`. Bij de laatste eerst nagaan of er sleutels in de code staan.
 - Dit voorstel is het eerste dat de hele keten doorloopt: tak, voorstel, goedkeuring door Gian, live.
 
-**Open besluit.** Of `main` op slot gaat met "Require a pull request before merging" zonder uitzondering voor de beheerder. Dan kan niemand meer rechtstreeks in `main` schrijven, ook Gian niet via "Add files via upload": hij kiest dan bij het uploaden voor een nieuwe tak met voorstel en keurt dat goed.
+**Besluit Gian, 20 december 2026.** Het slot komt er nu op en wordt dit weekend in gebruik getest. De afspraak voor alle chats staat in het nieuwe bestand `CLAUDE.md`. Nog te doen: Gian stelt het slot in, daarna vastleggen dat het werkt en de markering [TE CONTROLEREN] in 2.1 weghalen.
