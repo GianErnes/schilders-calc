@@ -231,7 +231,7 @@ geen tweede GitHub-account in gebruik.
 | Repo | Zichtbaar | Wat erin staat |
 |---|---|---|
 | `schilders-calc` | **openbaar** | de vijf appbestanden, `sql/`, dit document |
-| `schilder-voorraad` | **openbaar** | de voorraad-app |
+| `voorraad-app` | **openbaar** | de voorraad-app (het Supabase-project erachter heet `schilder-voorraad`) |
 | `ernes-edge-functions` | **besloten** | de broncode van de zestien Edge Functions, plus de twee knoppen |
 
 `ernes-edge-functions` is bewust besloten. Daar staat de herbouwset, en
@@ -248,6 +248,41 @@ rijbeveiliging aanstaat en elke tabel een policy heeft.
 > administratie op straat, want de sleutel om binnen te komen staat
 > openbaar in de repo. Dit is de belangrijkste veiligheidsregel van het
 > hele systeem.
+
+**Claude kan in deze repositories schrijven (sinds 20 december 2026).**
+Op het GitHub-account GianErnes is de Claude GitHub App geïnstalleerd,
+met "Only select repositories": `schilders-calc`, `voorraad-app` en
+`ernes-edge-functions`. De koppeling loopt via het Team-account Ernes
+schilders bij Claude (Organisatie-instellingen, Organisatie,
+Git-providers), niet via Gians persoonlijke gratis Claude-account en niet
+via de plug-in "github". Een chat onder dat Team-account kan daarmee
+zelf bestanden lezen en takken en voorstellen (pull requests) maken.
+
+| Wat | Stand op 20 december 2026 |
+|---|---|
+| Rechten van de app, alleen lezen | Dependabot alerts, administration, commit statuses, merge queues, metadata |
+| Rechten van de app, lezen en schrijven | actions, checks, code, discussions, issues, pull requests, repository creation, repository hooks, workflows |
+| Wat Claude niet kan | een tak verwijderen (GitHub weigert met 403), instellingen van de repo wijzigen |
+| Regel op `main` | "Bescherm main branch" (sinds 15 mei 2026): `main` kan niet verwijderd worden en de geschiedenis kan niet overschreven worden. De beheerder mag die regel omzeilen, en GitHub meldt dat ook voor de toegang van Claude. Rechtstreeks schrijven in `main` is technisch **niet** geblokkeerd |
+
+> **Afspraak, geen slot.** Claude schrijft nooit rechtstreeks in `main`.
+> Elke wijziging komt op een tak die begint met `claude/`, met een
+> voorstel in gewoon Nederlands. Gian drukt op de goedkeurknop en pas dan
+> staat het live, want alles in `main` wordt direct door GitHub Pages
+> uitgeserveerd. Dat is een werkafspraak: de techniek houdt een
+> rechtstreekse wijziging in `main` op dit moment niet tegen.
+
+> **Intrekken.** Op GitHub: Settings, Applications, Installed GitHub
+> Apps, Claude, Uninstall (of daar een repository weghalen). Of bij
+> Claude: Organisatie-instellingen, Git-providers, "Verbreek verbinding".
+> Na intrekken kan geen enkele chat meer schrijven; uploaden via de
+> website van GitHub blijft gewoon werken.
+
+> **Waarom dit ertoe doet voor de controleur.** `rolinstructie_controleur.md`
+> staat in `schilders-calc` en stuurt een taak die elke zondag zelfstandig
+> draait en sinds 20 december 2026 de Supabase-koppeling gebruikt. Wie in
+> `main` kan schrijven, bepaalt dus wat die taak doet. De regel "alleen
+> select" staat in dat bestand zelf en is geen technische grens.
 
 **De twee knoppen in `ernes-edge-functions`.** Sinds 27 juli 2026 staan
 daar twee werkstromen onder `.github/workflows/`. Allebei te bedienen via
@@ -8716,3 +8751,22 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 - De teksten noemen de Verzuimregisseur van Amplio (Petra Dam, 06-14 60 29 63) en de artikelen van QL-VOV 2027. Bij een andere verzekeraar, arbodienst of nieuwe voorwaarden: de vijf rijen en de twee mijlpalen nalopen.
 
 **Terugdraaien.** De vorige versies van de drie vervangen functies staan niet in dit document en niet in het SQL-bestand. Ze horen in de schema-export van de backup van vóór 18-12-2026 te staan **[TE CONTROLEREN]**. Terugdraaien is naar verwachting niet nodig: de tabel `pers_verzuim_bundel` leegmaken of `actief` op false zetten schakelt de bundel uit zonder iets terug te draaien; de keten blijft dan werken.
+
+## Wat er op 20 december 2026 gedaan is: Claude kan zelf schrijven in de GitHub-repositories (geen app-wijziging, geen SQL, geen Edge Function)
+
+**Wat er veranderd is.** Gian heeft de GitHub-integratie aangezet voor het Team-account Ernes schilders bij Claude en de Claude GitHub App geïnstalleerd op het GitHub-account GianErnes, voor drie repositories. De stand, de rechten en het intrekken staan in 2.1.
+
+**Gemeten op 20 december 2026.**
+- Vanuit twee chats is `schilders-calc` met schrijfrechten gekoppeld en opgehaald; `main` stond beide keren op `b92ecc0`.
+- Een testtak `claude/test-schrijftoegang` kwam aan op GitHub en `main` bleef ongewijzigd. Claude kon die tak niet verwijderen (403); Gian heeft hem zelf weggehaald.
+- Bij een wijziging van Claude staat "claude" als maker; bij de tak staat Gian als afzender.
+- Op `main` staat sinds 15 mei 2026 de regel "Bescherm main branch" (niet verwijderen, geschiedenis niet overschrijven), met een uitzondering voor de beheerder. Gelezen via de API van GitHub: voor de toegang van Claude geldt die uitzondering ook.
+- "Automatically delete head branches" staat uit; er was nog geen enkel voorstel (pull request) in deze repo.
+- In 2.1 stond de openbare repo van de voorraad-app als `schilder-voorraad`. Dat is de naam van het Supabase-project; de repo heet `voorraad-app`. Verbeterd.
+
+**Nog niet getest.**
+- Of GitHub een rechtstreekse wijziging van Claude in `main` werkelijk doorlaat, en of Claude de geschiedenis kan overschrijven. Bewust niet geprobeerd.
+- Schrijven in `voorraad-app` en `ernes-edge-functions`. Bij de laatste eerst nagaan of er sleutels in de code staan.
+- Dit voorstel is het eerste dat de hele keten doorloopt: tak, voorstel, goedkeuring door Gian, live.
+
+**Open besluit.** Of `main` op slot gaat met "Require a pull request before merging" zonder uitzondering voor de beheerder. Dan kan niemand meer rechtstreeks in `main` schrijven, ook Gian niet via "Add files via upload": hij kiest dan bij het uploaden voor een nieuwe tak met voorstel en keurt dat goed.
