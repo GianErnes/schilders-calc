@@ -251,8 +251,9 @@ rijbeveiliging aanstaat en elke tabel een policy heeft.
 
 **Claude kan in deze repositories schrijven (sinds 20 december 2026).**
 Op het GitHub-account GianErnes is de Claude GitHub App geïnstalleerd,
-met "Only select repositories": `schilders-calc`, `voorraad-app` en
-`ernes-edge-functions`. De koppeling loopt via het Team-account Ernes
+met "Only select repositories": `schilders-calc` en `voorraad-app`.
+`ernes-edge-functions` is op 20 december 2026 om 13:34 uur bewust weer
+weggehaald (zie het blok hieronder). De koppeling loopt via het Team-account Ernes
 schilders bij Claude (Organisatie-instellingen, Organisatie,
 Git-providers), niet via Gians persoonlijke gratis Claude-account en niet
 via de plug-in "github". Een chat onder dat Team-account kan daarmee
@@ -292,6 +293,24 @@ zelf bestanden lezen en takken en voorstellen (pull requests) maken.
 > pull request"; `main` bleef op `612369c` (GETEST). Het slot stopt een
 > vergissing, geen opzet: een voorstel staat op naam van Gian en een
 > verplichte tweede goedkeurder kan daarom niet.
+
+> **`ernes-edge-functions` hoort niet bij de Claude-app (besluit Gian,
+> 20 december 2026).** Op een besloten repo geeft GitHub met het gratis
+> abonnement geen regels op `main` (GELEZEN: "Upgrade to GitHub Pro or
+> make this repository public"), en een slot zou ook de zondagse
+> ophaalknop breken, want die schrijft zelf rechtstreeks in `main`. In
+> die repo staan de twee knoppen, die werken met de sleutel voor het
+> hele Supabase-account, en de Claude-app mag werkstromen wijzigen en
+> starten. Daarom is de repo weggehaald bij de app. GETEST om 13:35
+> uur: lezen en schrijven worden geweigerd (403), de repo staat niet
+> meer in de lijst. Een chat leest de functies via de Supabase-koppeling.
+> Zet deze repo niet terug bij de app zonder dit opnieuw te wegen.
+
+> **`voorraad-app` heeft hetzelfde slot en dezelfde afspraak.** Regel
+> "Protect main", aangescherpt op 20 december 2026 om 13:31 uur: geen
+> uitzonderingen, wijzigen alleen via een voorstel. `CLAUDE.md` staat
+> er sinds 13:33 uur in `main` (voorstel 1 van die repo, goedgekeurd
+> door Gian).
 
 > **Intrekken.** Op GitHub: Settings, Applications, Installed GitHub
 > Apps, Claude, Uninstall (of daar een repository weghalen). Of bij
@@ -8793,3 +8812,8 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 **Besluit Gian, 20 december 2026.** Het slot komt er nu op en wordt dit weekend in gebruik getest. De afspraak voor alle chats staat in het nieuwe bestand `CLAUDE.md`.
 
 **Uitgevoerd op 20 december 2026.** Gian heeft om 12:54 uur het slot ingesteld (Settings, Rulesets, "Bescherm main branch": uitzondering voor Repository admin verwijderd, "Require a pull request before merging" aan, 0 goedkeurders). Om 13:16 uur heeft hij voorstel 1 goedgekeurd; `main` ging daarmee van `b92ecc0` naar `612369c`. Daarmee is de hele keten een keer doorlopen: tak, voorstel, goedkeurknop, live. "Automatically delete head branches" staat nog uit (Settings van de repo, General, kopje Pull Requests); takken ruimt Gian tot die tijd zelf op met de knop "Delete branch" onder het voorstel. Om 13:19 uur is het slot bewezen: een rechtstreekse lege wijziging van Claude in `main`, eenmalig en met uitdrukkelijk akkoord van Gian, werd door GitHub geweigerd (GH013). Die proef is geen vrijbrief: de afspraak in `CLAUDE.md` blijft dat een chat dit nooit doet. Nog te testen in gebruik: een upload van Gian via de website, die nu via een nieuwe tak met voorstel moet lopen. Nog te doen: hetzelfde slot en dezelfde afspraak voor `voorraad-app` en `ernes-edge-functions`.
+
+**Later op 20 december 2026: de andere twee repositories.**
+- `voorraad-app`: Gian heeft om 13:31 uur hetzelfde slot gezet (regel "Protect main") en om 13:33 uur het voorstel met `CLAUDE.md` goedgekeurd; `main` ging van `6e222dd` naar `c19f52d`. GELEZEN via de API: omzeilen kan voor niemand.
+- `ernes-edge-functions`: eerst alle 39 bestanden van de huidige versie doorzocht op de bekende vormen van sleutels en wachtwoorden: niets gevonden, de code haalt geheimen uit de instellingen van Supabase. Beperking: gezocht op patronen en alleen in de huidige versie, niet in de geschiedenis. Daarna heeft Gian de repo om 13:34 uur weggehaald bij de Claude-app (GitHub, Settings van het account, Applications, Claude, Configure). GETEST: toegang geweigerd.
+- Nog open: "Automatically delete head branches" staat in beide openbare repositories uit; een upload van Gian via de website door het slot heen is nog niet gedaan.
