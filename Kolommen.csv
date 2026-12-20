@@ -29,6 +29,9 @@ bewerkingen,volgorde,integer,NO,0
 bewerkingen,created_at,timestamp with time zone,YES,now()
 bewerkingen,updated_at,timestamp with time zone,YES,now()
 bewerkingen,bron,text,YES,'eigen'::text
+bewerkingen,klantzin,text,YES,null
+bewerkingen,klantzin_waar_nodig,text,YES,null
+bewerkingen,klantzin_dekt,uuid,YES,null
 calc_regel_stappen,id,uuid,NO,gen_random_uuid()
 calc_regel_stappen,calc_regel_id,uuid,NO,null
 calc_regel_stappen,bewerking_id,uuid,YES,null
@@ -96,6 +99,7 @@ calculatie_tijd,begin,timestamp with time zone,NO,null
 calculatie_tijd,einde,timestamp with time zone,NO,null
 calculatie_tijd,apparaat,text,YES,null
 calculatie_tijd,aangemaakt,timestamp with time zone,NO,now()
+calculatie_tijd,meting,smallint,YES,1
 calculaties,id,uuid,NO,gen_random_uuid()
 calculaties,naam,text,YES,''::text
 calculaties,klant,text,YES,''::text
@@ -254,6 +258,7 @@ offerte_accorderingen,cijfers,jsonb,YES,null
 offerte_accorderingen,optiekeuze,jsonb,YES,null
 offerte_accorderingen,optie_verwerkt_op,timestamp with time zone,YES,null
 offerte_accorderingen,optie_afhandeling,text,YES,null
+offerte_accorderingen,reservering,jsonb,YES,null
 offerte_controle_log,id,uuid,NO,gen_random_uuid()
 offerte_controle_log,aangemaakt_op,timestamp with time zone,NO,now()
 offerte_controle_log,gebruiker,text,YES,null
@@ -472,6 +477,15 @@ pers_verzuim,afspraken,text,YES,null
 pers_verzuim,aangemaakt_door,uuid,YES,auth.uid()
 pers_verzuim,created_at,timestamp with time zone,NO,now()
 pers_verzuim,updated_at,timestamp with time zone,NO,now()
+pers_verzuim_bundel,code,text,NO,null
+pers_verzuim_bundel,moment,text,NO,null
+pers_verzuim_bundel,volgorde,integer,NO,0
+pers_verzuim_bundel,titel,text,NO,null
+pers_verzuim_bundel,toelichting,text,YES,null
+pers_verzuim_bundel,werkdagen,integer,NO,0
+pers_verzuim_bundel,actief,boolean,NO,true
+pers_verzuim_bundel,created_at,timestamp with time zone,NO,now()
+pers_verzuim_bundel,updated_at,timestamp with time zone,NO,now()
 pers_verzuim_dagen,verzuim_id,uuid,YES,null
 pers_verzuim_dagen,medewerker_id,uuid,YES,null
 pers_verzuim_dagen,pers_medewerker_id,uuid,YES,null
@@ -553,6 +567,38 @@ plan_projecten,contact_aanspreekvorm,text,YES,null
 plan_projecten,contact_achternaam,text,YES,null
 plan_projecten,toon_ondanks_regel,boolean,NO,false
 plan_projecten,onderhoudsplan,boolean,NO,false
+plan_reserveringen,id,uuid,NO,gen_random_uuid()
+plan_reserveringen,calculatie_id,uuid,YES,null
+plan_reserveringen,klant,text,NO,null
+plan_reserveringen,omschrijving,text,NO,''::text
+plan_reserveringen,yoobi_relatienummer,text,YES,null
+plan_reserveringen,soort,text,NO,null
+plan_reserveringen,van,date,NO,null
+plan_reserveringen,tot,date,NO,null
+plan_reserveringen,uren,numeric,NO,null
+plan_reserveringen,verzonden_op,date,NO,null
+plan_reserveringen,vervalt_op,date,NO,null
+plan_reserveringen,akkoord_op,timestamp with time zone,YES,null
+plan_reserveringen,weggehaald_op,timestamp with time zone,YES,null
+plan_reserveringen,weggehaald_door,text,YES,null
+plan_reserveringen,weggehaald_reden,text,YES,null
+plan_reserveringen,aangemaakt_door,text,YES,null
+plan_reserveringen,created_at,timestamp with time zone,NO,now()
+plan_reserveringen,updated_at,timestamp with time zone,NO,now()
+plan_reserveringen_actief,id,uuid,YES,null
+plan_reserveringen_actief,calculatie_id,uuid,YES,null
+plan_reserveringen_actief,klant,text,YES,null
+plan_reserveringen_actief,omschrijving,text,YES,null
+plan_reserveringen_actief,yoobi_relatienummer,text,YES,null
+plan_reserveringen_actief,soort,text,YES,null
+plan_reserveringen_actief,van,date,YES,null
+plan_reserveringen_actief,tot,date,YES,null
+plan_reserveringen_actief,uren,numeric,YES,null
+plan_reserveringen_actief,verzonden_op,date,YES,null
+plan_reserveringen_actief,vervalt_op,date,YES,null
+plan_reserveringen_actief,created_at,timestamp with time zone,YES,null
+plan_reserveringen_actief,toestand,text,YES,null
+plan_reserveringen_actief,akkoord_datum,date,YES,null
 plan_taak_auto_gezien,yoobi_code,text,NO,null
 plan_taak_auto_gezien,gezien_op,timestamp with time zone,NO,now()
 plan_taak_auto_gezien,taken_gemaakt,integer,NO,0
@@ -782,6 +828,9 @@ wp_aandachtspunten,afgehandeld_op,timestamp with time zone,YES,null
 wp_aandachtspunten,afgehandeld_in,uuid,YES,null
 wp_aandachtspunten,created_at,timestamp with time zone,YES,now()
 wp_aandachtspunten,updated_at,timestamp with time zone,YES,now()
+wp_aandachtspunten,km_stand,integer,YES,null
+wp_aandachtspunten,urgentie,text,NO,'beurt'::text
+wp_aandachtspunten,taak_id,text,YES,null
 wp_bijlagen,id,uuid,NO,gen_random_uuid()
 wp_bijlagen,voertuig_id,uuid,NO,null
 wp_bijlagen,logboek_id,uuid,YES,null
@@ -790,6 +839,7 @@ wp_bijlagen,storage_path,text,NO,null
 wp_bijlagen,bestandsnaam,text,YES,''::text
 wp_bijlagen,grootte,bigint,YES,null
 wp_bijlagen,created_at,timestamp with time zone,YES,now()
+wp_bijlagen,aandachtspunt_id,uuid,YES,null
 wp_logboek,id,uuid,NO,gen_random_uuid()
 wp_logboek,voertuig_id,uuid,NO,null
 wp_logboek,soort,text,NO,null
