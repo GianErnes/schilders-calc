@@ -286,8 +286,10 @@ zelf bestanden lezen en takken en voorstellen (pull requests) maken.
 > uitzonderingen is leeg en GitHub meldt voor de toegang van Claude
 > "omzeilen: nooit" (GELEZEN via de API). Het eerste voorstel is er op
 > 20 december om 13:16 uur doorheen gegaan met de goedkeurknop van Gian
-> (GETEST). Niet getest: of GitHub een rechtstreekse wijziging in `main`
-> werkelijk weigert. Het slot stopt een
+> (GETEST). Om 13:19 uur heeft Claude, met uitdrukkelijk akkoord van
+> Gian en eenmalig, geprobeerd een lege wijziging rechtstreeks in `main`
+> te zetten. GitHub weigerde met GH013, "Changes must be made through a
+> pull request"; `main` bleef op `612369c` (GETEST). Het slot stopt een
 > vergissing, geen opzet: een voorstel staat op naam van Gian en een
 > verplichte tweede goedkeurder kan daarom niet.
 
@@ -8790,4 +8792,4 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 
 **Besluit Gian, 20 december 2026.** Het slot komt er nu op en wordt dit weekend in gebruik getest. De afspraak voor alle chats staat in het nieuwe bestand `CLAUDE.md`.
 
-**Uitgevoerd op 20 december 2026.** Gian heeft om 12:54 uur het slot ingesteld (Settings, Rulesets, "Bescherm main branch": uitzondering voor Repository admin verwijderd, "Require a pull request before merging" aan, 0 goedkeurders). Om 13:16 uur heeft hij voorstel 1 goedgekeurd; `main` ging daarmee van `b92ecc0` naar `612369c`. Daarmee is de hele keten een keer doorlopen: tak, voorstel, goedkeurknop, live. "Automatically delete head branches" staat nog uit (Settings van de repo, General, kopje Pull Requests); takken ruimt Gian tot die tijd zelf op met de knop "Delete branch" onder het voorstel. Nog te testen in gebruik: een upload van Gian via de website, die nu via een nieuwe tak met voorstel moet lopen.
+**Uitgevoerd op 20 december 2026.** Gian heeft om 12:54 uur het slot ingesteld (Settings, Rulesets, "Bescherm main branch": uitzondering voor Repository admin verwijderd, "Require a pull request before merging" aan, 0 goedkeurders). Om 13:16 uur heeft hij voorstel 1 goedgekeurd; `main` ging daarmee van `b92ecc0` naar `612369c`. Daarmee is de hele keten een keer doorlopen: tak, voorstel, goedkeurknop, live. "Automatically delete head branches" staat nog uit (Settings van de repo, General, kopje Pull Requests); takken ruimt Gian tot die tijd zelf op met de knop "Delete branch" onder het voorstel. Om 13:19 uur is het slot bewezen: een rechtstreekse lege wijziging van Claude in `main`, eenmalig en met uitdrukkelijk akkoord van Gian, werd door GitHub geweigerd (GH013). Die proef is geen vrijbrief: de afspraak in `CLAUDE.md` blijft dat een chat dit nooit doet. Nog te testen in gebruik: een upload van Gian via de website, die nu via een nieuwe tak met voorstel moet lopen. Nog te doen: hetzelfde slot en dezelfde afspraak voor `voorraad-app` en `ernes-edge-functions`.
