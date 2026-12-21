@@ -8883,3 +8883,21 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 - Terugzetten: versie 7 is de bron van 12-12-2026; opnieuw uitrollen via de Supabase-koppeling zet de oude stand terug.
 
 **Getest.** GETEST 21-12-2026 in Deno 2.9.9 tegen een nagebootste auth, database en verzenddienst, 15 situaties: zonder sessie, met de openbare sleutel, met een verlopen sessie, met een account buiten `taken_rollen` en bij een onbereikbare controle gaat er niets weg en wordt de aanvraag niet gelezen; met een medewerker zijn de mails, logrijen en taak gelijk aan die van versie 7 (ook de steigeraanvraag en een oude app zonder `ontvanger_ids`). In de nabootsing kwam de bibliotheek `supabase-js` uit npm in plaats van esm.sh. GEMETEN na het uitrollen om 14:35 uur: de teruggelezen code is byte voor byte gelijk aan het geteste bestand, en één proefaanroep zonder sessie en met lege inhoud gaf 401; er is geen logrij en geen taak bijgekomen. **In echt gebruik getest** door Gian op 21-12-2026 om 14:50 uur, in Chrome op de iMac: één aanvraag vanuit een calculatie naar een proefbedrijf met zijn eigen adres. Gian meldde dat de mail aankwam en de taak klaarstond. GEMETEN daarna: de aanroep gaf 200, de logrij heeft een verzender die in `taken_rollen` staat, en de opvolgtaak is aangemaakt. **Niet getest in echt gebruik:** een aanvraag met foto's en een aanvraag naar meer dan één bedrijf (wel in de nabootsing).
+
+## Wat er op 21 december 2026 gedaan is: planning-kennisgeving laat alleen nog medewerkers binnen (Edge Function versie 20, geen app-wijziging, geen SQL)
+
+**Aanleiding.** Vervolg op het nalopen van de Edge Functions op 21 december 2026 (stap 2 van de reparaties). Gian zei om 15:06 uur "ga maar verder" op het voorstel.
+
+**Wat er veranderd is.** De functie laat alleen nog een ingelogde medewerker binnen: een geldige sessie van een account dat in `taken_rollen` staat. Tot en met versie 19 volstond elke geldige sessie. De controle staat nu vooraan, voordat de aanvraag gelezen wordt. De naam in `plan_kennisgevingen.door` komt uit dezelfde controle. Aan de mail, de rij in `plan_kennisgevingen` en de contactpersoon op het project is niets gewijzigd; `planning.html` is niet gewijzigd.
+
+**Wat de gebruiker ervan merkt.** Niets, zolang het account in `taken_rollen` staat. GEMETEN 21-12-2026, 15:06 uur: 6 accounts, alle 6 in `taken_rollen`. Is de sessie verlopen, dan toont het venster "Versturen mislukt: Niet ingelogd of de sessie is verlopen. Log opnieuw in en probeer het nog eens." en gaat er geen mail weg.
+
+**Let op bij een nieuw account.** Wie kennisgevingen moet kunnen versturen, moet in `taken_rollen` staan. Een nieuw account zonder rij daar krijgt de melding van 403 hieronder.
+
+**Als het stukgaat.**
+- Melding "Niet ingelogd of de sessie is verlopen" (401) → de pagina verversen, opnieuw inloggen en opnieuw versturen.
+- Melding "Dit account mag geen kennisgevingen versturen" (403) → het account staat niet in `taken_rollen`; Gian zet het erin.
+- Melding "De toegangscontrole is mislukt" (503) → de functie kon de sessie of `taken_rollen` niet nalezen; later opnieuw proberen, en bij herhaling het logboek van de functie bekijken (regels die met "poort:" beginnen).
+- Terugzetten: versie 19 is de bron van 24-11-2026 (v3.6); opnieuw uitrollen via de Supabase-koppeling zet de oude stand terug.
+
+**Getest.** GETEST 21-12-2026 in Deno 2.9.9 tegen een nagebootste auth, database en verzenddienst, 21 situaties (37 controles), versie 19 en 20 naast elkaar: zonder sessie, met de openbare sleutel (oud en nieuw), met een verlopen sessie, met een account buiten `taken_rollen` en bij een onbereikbare controle gaat er niets weg en wordt de aanvraag niet gelezen; met een medewerker zijn de mail, de rij en de contactpersoon gelijk aan die van versie 19 (weekmelding, afsluitmail met merkregel, melding met fase). GEMETEN na het uitrollen om 15:10 uur: de teruggelezen code is gelijk aan het geteste bestand op één regelovergang aan het eind na; de nabootsing is daarna opnieuw gedraaid op de teruggelezen code, met dezelfde uitkomst. Eén proefaanroep zonder sessie en met lege inhoud gaf om 15:11 uur 401 met de melding van de functie zelf; `plan_kennisgevingen` telde ervoor en erna 280 rijen. **Nog niet getest in echt gebruik:** een kennisgeving versturen vanuit de planning.
