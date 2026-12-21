@@ -36,6 +36,31 @@ Gian de schrijftoegang van alle chats in.
    direct en als eerste aan Gian, met wat er gebeurd is. Niet zelf
    herstellen zonder zijn akkoord.
 
+## Veiligheid gaat voor (besluit Gian, 21 december 2026)
+
+Deze repository is openbaar en wordt door geautomatiseerde scanners
+gelezen. Op 18 december 2026 is er op de functies van dit systeem
+gescand. Ga ervan uit dat alles wat hier staat, gelezen wordt door iemand
+die kwaad wil. Bij bouwen gaat veiligheid voor snelheid en voor gemak.
+
+8. **Niets gevoeligs in deze repository.** Geen sleutels, wachtwoorden of
+   tokens (ook niet afgekapt), geen beschrijving van een gat dat open
+   staat of open heeft gestaan, geen lijst van welke functie welk slot
+   heeft, geen uitkomsten van een beveiligingsronde. Dat hoort in de
+   projectkennis van het Claude-project, niet hier. Twijfel je, dan hoort
+   het niet hier.
+9. **Elke nieuwe of gewijzigde Edge Function controleert zelf wie er
+   binnen mag**, op elke route. De openbare sleutel van de app is geen
+   toegangscontrole: die staat in de app-bestanden en is voor iedereen
+   leesbaar. Test na het uitrollen met alleen de openbare sleutel dat de
+   functie weigert, en meld de uitkomst.
+10. **Elke nieuwe tabel heeft RLS aan en geen rechten voor de rol
+    `anon`.** Een databasefunctie die met de rechten van de eigenaar
+    draait (security definer) mag niet door `anon` aanroepbaar zijn,
+    tenzij Gian dat uitdrukkelijk heeft besloten.
+11. **Zie je iets wat open staat, dan meld je het direct aan Gian** en
+    bouw je niet verder aan iets anders tot hij ervan weet.
+
 ## Voor je iets wijzigt
 
 - Haal `main` opnieuw op, vlak voor je de tak maakt. Er kan een andere chat
