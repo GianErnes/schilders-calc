@@ -8817,3 +8817,35 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 - `voorraad-app`: Gian heeft om 13:31 uur hetzelfde slot gezet (regel "Protect main") en om 13:33 uur het voorstel met `CLAUDE.md` goedgekeurd; `main` ging van `6e222dd` naar `c19f52d`. GELEZEN via de API: omzeilen kan voor niemand.
 - `ernes-edge-functions`: eerst alle 39 bestanden van de huidige versie doorzocht op de bekende vormen van sleutels en wachtwoorden: niets gevonden, de code haalt geheimen uit de instellingen van Supabase. Beperking: gezocht op patronen en alleen in de huidige versie, niet in de geschiedenis. Daarna heeft Gian de repo om 13:34 uur weggehaald bij de Claude-app (GitHub, Settings van het account, Applications, Claude, Configure). GETEST: toegang geweigerd.
 - Nog open: "Automatically delete head branches" staat in beide openbare repositories uit; een upload van Gian via de website door het slot heen is nog niet gedaan.
+
+## Wat er op 21 december 2026 gedaan is: de vier Yoobi-functies sturen de beveiligingskop X-Yoobi-Api-Header mee (Edge Functions, geen app-wijziging, geen SQL)
+
+**Aanleiding.** Gian liet de documentatie van de Yoobi API naast onze koppeling leggen (drie pdf's van developer.yoobi.nl van 21-12-2026; de site laat zich niet geautomatiseerd ophalen). De bevindingen staan in de projectkennis, in `Yoobi_API_verkenning_bevindingen.md`, onder "Aanvulling 21-12-2026". Yoobi raadt sinds 1 oktober 2026 aan om bij het inloggen en bij elke aanroep de kop `X-Yoobi-Api-Header` mee te sturen: een eigen code per koppeling die de integratie moet laten doorwerken als Yoobi onder aanval ligt. Aanbevolen, niet verplicht. Gian zei "Doe maar A".
+
+| Onderdeel | Stand na 21-12-2026 |
+|---|---|
+| `fin-werkvoorraad-sync` | functieversie 28 (was 27), Verify JWT uit |
+| `yoobi-backup-sync` | functieversie 11 (was 10), Verify JWT uit |
+| `yoobi-taken-sync` | functieversie 34 (was 33), Verify JWT uit |
+| `yoobi-klant` | functieversie 42 (was 41), Verify JWT aan |
+| Nieuw secret `YOOBI_API_HEADER` | de code van de leeskoppeling; gebruikt door alle vier |
+| Nieuw secret `YOOBI_SCHRIJF_API_HEADER` | de code van de schrijfkoppeling; alleen `yoobi-klant` (e-mailcontrole en relatie aanmaken) |
+
+**Hoe het werkt.** Elke functie heeft een hulpje `yoobiKop()` dat het secret bij elke aanroep leest en de kop toevoegt aan het inloggen (`/yoobioauth2/token`) en aan elke aanroep naar `api.yoobi.nl`. Verder is er niets aan de functies veranderd; de eigen versienamen in de code (`v5`, `0.2.0`, `2026-08-13d`) zijn gelijk gebleven.
+
+**Terugval, twee lagen.**
+- Staat het secret er niet (of is het leeg), dan gaat de kop niet mee en doet de functie precies wat hij deed. Dat is de stand direct na het uitrollen, tot Gian de secrets zet.
+- Mislukt het inloggen bij Yoobi mét de kop (elke fout behalve 429), dan logt de functie de waarschuwing "Yoobi-inloggen met X-Yoobi-Api-Header mislukt" en probeert hij het één keer zonder; de kop blijft dan voor die ronde uit. Een verkeerd overgetikte code legt de koppeling dus niet plat. AANNAME: dat Yoobi een verkeerde code al bij het inloggen weigert. Weigert Yoobi pas bij de aanroepen daarna, dan vangt deze terugval dat niet en is de noodgreep: het secret weghalen.
+
+**Wat Gian nog doet.** In Yoobi de code van beide koppelingen opzoeken (volgens de changelog van Yoobi: Administration, Integrations, Yoobi external links, tabblad External link data, onder de client_secret; de Nederlandse menunamen zijn niet nagekeken) en ze in Supabase als secret zetten (Edge Functions, Secrets). Opnieuw uitrollen is niet nodig. De bron van de vier functies in de besloten repo `ernes-edge-functions` bijwerken met de vier bestanden uit de chat van 21-12-2026.
+
+**Als het stukgaat.**
+- In het logboek van een functie staat "Yoobi-inloggen met X-Yoobi-Api-Header mislukt" → de code in het secret klopt niet met die in Yoobi, of hij is in Yoobi opnieuw gegenereerd. De functie werkt door zonder kop; secret verbeteren.
+- Yoobi-aanroepen falen sinds het zetten van een secret → het secret weghalen; de functie stuurt de kop dan niet meer mee.
+- Helemaal terug: de vorige functieversies (27, 10, 33, 41) opnieuw uitrollen uit `ernes-edge-functions`.
+
+**Getest.** De vier aangepaste bestanden gedraaid in Deno 2.9.9 tegen een nagebootst Yoobi en een nagebootste database, elk in drie situaties: zonder secret (geen kop op enige aanroep, gelijk aan de oude versie), met secret (kop op het inloggen en op elke aanroep; bij `yoobi-klant` de leescode op de leesroutes en de schrijfcode op e-mailcontrole en aanmaken), en met een geweigerde kop (inloggen opnieuw zonder, daarna zonder kop verder). Bij `fin-werkvoorraad-sync` is in die proef alleen het inloggen vastgelegd; het ophalen van de projecten loopt daar op de achtergrond. `deno check` op de twee getypeerde functies. GEMETEN op 21-12-2026 na het uitrollen: de teruggelezen bron van alle vier is byte voor byte gelijk aan het geteste bestand, Verify JWT staat zoals het stond, en alle vier de functies starten en antwoorden.
+
+**Niet getest.** De kop tegen het echte Yoobi: dat kan pas als de secrets staan. De nachtelijke rondes met de nieuwe versies. De schrijfroute van `yoobi-klant` live.
+
+**Volgende stappen, nog niet gebouwd.** De backup van het verouderde `GET /infoOrder` naar `GET /orders/{code}` (eerst één proefaanroep; daarvoor moet het recht GET op `/orders` aan op de leesgebruiker), en `changedSince` in de taken-sync en de backup.
