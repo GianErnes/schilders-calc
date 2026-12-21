@@ -825,7 +825,7 @@ notitie tijdens de opname over. Dit is gekozen en geen vergeten risico.
 | `offerte-leescontrole` | Calc | controleert de offerte op fouten |
 | `offerte-verzenden` | Calc | verstuurt de offerte of het onderhoudsplan |
 | `offerte-wachtrij` | Calc | verstuurt ingeplande offertes uit `offerte_verzendwachtrij` door `offerte-verzenden` aan te roepen (v4.110.0, 6 november 2026) |
-| `onderaannemer-aanvraag` | Calc | offerteaanvraag per mail aan een of meer onderaannemers van één vakgebied (steiger, timmerwerk, glas, installatie, stucwerk en eigen vakgebieden) met foto's, elk bedrijf een eigen mail; ontvangers uit `app_settings.data.onderaannemers`; per mail een logrij in `calculatie_aanvragen`, per aanroep één opvolgtaak; sinds 29-10-2026, versie 7 sinds 12-12-2026 (zie de sectie van 12 december 2026 over onderaannemers) |
+| `onderaannemer-aanvraag` | Calc | offerteaanvraag per mail aan een of meer onderaannemers van één vakgebied (steiger, timmerwerk, glas, installatie, stucwerk en eigen vakgebieden) met foto's, elk bedrijf een eigen mail; ontvangers uit `app_settings.data.onderaannemers`; per mail een logrij in `calculatie_aanvragen`, per aanroep één opvolgtaak; sinds 29-10-2026, versie 7 sinds 12-12-2026 (zie de sectie van 12 december 2026 over onderaannemers), versie 8 sinds 21-12-2026: de functie controleert zelf dat de aanroeper een ingelogde medewerker is (zie de sectie van 21 december 2026 over deze functie) |
 | `reisafstand` | Calc | rijafstand naar het werkadres |
 | `yoobi-klant` | Calc | klantgegevens uit Yoobi lezen; sinds v4.112.0 ook relatie + contactpersoon aanmaken vanuit een boeking (aparte schrijfkoppeling, alleen POST customers/getCustomerByEmail; poort `YOOBI_SCHRIJF_AAN=1`, anders droogloop). Functieversie 38 (08-11-2026): slot `opname_boekingen.yoobi_bezig_op` tegen dubbel aanmaken, status `aangemaakt_niet_teruggeschreven`. Functieversie 41 (01-12-2026): de leesroute `?code=` geeft per contactpersoon ook `voorletters`, `voornaam`, `tussenvoegsel` en `achternaam` los mee; `naam` blijft erbij voor een app van voor v4.132.2 |
 | `yoobi-taken-sync` | Taken | taken en projectnamen uit Yoobi |
@@ -8867,3 +8867,19 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 - Het logboek gaat zeven dagen terug. Slaat de controleur een week over, dan is die week niet meer na te lopen.
 
 **Getest.** De twee logboekvragen zijn op 21 december 2026 in deze vorm gedraaid tegen het live logboek, op één dagvenster (18 op 19 december); beide gaven een leesbare uitkomst. **Niet getest:** de geplande taak zelf met de nieuwe instructie; de eerste ronde is zondag 27 december 2026.
+
+## Wat er op 21 december 2026 gedaan is: onderaannemer-aanvraag controleert zelf wie er aanklopt (Edge Function versie 8, geen app-wijziging, geen SQL)
+
+**Aanleiding.** Uitkomst van het nalopen van de Edge Functions op 21 december 2026. Gian zei om 14:31 uur "Graag" op het voorstel.
+
+**Wat er veranderd is.** De functie laat alleen nog een ingelogde medewerker binnen: een geldige sessie van een account dat in `taken_rollen` staat. Dat wordt gecontroleerd voordat de aanvraag gelezen wordt. De verzender in `calculatie_aanvragen.verstuurd_door` komt uit dezelfde controle en is daardoor altijd gevuld. Aan de mail, de foto's, de logrij en de opvolgtaak is niets gewijzigd; `index.html` is niet gewijzigd.
+
+**Wat de gebruiker ervan merkt.** Is de sessie verlopen, dan toont het venster "Niet ingelogd of de sessie is verlopen. Log opnieuw in en probeer het nog eens." en gaat er geen mail weg.
+
+**Als het stukgaat.**
+- Melding "Niet ingelogd of de sessie is verlopen" (401) → uitloggen, opnieuw inloggen en opnieuw versturen.
+- Melding "Dit account mag geen aanvragen naar onderaannemers versturen" (403) → het account staat niet in `taken_rollen`; Gian zet het erin.
+- Melding "De toegangscontrole is mislukt" (503) → de functie kon de sessie of `taken_rollen` niet nalezen; later opnieuw proberen, en bij herhaling het logboek van de functie bekijken (regels die met "poort:" beginnen).
+- Terugzetten: versie 7 is de bron van 12-12-2026; opnieuw uitrollen via de Supabase-koppeling zet de oude stand terug.
+
+**Getest.** GETEST 21-12-2026 in Deno 2.9.9 tegen een nagebootste auth, database en verzenddienst, 15 situaties: zonder sessie, met de openbare sleutel, met een verlopen sessie, met een account buiten `taken_rollen` en bij een onbereikbare controle gaat er niets weg en wordt de aanvraag niet gelezen; met een medewerker zijn de mails, logrijen en taak gelijk aan die van versie 7 (ook de steigeraanvraag en een oude app zonder `ontvanger_ids`). In de nabootsing kwam de bibliotheek `supabase-js` uit npm in plaats van esm.sh. GEMETEN na het uitrollen om 14:35 uur: de teruggelezen code is byte voor byte gelijk aan het geteste bestand, en één proefaanroep zonder sessie en met lege inhoud gaf 401; er is geen logrij en geen taak bijgekomen. **Niet getest:** een echte aanvraag vanuit een calculatie in de browser; dat doet Gian.
