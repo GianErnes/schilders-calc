@@ -8849,3 +8849,21 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 **Niet getest.** De kop tegen het echte Yoobi: dat kan pas als de secrets staan. De nachtelijke rondes met de nieuwe versies. De schrijfroute van `yoobi-klant` live.
 
 **Volgende stappen, nog niet gebouwd.** De backup van het verouderde `GET /infoOrder` naar `GET /orders/{code}` (eerst één proefaanroep; daarvoor moet het recht GET op `/orders` aan op de leesgebruiker), en `changedSince` in de taken-sync en de backup.
+
+## Wat er op 21 december 2026 gedaan is: de wekelijkse controleur kijkt ook naar toegang en naar het logboek (rolinstructie_controleur.md, geen app-wijziging, geen SQL)
+
+**Aanleiding.** De controleur keek alleen naar de wijzigingen van de afgelopen week in de openbare repo. De code van de Edge Functions zag hij niet, en verkeer van buiten zag hij ook niet. Gian vroeg op 21 december of de controleur daar wekelijks op kan letten en ging akkoord met het voorstel.
+
+**Wat er veranderd is.** `rolinstructie_controleur.md` heeft een nieuwe sectie "Wekelijkse toegangscontrole", die elke ronde draait, ook in een week zonder changelog-entries:
+- onderdeel A: per Edge Function vaststellen dat de functie zelf controleert wie er binnen mag;
+- onderdeel B: het logboek van de afgelopen zeven dagen nalopen op vreemd verkeer.
+
+**De harde regel is aangevuld, niet verruimd naar schrijven.** Naast `select`-queries mag de controleur de lijst en de code van de Edge Functions ophalen en het logboek bevragen. Hij rolt niets uit, wijzigt niets, roept geen functie aan, en leest de kluis en de planner-tabel niet.
+
+**Waar de uitkomst staat.** In het wekelijkse rapport (Claude Doc van Gian). De tabel met de toegangscontrole per functie komt niet in deze repo.
+
+**Als het stukgaat.**
+- Het rapport begint met "logboek niet te lezen" of "functiecode niet te lezen" → de koppeling van de geplande taak mist die leesrechten of was niet bereikbaar; de rest van de ronde is wel gedaan.
+- Het logboek gaat zeven dagen terug. Slaat de controleur een week over, dan is die week niet meer na te lopen.
+
+**Getest.** De twee logboekvragen zijn op 21 december 2026 in deze vorm gedraaid tegen het live logboek, op één dagvenster (18 op 19 december); beide gaven een leesbare uitkomst. **Niet getest:** de geplande taak zelf met de nieuwe instructie; de eerste ronde is zondag 27 december 2026.
