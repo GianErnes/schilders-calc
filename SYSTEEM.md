@@ -8949,7 +8949,7 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 **Wat de gebruiker ervan merkt.** Niets, zolang het account in `taken_rollen` staat (GEMETEN 21-12-2026, 16:19 uur: 6 accounts, alle 6 erin). GEMETEN: alleen `kleur.html` roept de functie aan, geen pagina verwijst naar `kleur.html`, geen geplande taak raakt de functie, en de logtabel telt 3 analyses, alle van 29-09-2026.
 
 **Als het stukgaat.** De app toont de melding in de regel "Analyse mislukt (…)"; een vlak met de hand aanwijzen blijft werken.
-- "Niet ingelogd" → de sessie is verlopen of elders uitgelogd: in de calculatie uitloggen en opnieuw inloggen, daarna `kleur.html` verversen.
+- "Niet ingelogd" → de sessie is verlopen of elders uitgelogd. `kleur.html` heeft een eigen inlog, los van de calculatie (GELEZEN r.476): de pagina verversen en opnieuw aanmelden.
 - "Geen toegang: dit account staat niet in de lijst met medewerkers" → het account staat niet in `taken_rollen`; Gian zet het erin.
 - "De toegangscontrole is mislukt, probeer het later opnieuw" → de functie kon `taken_rollen` niet nalezen; er is geen analyse gestart. Bij herhaling het logboek van de functie bekijken (regels die met "poort:" beginnen).
 - "De AI-dienst gaf status …" → dat ligt niet aan de poort; die is dan al gepasseerd.
