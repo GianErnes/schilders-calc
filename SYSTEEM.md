@@ -9027,3 +9027,30 @@ Is het eerste getal groter dan 0, dan hoort er precies één rij te zijn zonder 
 - Terugzetten: versie 34 opnieuw uitrollen via de Supabase-koppeling, met "Verify JWT" UIT. De bron van versie 34 is op 21-12-2026 als terugvalbestand aan Gian geleverd.
 
 **Getest.** GETEST 21-12-2026 in Deno 2.9.9 tegen een nagebootste auth, database en Yoobi, 14 situaties (23 controles), versie 34 en 35 naast elkaar: met de juiste sleutel in het webadres weigert versie 35 (401, geen ronde gestart) waar versie 34 een ronde startte; met de sleutel in de kop, via de knop met rol alles, bij de zelfaanroep en bij het slot is de uitkomst gelijk aan versie 34; een andere rol, een account buiten `taken_rollen`, een gewiste sessie en de openbare sleutel blijven 401. GEMETEN na het uitrollen (20:47 uur): de teruggelezen code is byte voor byte gelijk aan het geteste bestand; één proefaanroep met een verzonnen sleutel in het webadres gaf 401 en de stand bleef onaangeroerd. **Getest in echt gebruik** door Gian op 21-12-2026: de knop "Yoobi ophalen" in de Takenapp. GEMETEN: antwoord 202 om 20:48:45 uur, zes brokken, "ronde klaar" om 20:53:54 uur met 862 klanten, 0 fouten en 54 weggeschreven taken; de stand staat weer op idle. **Alleen in de nabootsing bewezen:** de zelfaanroep; die komt in het echt pas voor bij meer dan 1.800 klanten in één ronde.
+
+## Wat er op 22 december 2026 gedaan is: offerte-accord stelt grenzen aan naam, bericht en aantal vragen (Edge Function versie 46, geen app-wijziging, geen SQL)
+
+**Aanleiding.** Vervolg op het nalopen van de Edge Functions op 21 december 2026 (stap 4 van de reparaties, de punten die alleen de functie raken). Gian koos op 22-12-2026 om 13:02 uur de grenzen en zei om 13:13 uur "ja" op bouwen en testen.
+
+**Wat er veranderd is.** De functie achter de accordeerpagina (`?accord=…`), waar een klant een offerte, onderhoudsplan of houtrot-opgave bekijkt en erop reageert:
+- Een naam mag maximaal 200 tekens zijn, een opmerking, reden of vraag maximaal 5000 tekens. Langer wordt geweigerd met een zin voor de klant; er wordt niets afgekapt, zodat wat er staat altijd is wat de klant schreef.
+- Via één link kunnen maximaal 20 vragen gesteld worden. Akkoord geven en afwijzen blijven daarna gewoon mogelijk.
+- Een vraag zonder tekst wordt geweigerd.
+- Gaat er aan onze kant iets mis, dan krijgt de bezoeker één algemene zin; wat er precies misging staat in het logboek van de functie.
+
+Aan openen, akkoord, afwijzen, de verloopcontrole, het online kiezen van opties, de mails en `index.html` (v4.138.0) is niets gewijzigd. "Verify JWT" staat aan, zoals het stond.
+
+**Wat de gebruiker ervan merkt.** Niets bij gewoon gebruik. GEMETEN 22-12-2026 op 153 links: de langste naam tot nu toe was 56 tekens, de langste opmerking 512, de langste vraag 550, en het meeste aantal vragen op één link 2.
+
+**Als het stukgaat.** De accordeerpagina toont een weigering als "Versturen mislukt: …".
+- "Uw naam is te lang (maximaal 200 tekens)." of "Uw bericht is te lang (maximaal 5000 tekens). …" → de klant kort zijn tekst in, of belt of mailt.
+- "U heeft via deze link al 20 vragen gesteld. …" → de klant neemt rechtstreeks contact op; akkoord en afwijzen werken nog.
+- "Typ uw vraag." → er is een vraag zonder tekst verstuurd.
+- "Er ging iets mis aan onze kant. Probeer het later opnieuw of neem contact met ons op." → de functie kon de link niet lezen of de reactie niet opslaan. Er is dan niets vastgelegd en geen mail verstuurd. In het logboek van de functie staat een regel die begint met "offerte-accord fout bij", met de plek en de oorzaak.
+- Terugzetten: versie 45 opnieuw uitrollen, met "Verify JWT" AAN. De bron van versie 45 is op 22-12-2026 als terugvalbestand aan Gian geleverd. Aan de gegevens is niets veranderd.
+
+**Hoe er is uitgerold.** Anders dan de functies van 21 december heeft Gian deze versie zelf in het Supabase-dashboard geplakt (22-12-2026, rond 13:29 uur): de werkruimte van Claude mocht de code niet versturen omdat het afzenderadres van de mails erin staat. Reken daar bij een volgende wijziging van deze functie opnieuw op.
+
+**Getest.** GETEST 22-12-2026 in Deno 2.9.9 tegen een nagebootste database, opslag en mailserver, versie 45 en 46 naast elkaar, 78 controles: in 32 bestaande situaties (openen, intern bekijken, verlopen link, akkoord, dubbel akkoord, afwijzen, vraag, onderhoudsplan met en zonder betaalkeuze, houtrot-opgave, en precies op de grenzen 200, 5000 en de 20e vraag) is het antwoord, de opgeslagen rij en de verstuurde mail gelijk aan versie 45; de nieuwe weigeringen slaan niets op en versturen niets. Niet nagebootst: het online kiezen van opties en de PDF-link; die code is niet aangeraakt. GEMETEN na het uitrollen (13:30 uur): de teruggelezen code is gelijk aan het geteste bestand, op de laatste twee regelovergangen na die bij het plakken zijn weggevallen; de nabootsing is opnieuw gedraaid op de teruggelezen code, met dezelfde uitkomst. Eén proefaanroep met een niet-bestaande link en een lege vraag gaf de nieuwe weigering; er is niets opgeslagen. **Getest in echt gebruik** door Gian op 22-12-2026 op een proefofferte naar zijn eigen adres: "werkt allemaal". GEMETEN in het logboek en de tabel: de link is tussen 17:28 en 17:31 uur twee keer geopend, één vraag opgeslagen (17:29 uur), één reactie geweigerd (17:31:13 uur) en het akkoord vastgelegd om 17:31:37 uur, waarna de calculatie op geaccepteerd stond; geen waarschuwing of fout in het logboek van de functie. **Niet in echt gebruik getest:** afwijzen, de knop Zelf bekijken en een verlopen link; die zijn alleen in de nabootsing bewezen en volgen in het gewone gebruik.
+
+**Nog open van stap 4.** Twee punten die `index.html` raken (de knop Zelf bekijken en een terugval bij het maken van een link) komen in een gewone app-levering met eigen versienummer.
