@@ -9072,3 +9072,22 @@ Aan openen, akkoord, afwijzen, de verloopcontrole, het online kiezen van opties,
 - Terugzetten: `index.html` v4.138.0 en `oplevering.html` v0.4.0 uit de geschiedenis van GitHub. Aan de gegevens is niets veranderd.
 
 **Getest.** GETEST 22-12-2026 met `test_accordeerlink_v4.139.0.js` (35 controles, alle goed); zie `CHANGELOG.md`. Test in echt gebruik door Gian volgt na het samenvoegen; de uitkomst komt in de sectie over versie 47 van offerte-accord.
+
+## Wat er op 22 december 2026 gedaan is: Zelf bekijken telt alleen nog stil voor een ingelogde medewerker (Edge Function offerte-accord versie 47, geen app-wijziging, geen SQL)
+
+**Aanleiding.** Sluitstuk van de sectie hierboven over index.html v4.139.0: de app stuurt bij Zelf bekijken de eigen inlog mee, de functie kijkt er nu naar. Besluit Gian 22-12-2026, 18:02 uur: zonder geldige inlog van een medewerker opent de pagina wel, maar telt de opening mee.
+
+**Wat er veranderd is.** offerte-accord behandelt een opening met `intern=1` alleen nog als interne opening (niet geteld, geen seintje "voor het eerst geopend") als er een geldige sessie bij zit van een account dat in `taken_rollen` staat. In elk ander geval opent de pagina gewoon en telt de opening als die van een bezoeker. Zonder `intern=1` wordt er niets nagevraagd; de route van de klant, het reageren en de mails zijn niet gewijzigd. "Verify JWT" staat aan, zoals het stond.
+
+**Wat de gebruiker ervan merkt.** Zelf bekijken werkt stil in de browser waarin je in de calculatie bent ingelogd. Open je een accordeerlink in een privévenster of op een apparaat waar je niet bent ingelogd, dan telt hij mee en komt bij de eerste keer het seintje, ook als `intern=1` in het adres staat. Een nieuw account moet in `taken_rollen` staan om stil te kunnen kijken.
+
+**Als het stukgaat.**
+- Je krijgt een seintje "voor het eerst geopend" van je eigen Zelf bekijken → je was in die browser niet (meer) ingelogd in de calculatie, of je account staat niet in `taken_rollen`. Log in de calculatie opnieuw in en kijk in `taken_rollen`. In het logboek van de functie staat bij een storing van de controle een regel die begint met "intern:".
+- De pagina zelf blijft altijd openen: een mislukte controle weigert niets, ze laat de opening alleen meetellen.
+- Terugzetten: versie 46 opnieuw uitrollen, met "Verify JWT" AAN. De bron van versie 46 is op 22-12-2026 als terugvalbestand aan Gian geleverd. Aan de gegevens is niets veranderd.
+
+**Hoe er is uitgerold.** Door Gian zelf geplakt in het Supabase-dashboard (22-12-2026, 19:47 uur), nadat index.html v4.139.0 live stond en Zelf bekijken daarmee werkte. Die volgorde is nodig: zonder de inlog uit de app zou elke Zelf bekijken meetellen.
+
+**Getest.** GETEST 22-12-2026 in Deno 2.9.9 tegen een nagebootste database, auth-dienst en mailserver, versie 46 en 47 naast elkaar, 73 controles: de klantroute en het reageren zijn gelijk aan versie 46; een medewerker met geldige inlog kijkt stil; alleen de openbare sleutel, geen inlog, een verzonnen sessie, een account buiten `taken_rollen` en een onbereikbare controle tellen mee en de pagina opent in al die gevallen. GEMETEN na het uitrollen: de teruggelezen code is gelijk aan het geteste bestand op de laatste regelovergang na; de nabootsing is opnieuw gedraaid op de teruggelezen code, zelfde uitkomst. **Getest in echt gebruik** door Gian op 22-12-2026 op een proefofferte. GEMETEN in het logboek en de tabel: Zelf bekijken om 19:47 en 19:48 uur kwam binnen met `intern=1` en een ingelogde sessie en werd niet geteld (de link bleef op 0 keer geopend, geen seintje); dezelfde link in een venster zonder inlog om 19:51 uur werd geteld (1 keer geopend) en Gian meldde dat het seintje kwam ("klopt nu"). Daarmee is ook bewezen dat de app van v4.139.0 de inlog meestuurt. **Niet in echt gebruik getest:** `intern=1` in een venster zonder inlog, en een account buiten `taken_rollen`; die zijn alleen in de nabootsing bewezen.
+
+**Hiermee is stap 4 van de reparaties van 21 december 2026 af.**
