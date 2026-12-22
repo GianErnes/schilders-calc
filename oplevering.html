@@ -386,7 +386,7 @@
    (opleveringen, oplever_punten) en een eigen opslagbak
    (oplever-fotos) in hetzelfde Supabase-project.
    ════════════════════════════════════════════════════════ */
-const APP_VERSION = 'v0.4.0';
+const APP_VERSION = 'v0.4.1';
 
 const SUPABASE_URL = 'https://gjcjpigirqbpkjkymbio.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Hwl9kLXKLN6xQ3qoxDjqOw_QgH8ksOQ';
@@ -1265,9 +1265,17 @@ function ymdPlusDagen(n){
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
+/* v0.4.1 — alleen een sterk token. Kan de browser dat niet maken, dan stopt het
+   versturen met een melding en komt er geen link. */
 function maakToken(){
-  if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/-/g, '') + Date.now().toString(36);
-  return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const c = window.crypto;
+  if (c && c.randomUUID) return c.randomUUID().replace(/-/g, '') + Date.now().toString(36);
+  if (c && c.getRandomValues) {
+    const b = new Uint8Array(16);
+    c.getRandomValues(b);
+    return Array.from(b, x => x.toString(16).padStart(2, '0')).join('') + Date.now().toString(36);
+  }
+  throw new Error('deze browser kan geen veilige link maken; gebruik een actuele versie van Chrome, Edge, Safari of Firefox');
 }
 
 /* Het bevroren beeld van de opgave voor de accordeerlink. offerte-accord en

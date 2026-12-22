@@ -1,5 +1,16 @@
 # Changelog Oplevering
 
+## v0.4.1 — Accordeerlink alleen met een sterk token (2026-12-22)
+Gebouwd op v0.4.0, live opgehaald van GitHub op 22-12-2026 om 17:40 uur. Hoort bij `index.html` v4.139.0.
+
+### Wat er verandert
+- *Opgave versturen* maakt het token van de accordeerlink alleen nog uit de sterke bron van de browser (`maakToken`). Kan de browser dat niet, dan stopt het versturen met de melding "deze browser kan geen veilige link maken" en komt er geen link en geen mail. De vorm van het token is ongewijzigd; bestaande links blijven werken.
+- Verder niets gewijzigd. Bij gewoon gebruik merk je hier niets van.
+
+### Getest
+- GETEST 22-12-2026 met `test_accordeerlink_v4.139.0.js`: parse-test, versienummer, het token met en zonder `randomUUID`, en de fout zonder sterke bron.
+- Nog te testen in echt gebruik: één houtrot-opgave versturen naar een eigen adres.
+
 ## v0.4.0 — Opgave versturen met accordeerlink
 Stap 3 van de houtrot-opgave. Onder de totalen staat nu de groene knop *Opgave versturen*. Die bouwt de PDF, zet hem in de bak `accord-pdf`, maakt een accordeerlink aan (rij in `offerte_accorderingen` met `oplevering_id`, zonder calculatie; `sql/houtrot_03_accord.sql`) en mailt de klant via de Edge Function `offerte-verzenden` (v4.91.0) met de knop "Opgave bekijken en akkoord geven". De klant geeft akkoord op de Calc-pagina (`?accord=TOKEN`), en `offerte-accord` (v4.91.0) zet de opgave dan op akkoord of afgewezen; dat zie je terug in de status-pil.
 

@@ -9054,3 +9054,21 @@ Aan openen, akkoord, afwijzen, de verloopcontrole, het online kiezen van opties,
 **Getest.** GETEST 22-12-2026 in Deno 2.9.9 tegen een nagebootste database, opslag en mailserver, versie 45 en 46 naast elkaar, 78 controles: in 32 bestaande situaties (openen, intern bekijken, verlopen link, akkoord, dubbel akkoord, afwijzen, vraag, onderhoudsplan met en zonder betaalkeuze, houtrot-opgave, en precies op de grenzen 200, 5000 en de 20e vraag) is het antwoord, de opgeslagen rij en de verstuurde mail gelijk aan versie 45; de nieuwe weigeringen slaan niets op en versturen niets. Niet nagebootst: het online kiezen van opties en de PDF-link; die code is niet aangeraakt. GEMETEN na het uitrollen (13:30 uur): de teruggelezen code is gelijk aan het geteste bestand, op de laatste twee regelovergangen na die bij het plakken zijn weggevallen; de nabootsing is opnieuw gedraaid op de teruggelezen code, met dezelfde uitkomst. Eén proefaanroep met een niet-bestaande link en een lege vraag gaf de nieuwe weigering; er is niets opgeslagen. **Getest in echt gebruik** door Gian op 22-12-2026 op een proefofferte naar zijn eigen adres: "werkt allemaal". GEMETEN in het logboek en de tabel: de link is tussen 17:28 en 17:31 uur twee keer geopend, één vraag opgeslagen (17:29 uur), één reactie geweigerd (17:31:13 uur) en het akkoord vastgelegd om 17:31:37 uur, waarna de calculatie op geaccepteerd stond; geen waarschuwing of fout in het logboek van de functie. **Niet in echt gebruik getest:** afwijzen, de knop Zelf bekijken en een verlopen link; die zijn alleen in de nabootsing bewezen en volgen in het gewone gebruik.
 
 **Nog open van stap 4.** Twee punten die `index.html` raken (de knop Zelf bekijken en een terugval bij het maken van een link) komen in een gewone app-levering met eigen versienummer.
+
+## Wat er op 22 december 2026 gedaan is: Zelf bekijken stuurt de eigen inlog mee en een accordeerlink krijgt alleen een sterk token (index.html v4.139.0, oplevering.html v0.4.1, geen SQL)
+
+**Aanleiding.** Vervolg op het nalopen van de Edge Functions op 21 december 2026 (stap 4, de twee punten die de app raken). Gian koos op 22-12-2026 om 18:02 uur voor alle drie de plekken en zei "bouw door".
+
+**Wat er veranderd is.**
+- De knop Zelf bekijken (in het venster Accordeerlink en op de Onderhoudsplan-tab) opent de klantpagina zoals altijd. De klantpagina leest dan de inlog van de calculatie uit dezelfde browser en stuurt die mee naar de Edge Function offerte-accord. Een klant die zijn link opent, stuurt niets extra mee; voor hem verandert er niets.
+- De klantpagina meldt vóór het versturen als een naam (meer dan 200 tekens) of bericht (meer dan 5000 tekens) te lang is. De grenzen zijn dezelfde als in offerte-accord.
+- Een nieuwe accordeerlink (offerte, onderhoudsplan, houtrot-opgave) krijgt zijn token alleen nog uit de sterke bron van de browser. Kan de browser dat niet, dan komt er geen link.
+
+**Wat de gebruiker ervan merkt.** Bij gewoon gebruik niets.
+
+**Als het stukgaat.**
+- Zelf bekijken toont "Deze link werkt niet" → de klantpagina kon de offerte niet ophalen. Kijk in het logboek van offerte-accord. De inlog kan het niet zijn: wordt die geweigerd, dan vraagt de pagina het vanzelf nog een keer op als bezoeker.
+- Bij het maken van een link staat "Deze browser kan geen veilige link maken." (in de oplever-app: "deze browser kan geen veilige link maken") → een actuele versie van Chrome, Edge, Safari of Firefox gebruiken. Er is dan geen link gemaakt en geen mail verstuurd.
+- Terugzetten: `index.html` v4.138.0 en `oplevering.html` v0.4.0 uit de geschiedenis van GitHub. Aan de gegevens is niets veranderd.
+
+**Getest.** GETEST 22-12-2026 met `test_accordeerlink_v4.139.0.js` (35 controles, alle goed); zie `CHANGELOG.md`. Test in echt gebruik door Gian volgt na het samenvoegen; de uitkomst komt in de sectie over versie 47 van offerte-accord.

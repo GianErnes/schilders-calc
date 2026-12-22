@@ -1,3 +1,26 @@
+## v4.139.0 — Accordeerlink: Zelf bekijken stuurt de eigen inlog mee, de klantpagina meldt een te lange tekst vooraf, en een link alleen met een sterk token (2026-12-22)
+
+Gebouwd op v4.138.0, live opgehaald van GitHub op 22-12-2026 om 12:54 uur, opnieuw om 17:40 uur en vlak voor het maken van de tak (alle drie v4.138.0). `index.html`, `oplevering.html` (v0.4.1, zie `CHANGELOG_oplevering.md`) en een nieuw testbestand. Geen SQL. De Edge Function offerte-accord krijgt hierna een eigen, kleine versie (47); die staat in `SYSTEEM.md` zodra ze live is.
+
+**Aanleiding**
+- Vervolg op het nalopen van de Edge Functions van 21-12-2026 (stap 4, de twee punten die de app raken). Besluiten Gian 22-12-2026, 18:02 uur: alle drie de plekken waar een link wordt gemaakt aanpakken, de grens op de klantpagina vooraf melden, en "bouw door".
+
+**Gewijzigd**
+- **Zelf bekijken.** De knop opent de klantpagina met `intern=1`, zoals altijd. Nieuw: de klantpagina leest dan de inlog van de calculatie uit dezelfde browser (`_accordInternSessie`) en stuurt die mee naar offerte-accord. Wordt die inlog niet aangenomen (antwoord 401), dan vraagt de pagina het nog één keer op als gewone bezoeker, zodat ze altijd opent. Zonder `intern=1` wordt de inlog niet gelezen: voor een klant verandert er niets.
+- **Grenzen op de klantpagina.** Een naam van meer dan 200 tekens of een opmerking, reden of vraag van meer dan 5000 tekens wordt vóór het versturen gemeld, met dezelfde zin als de server geeft. Er wordt niets afgekapt.
+- **Token van een nieuwe link.** Offertelink en planlink maken hun token nu op één plek (`_accordNieuwToken`), alleen uit de sterke bron van de browser. Kan de browser dat niet, dan komt er geen link en staat er "Deze browser kan geen veilige link maken." De vorm van het token is ongewijzigd; bestaande links blijven werken.
+
+**Wat de gebruiker ervan merkt**
+- Bij gewoon gebruik niets. Zelf bekijken werkt als altijd in de browser waarin je in de calculatie bent ingelogd.
+
+**Getest**
+- GETEST 22-12-2026 met `test_accordeerlink_v4.139.0.js` (node 22, 35 controles, alle goed): parse-test van beide bestanden; versienummers; het token met en zonder `randomUUID` en zonder sterke bron; het lezen van de inlog (ingelogd, niet ingelogd, bibliotheek ontbreekt, fout); het ophalen op de klantpagina (klant, Zelf bekijken met en zonder inlog, inlog geweigerd, onbekende link); de grenzen (200 en 201, 5000 en 5001, bestaande meldingen ongewijzigd).
+- AANNAME, alleen in echt gebruik te bewijzen: dat een verlopen inlog bij het lezen vanzelf ververst wordt. Gebeurt dat niet, dan vangt de tweede aanroep het op en opent de pagina als voor een bezoeker.
+- **Nog te testen in echt gebruik door Gian:** Zelf bekijken op een proefofferte; een nieuwe accordeerlink maken voor een offerte en voor een onderhoudsplan.
+
+**Terugdraaien**
+- `index.html` v4.138.0 terugzetten (de vorige versie in de geschiedenis van GitHub). Er is niets aan de gegevens veranderd.
+
 ## v4.138.0 — Werkzaamheden uit de calculatie: de inleidende zin staat vanzelf boven het blok (2026-12-17)
 
 Gebouwd op v4.137.0, live opgehaald van GitHub op 17-12-2026 om 14:33 uur en opnieuw om 14:38 uur (identiek, 2.382.509 bytes) en vlak voor het klaarzetten. `index.html` en twee nieuwe testbestanden. Geen SQL-bestand, geen Edge Function. Wel twee wijzigingen in de inhoud van de database, zie "Database".

@@ -2550,8 +2550,9 @@
 
   <section class="panel active" id="dashboard">
     <div class="intro intro-collapsible collapsed" id="introBlock">
-      <h2 onclick="document.getElementById('introBlock').classList.toggle('collapsed')" style="cursor:pointer; user-select:none;"><span class="intro-caret">▸</span> Welkom bij v4.138.0</h2>
+      <h2 onclick="document.getElementById('introBlock').classList.toggle('collapsed')" style="cursor:pointer; user-select:none;"><span class="intro-caret">▸</span> Welkom bij v4.139.0</h2>
       <div class="intro-body">
+        <p><strong>🔗 Accordeerlink: Zelf bekijken en de klantpagina (v4.139.0).</strong> Drie kleine dingen rond de accordeerlink. <strong>Zelf bekijken</strong> stuurt voortaan je eigen inlog mee: bekijk je een link in de browser waarin je in de calculatie bent ingelogd, dan telt dat niet als opening door de klant. Open je dezelfde link in een privévenster of op een apparaat waar je niet bent ingelogd, dan telt hij wel mee. Op de <strong>klantpagina</strong> hoort de klant het nu vóór het versturen als zijn naam (meer dan 200 tekens) of bericht (meer dan 5000 tekens) te lang is; er wordt niets afgekapt. En een nieuwe accordeerlink, voor een offerte of een onderhoudsplan, wordt alleen nog gemaakt als de browser een sterk token kan maken; anders komt er een melding en geen link. In de praktijk merk je daar niets van.</p>
         <p><strong>📄 Inleidende zin boven de werkzaamheden uit de calculatie (v4.138.0).</strong> Staat bij Werkzaamheden het blok "Uit de calculatie", dan zet de app er vanzelf de zin uit de bibliotheektekst "Inleiding bij Uit de calculatie" boven, in het voorbeeld, het document en de PDF. Staat die zin al in de sectie, dan komt hij er niet nog een keer. De zin pas je aan bij de offerteteksten; maak je hem leeg, dan vervalt hij.</p>
         <p><strong>⏱ Tijd per calculatie meet alleen nog apptijd, zonder doortellen (v4.137.0).</strong> De teller loopt van aanraking tot aanraking en stopt bij je laatste tik of toets. De tien minuten die er na elke laatste aanraking bij kwamen zijn weg: een calculatie openen en kijken kost geen tijd meer, en een venster dat open blijft staan telt niet. Zit er tussen twee aanrakingen hooguit <strong>5 minuten</strong>, dan telt die tijd mee; een langere stilte telt niet. <strong>Opname of Uitwerking kiest de app zelf</strong>: op de iPad is je eerste bezoek aan een calculatie Opname, en zodra je 45 minuten niets aan die calculatie hebt gedaan is alles daarna Uitwerking, ook op de iPad. Op de iMac is het altijd Uitwerking. De knoppen gebruik je alleen nog voor de uitzondering, zoals een tweede bezoek bij de klant; je tik geldt tot een stilte van 45 minuten. De tijden van vóór vandaag zijn omgerekend (de tien minuten per blok eraf) en vallen dus lager uit dan je gewend was; in de database staan ze nog zoals ze gemeten zijn. Het getal is <em>apptijd</em>: lopen, meten en praten bij de klant zonder de iPad aan te raken zit er niet in, reistijd ook niet. Vereist SQL (<code>tijd_03_meting.sql</code>), die staat al in de database.</p>
         <p><strong>📨 Aanvraag onderaannemer: meer bedrijven per vakgebied, stukadoor erbij en eigen vakgebieden (v4.136.0).</strong> Onder Instellingen, bij <strong>Onderaannemers</strong>, staat nu per vakgebied een lijst: met <em>+ Bedrijf</em> zet je er zoveel bedrijven in als je wilt (een tweede en derde timmerbedrijf, een tweede glaszetter). <strong>Stukadoor</strong> is er als vijfde vakgebied bij, en onderaan voeg je zelf een vakgebied toe dat nog ontbreekt. Je steigerbouwer staat er al in. In het venster <em>Aanvraag onderaannemer</em> kies je het vakgebied en vink je aan welke bedrijven de aanvraag krijgen; per bedrijf zie je of het voor deze calculatie al is aangeschreven. Elk bedrijf krijgt een eigen mail met zijn eigen naam in de aanhef, ze zien elkaar niet. De aanhef staat daarom niet meer in het tekstvak. Bij één bedrijf dat nog niets kreeg staat het vinkje al aan; bij meer bedrijven vink je zelf aan. Na het versturen blijft het venster open, zodat je door kunt naar het volgende vakgebied; foto's en een zelf aangepaste tekst blijven staan. Per verzending komt er één opvolgtaak, met alle aangeschreven bedrijven erin. <strong>Vereist</strong> de nieuwe versie van de Edge Function <code>onderaannemer-aanvraag</code> (staat al live). Geen SQL.</p>
@@ -4173,7 +4174,7 @@ Hout binnen;Gronden;m²;6;0,10</div>
 // ============================================================
 // VERSIE — één plek voor alle UI-versie-displays
 // ============================================================
-const APP_VERSION = 'v4.138.0';
+const APP_VERSION = 'v4.139.0';
 // v4.64.0 - Alleen dit account mag de Calculatie-app gebruiken. Andere accounts
 // worden bij inloggen of sessieherstel direct weer uitgelogd (zie _showApp).
 // Dit is een controle in de app, geen database-beveiliging: de policies op de
@@ -4596,6 +4597,7 @@ const MATERIAAL_GROEPEN = [
 // v3.18.0 — Versie-geschiedenis: 1-regel highlights per versie sinds v3.8.
 // Newest first. Bij elke nieuwe versie 1 regel BOVENAAN toevoegen.
 const RELEASE_HIGHLIGHTS = [
+  { v: '4.139.0', d: '2026-12-22', h: 'Accordeerlink: Zelf bekijken stuurt de eigen inlog mee; de klantpagina meldt vooraf een te lange naam (200) of bericht (5000); een link wordt alleen gemaakt met een sterk token, anders een melding en geen link.' },
   { v: '4.138.0', d: '2026-12-17', h: 'Werkzaamheden uit de calculatie: de inleidende zin (bibliotheektekst "Inleiding bij Uit de calculatie") staat vanzelf boven het blok, in voorbeeld, document en PDF; niet dubbel als hij er al staat, en weg als je de tekst leegmaakt. Geen databasewijziging.' },
   { v: '4.137.0', d: '2026-12-13', h: 'Tijd per calculatie meet alleen apptijd: de teller stopt bij de laatste aanraking (geen 10 minuten doortellen meer), een stilte tot 5 minuten telt mee. Opname of Uitwerking kiest de app zelf: iPad eerste bezoek = Opname, na 45 minuten stilte Uitwerking; iMac altijd Uitwerking. Oude tijden zijn omgerekend. Vereist SQL: tijd_03_meting.sql (kolom meting).' },
   { v: '4.136.0', d: '2026-12-12', h: 'Aanvraag onderaannemer: onder Instellingen een lijst met zoveel bedrijven per vakgebied als je wilt, Stukadoor als vijfde vakgebied en eigen vakgebieden erbij; in het venster vink je per vakgebied de bedrijven aan, elk krijgt een eigen mail met eigen aanhef, het venster blijft open voor het volgende vakgebied en er komt één opvolgtaak per verzending. Nieuwe versie van Edge Function onderaannemer-aanvraag.' },
@@ -30421,6 +30423,37 @@ body { margin:0; background:#fff; -webkit-text-size-adjust:100%; }
    ===================================================================== */
 const ACCORD_FN_URL = SUPABASE_URL + '/functions/v1/offerte-accord';
 
+// v4.139.0 — het token van een accordeerlink, op één plek. Alleen de sterke bron van de
+// browser. Is die er niet, dan geeft dit null en maakt de aanroeper geen link.
+function _accordNieuwToken() {
+  try {
+    const c = window.crypto;
+    if (c && c.randomUUID) return c.randomUUID().replace(/-/g, '') + Date.now().toString(36);
+    if (c && c.getRandomValues) {
+      const b = new Uint8Array(16);
+      c.getRandomValues(b);
+      return Array.from(b, x => x.toString(16).padStart(2, '0')).join('') + Date.now().toString(36);
+    }
+  } catch (e) {}
+  return null;
+}
+// v4.139.0 — grenzen op de klantpagina, gelijk aan die van de Edge Function offerte-accord.
+const ACCORD_MAX_NAAM = 200;
+const ACCORD_MAX_NOTITIE = 5000;
+// v4.139.0 — Zelf bekijken (?intern=1): de inlog van de calculatie uit deze browser. De klantpagina
+// start zonder inlog; alleen bij intern=1 wordt de bewaarde sessie gelezen. Geen sessie of een
+// fout: null, en de pagina opent dan als voor een gewone bezoeker.
+async function _accordInternSessie() {
+  try {
+    if (!window.supabase || !window.supabase.createClient) return null;
+    const cl = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    const res = await cl.auth.getSession();
+    const s = res && res.data && res.data.session;
+    return (s && s.access_token) ? s.access_token : null;
+  } catch (e) { return null; }
+}
 function _accordHeaders() {
   return {
     'apikey': SUPABASE_KEY,
@@ -30623,7 +30656,12 @@ async function _accordPaginaTonen(token) {
   let res;
   try {
     const _internOpen = (() => { try { return new URLSearchParams(location.search).get('intern') === '1'; } catch (e) { return false; } })(); // v4.14.0
-    const r = await fetch(ACCORD_FN_URL + '?token=' + encodeURIComponent(token) + (_internOpen ? '&intern=1' : ''), { headers: _accordHeaders() });
+    // v4.139.0 — bij Zelf bekijken gaat de eigen inlog mee. Wordt die niet aangenomen (401),
+    // dan nog één keer zoals een gewone bezoeker, zodat de pagina altijd opent.
+    const _accUrl = ACCORD_FN_URL + '?token=' + encodeURIComponent(token) + (_internOpen ? '&intern=1' : '');
+    const _internTk = _internOpen ? await _accordInternSessie() : null;
+    let r = await fetch(_accUrl, { headers: _internTk ? Object.assign(_accordHeaders(), { 'Authorization': 'Bearer ' + _internTk }) : _accordHeaders() });
+    if (_internTk && r.status === 401) r = await fetch(_accUrl, { headers: _accordHeaders() });
     res = await r.json();
     if (!r.ok || res.error) throw new Error(res.error || ('HTTP ' + r.status));
   } catch (e) {
@@ -30874,6 +30912,9 @@ async function _accordVerstuur(root, token, mode, form, melding, submit, opts) {
   const naam = (form.querySelector('#acNaam') ? form.querySelector('#acNaam').value : '').trim();
   const notitie = (form.querySelector('#acNotitie') ? form.querySelector('#acNotitie').value : '').trim();
   if ((mode === 'akkoord' || mode === 'afkeuren') && !naam) { alert('Vul uw naam in.'); return; }
+  // v4.139.0 — dezelfde grenzen en zinnen als de server; hier vóór het versturen. Niets wordt afgekapt.
+  if (naam.length > ACCORD_MAX_NAAM) { alert('Uw naam is te lang (maximaal ' + ACCORD_MAX_NAAM + ' tekens).'); return; }
+  if (notitie.length > ACCORD_MAX_NOTITIE) { alert('Uw bericht is te lang (maximaal ' + ACCORD_MAX_NOTITIE + ' tekens). Kort het in of neem contact met ons op.'); return; }
   // v4.51.0 — verplichte betaalkeuze op een plan met betaalmodel beide; dezelfde
   // zin als de servermelding zodat de klant nooit twee verschillende teksten ziet.
   let betaalkeuze = null;
@@ -32924,9 +32965,14 @@ async function _accordNieuweLink(c, body, supersede) {
     try { const cij = _berekenOfferteCijfers(c); if (cij) bedrag = cij.totaalIncl; } catch (e) {}
   }
 
-  let token;
-  if (window.crypto && crypto.randomUUID) token = crypto.randomUUID().replace(/-/g, '') + Date.now().toString(36);
-  else token = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  // v4.139.0 — alleen een sterk token. Kan de browser dat niet maken, dan komt er geen link.
+  let token = _accordNieuwToken();
+  if (!token) {
+    body.innerHTML = '<h3>\ud83d\udd17 Accordeerlink</h3>'
+      + '<p class="acb-fout">Deze browser kan geen veilige link maken.</p>'
+      + '<p class="acb-sub">Er is geen link gemaakt. Gebruik een actuele versie van Chrome, Edge, Safari of Firefox.</p>';
+    return;
+  }
 
   // v3.79.0 — het bevroren document als echte PDF (zelfde opbouw als de knop
   // "Offerte + bijlagen") in de bak accord-pdf zetten. De klantpagina toont die PDF.
@@ -33437,9 +33483,14 @@ async function _ohpAccordNieuweLink(plan, calc, body, invoer) {
   // hieronder is het bevroren document. Voor oude planlinks zonder PDF blijft de knop
   // "PDF alsnog maken uit de momentopname" (v4.62.0) werken; nieuwe hebben hem niet nodig.
 
-  let token;
-  if (window.crypto && crypto.randomUUID) token = crypto.randomUUID().replace(/-/g, '') + Date.now().toString(36);
-  else token = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  // v4.139.0 — alleen een sterk token. Kan de browser dat niet maken, dan komt er geen link.
+  let token = _accordNieuwToken();
+  if (!token) {
+    body.innerHTML = '<h3>\ud83d\udd17 Accordeerlink</h3>'
+      + '<p class="acb-fout">Deze browser kan geen veilige link maken.</p>'
+      + '<p class="acb-sub">Er is geen link gemaakt. Gebruik een actuele versie van Chrome, Edge, Safari of Firefox.</p>';
+    return;
+  }
 
   // v4.61.0 — raster-PDF maken en in de besloten bak zetten (zelfde route als de offerte,
   // r. _accordNieuweLink).
