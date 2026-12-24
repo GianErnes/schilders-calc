@@ -9091,3 +9091,24 @@ Aan openen, akkoord, afwijzen, de verloopcontrole, het online kiezen van opties,
 **Getest.** GETEST 22-12-2026 in Deno 2.9.9 tegen een nagebootste database, auth-dienst en mailserver, versie 46 en 47 naast elkaar, 73 controles: de klantroute en het reageren zijn gelijk aan versie 46; een medewerker met geldige inlog kijkt stil; alleen de openbare sleutel, geen inlog, een verzonnen sessie, een account buiten `taken_rollen` en een onbereikbare controle tellen mee en de pagina opent in al die gevallen. GEMETEN na het uitrollen: de teruggelezen code is gelijk aan het geteste bestand op de laatste regelovergang na; de nabootsing is opnieuw gedraaid op de teruggelezen code, zelfde uitkomst. **Getest in echt gebruik** door Gian op 22-12-2026 op een proefofferte. GEMETEN in het logboek en de tabel: Zelf bekijken om 19:47 en 19:48 uur kwam binnen met `intern=1` en een ingelogde sessie en werd niet geteld (de link bleef op 0 keer geopend, geen seintje); dezelfde link in een venster zonder inlog om 19:51 uur werd geteld (1 keer geopend) en Gian meldde dat het seintje kwam ("klopt nu"). Daarmee is ook bewezen dat de app van v4.139.0 de inlog meestuurt. **Niet in echt gebruik getest:** `intern=1` in een venster zonder inlog, en een account buiten `taken_rollen`; die zijn alleen in de nabootsing bewezen.
 
 **Hiermee is stap 4 van de reparaties van 21 december 2026 af.**
+
+## Wat er op 24 december 2026 gedaan is: een regel eerst alleen benoemen, het verfsysteem later (index.html v4.140.0, geen SQL)
+
+**Aanleiding.** Gian wil bij de opname soms alleen een regel benoemen en meten, en op kantoor het verfsysteem erbij zetten. Tot v4.139.0 kon een regel in de app alleen ontstaan door een verfsysteem te kiezen. Besluiten Gian 24-12-2026, 15:03 uur: de keuze komt in de bestaande keuzelijst, en een offerte wordt geblokkeerd zolang zo'n regel aan staat.
+
+**Wat er veranderd is.**
+- Achter "+ Verfsysteem toevoegen" staat bovenaan "Nog geen verfsysteem, alleen benoemen". Dat maakt een rij in `calc_regels` zonder `systeem_id`, met lege `systeem_naam`, `systeem_eenheid` m² en zonder rijen in `calc_regel_stappen`.
+- Zo'n regel draagt het label "nog geen verfsysteem" en kost € 0. Met "🔄 kies verfsysteem" komt het systeem erbij; naam, hoeveelheid, toeslag en meetstaat blijven. Rekent het gekozen systeem in een andere eenheid en zijn er metingen, dan volgt de hoeveelheid de meetstaat in die eenheid en noemt de melding het nieuwe totaal.
+- Zolang een regel zonder verfsysteem meetelt (aan, of bij een optie), maakt de app geen offerte, geen PDF, geen Yoobi-offerte en geen accordeerlink. De melding noemt de regels.
+
+**Geen wijziging in de database, geen Edge Function, geen cronjob.** De kolommen lieten dit al toe (gemeten 24-12-2026). De eerste regels van dit soort zijn op 17-12-2026 door Claude rechtstreeks in de database gezet (calculaties Versteeg en Trost).
+
+**Bewust niet.** Een regie-offerte wordt niet tegengehouden. Het onderhoudsplan heeft dit vangnet niet: een regel zonder verfsysteem telt daar voor € 0 mee.
+
+**Als het stukgaat.**
+- "Er kan nog geen offerte gemaakt worden" met een lijst regels → die regels hebben geen verfsysteem. Kies er een met 🔄 in de Calculatie-tab, of zet de regel uit. Op 24-12-2026 gold dit voor 14 regels in "Versteeg | Binnenwerk" en voor geen andere calculatie.
+- Wordt een offerte geweigerd terwijl elke regel een systeem lijkt te hebben → zoek in de Calculatie-tab naar het label "nog geen verfsysteem", ook in onderdelen die een optie voor de klant zijn. In de database: `select * from calc_regels where systeem_id is null and coalesce(systeem_naam,'') = ''`.
+- Een regel toont "onbekend systeem" in plaats van het label → die heeft wel bewerkingen maar geen systeemnaam. Dat hoort de app niet te kunnen maken; geef hem met 🔄 een systeem.
+- Terugzetten: `index.html` v4.139.0 uit de geschiedenis van GitHub. Regels zonder verfsysteem die intussen zijn gemaakt blijven bestaan en werken in v4.139.0 zoals de regels van 17-12: ze tonen "onbekend systeem", kosten € 0 en houden een offerte niet tegen.
+
+**Getest.** GETEST 24-12-2026 met `test_regel_zonder_systeem_v4.140.0.js` (79 controles, alle goed); zie `CHANGELOG.md`. Niet getest in de browser of op de iPad; test in echt gebruik door Gian volgt na het uploaden.

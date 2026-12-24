@@ -770,6 +770,8 @@
   .opt-tag.is-basis { background:#eeeae0; color:#5b5440; font-weight:600; }
   .opt-tag.is-vervangen { background:#fdeccb; color:#7a4a00; }
   .opt-tag.is-fout { background:#fbdcdc; color:#8a1c1c; }
+  .geen-sys-tag { display:inline-block; font-size:0.66rem; font-weight:700; letter-spacing:0.04em; padding:0.1rem 0.5rem; border-radius:999px; background:#fdeccb; color:#7a4a00; white-space:nowrap; }
+  .geen-sys-hint { font-size:0.8rem; color:#7a4a00; background:#fdf5e3; border-left:3px solid #e0a030; padding:0.45rem 0.6rem; margin:0.3rem 0; }
   .opt-volgt { display:block; font-size:0.66rem; color:var(--ink-soft); }
   .opt-tabel { width:100%; border-collapse:collapse; font-size:0.82rem; margin-top:0.4rem; }
   .opt-tabel th { text-align:left; font-size:0.68rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--ink-soft); border-bottom:1px solid var(--border); padding:0.25rem 0.4rem; }
@@ -2550,8 +2552,9 @@
 
   <section class="panel active" id="dashboard">
     <div class="intro intro-collapsible collapsed" id="introBlock">
-      <h2 onclick="document.getElementById('introBlock').classList.toggle('collapsed')" style="cursor:pointer; user-select:none;"><span class="intro-caret">▸</span> Welkom bij v4.139.0</h2>
+      <h2 onclick="document.getElementById('introBlock').classList.toggle('collapsed')" style="cursor:pointer; user-select:none;"><span class="intro-caret">▸</span> Welkom bij v4.140.0</h2>
       <div class="intro-body">
+        <p><strong>🏷️ Een regel eerst alleen benoemen, het verfsysteem later (v4.140.0).</strong> Sta je bij de klant en weet je het verfsysteem nog niet, dan hoef je er geen meer te kiezen. Tik op <strong>+ Verfsysteem toevoegen</strong> en kies bovenaan <strong>Nog geen verfsysteem, alleen benoemen</strong>. Je krijgt een regel met alleen een naam; de hoeveelheid vul je in of meet je in de Meetstaat. De regel draagt het label <em>nog geen verfsysteem</em> en kost zolang € 0. Op kantoor zet je het systeem erbij met <strong>🔄 kies verfsysteem</strong>; naam, hoeveelheid, toeslag en meetstaat blijven staan. Kies je dan een systeem dat per strekkende meter of per stuk rekent, dan tellen de maten in die eenheid en noemt de melding het nieuwe totaal: kijk de maten dan na. <strong>Vangnet:</strong> zolang een regel die aan staat (of bij een optie hoort) geen verfsysteem heeft, maakt de app geen offerte, geen PDF en geen accordeerlink, en zegt hij welke regels het zijn. Zet zo'n regel uit als hij niet in de offerte hoort. Een regie-offerte (kosten als tekst) gaat wel door. Het onderhoudsplan heeft dit vangnet niet. Geen SQL, geen Edge Function.</p>
         <p><strong>🔗 Accordeerlink: Zelf bekijken en de klantpagina (v4.139.0).</strong> Drie kleine dingen rond de accordeerlink. <strong>Zelf bekijken</strong> stuurt voortaan je eigen inlog mee: bekijk je een link in de browser waarin je in de calculatie bent ingelogd, dan telt dat niet als opening door de klant. Open je dezelfde link in een privévenster of op een apparaat waar je niet bent ingelogd, dan telt hij wel mee. Op de <strong>klantpagina</strong> hoort de klant het nu vóór het versturen als zijn naam (meer dan 200 tekens) of bericht (meer dan 5000 tekens) te lang is; er wordt niets afgekapt. En een nieuwe accordeerlink, voor een offerte of een onderhoudsplan, wordt alleen nog gemaakt als de browser een sterk token kan maken; anders komt er een melding en geen link. In de praktijk merk je daar niets van.</p>
         <p><strong>📄 Inleidende zin boven de werkzaamheden uit de calculatie (v4.138.0).</strong> Staat bij Werkzaamheden het blok "Uit de calculatie", dan zet de app er vanzelf de zin uit de bibliotheektekst "Inleiding bij Uit de calculatie" boven, in het voorbeeld, het document en de PDF. Staat die zin al in de sectie, dan komt hij er niet nog een keer. De zin pas je aan bij de offerteteksten; maak je hem leeg, dan vervalt hij.</p>
         <p><strong>⏱ Tijd per calculatie meet alleen nog apptijd, zonder doortellen (v4.137.0).</strong> De teller loopt van aanraking tot aanraking en stopt bij je laatste tik of toets. De tien minuten die er na elke laatste aanraking bij kwamen zijn weg: een calculatie openen en kijken kost geen tijd meer, en een venster dat open blijft staan telt niet. Zit er tussen twee aanrakingen hooguit <strong>5 minuten</strong>, dan telt die tijd mee; een langere stilte telt niet. <strong>Opname of Uitwerking kiest de app zelf</strong>: op de iPad is je eerste bezoek aan een calculatie Opname, en zodra je 45 minuten niets aan die calculatie hebt gedaan is alles daarna Uitwerking, ook op de iPad. Op de iMac is het altijd Uitwerking. De knoppen gebruik je alleen nog voor de uitzondering, zoals een tweede bezoek bij de klant; je tik geldt tot een stilte van 45 minuten. De tijden van vóór vandaag zijn omgerekend (de tien minuten per blok eraf) en vallen dus lager uit dan je gewend was; in de database staan ze nog zoals ze gemeten zijn. Het getal is <em>apptijd</em>: lopen, meten en praten bij de klant zonder de iPad aan te raken zit er niet in, reistijd ook niet. Vereist SQL (<code>tijd_03_meting.sql</code>), die staat al in de database.</p>
@@ -4174,7 +4177,7 @@ Hout binnen;Gronden;m²;6;0,10</div>
 // ============================================================
 // VERSIE — één plek voor alle UI-versie-displays
 // ============================================================
-const APP_VERSION = 'v4.139.0';
+const APP_VERSION = 'v4.140.0';
 // v4.64.0 - Alleen dit account mag de Calculatie-app gebruiken. Andere accounts
 // worden bij inloggen of sessieherstel direct weer uitgelogd (zie _showApp).
 // Dit is een controle in de app, geen database-beveiliging: de policies op de
@@ -4597,6 +4600,7 @@ const MATERIAAL_GROEPEN = [
 // v3.18.0 — Versie-geschiedenis: 1-regel highlights per versie sinds v3.8.
 // Newest first. Bij elke nieuwe versie 1 regel BOVENAAN toevoegen.
 const RELEASE_HIGHLIGHTS = [
+  { v: '4.140.0', d: '2026-12-24', h: 'Een regel eerst alleen benoemen: bovenaan de lijst van + Verfsysteem toevoegen staat "Nog geen verfsysteem, alleen benoemen". Het systeem zet je er later bij met 🔄; naam, hoeveelheid en meetstaat blijven. Zolang een regel die meetelt geen verfsysteem heeft, komt er geen offerte, PDF of accordeerlink. Geen SQL.' },
   { v: '4.139.0', d: '2026-12-22', h: 'Accordeerlink: Zelf bekijken stuurt de eigen inlog mee; de klantpagina meldt vooraf een te lange naam (200) of bericht (5000); een link wordt alleen gemaakt met een sterk token, anders een melding en geen link.' },
   { v: '4.138.0', d: '2026-12-17', h: 'Werkzaamheden uit de calculatie: de inleidende zin (bibliotheektekst "Inleiding bij Uit de calculatie") staat vanzelf boven het blok, in voorbeeld, document en PDF; niet dubbel als hij er al staat, en weg als je de tekst leegmaakt. Geen databasewijziging.' },
   { v: '4.137.0', d: '2026-12-13', h: 'Tijd per calculatie meet alleen apptijd: de teller stopt bij de laatste aanraking (geen 10 minuten doortellen meer), een stilte tot 5 minuten telt mee. Opname of Uitwerking kiest de app zelf: iPad eerste bezoek = Opname, na 45 minuten stilte Uitwerking; iMac altijd Uitwerking. Oude tijden zijn omgerekend. Vereist SQL: tijd_03_meting.sql (kolom meting).' },
@@ -6431,6 +6435,12 @@ function _offCijfersVoorDocument(c, cfg) {
   if (regie && !_offKostenTekst(cfg).trim()) {
     alert('De sectie "Kosten als tekst (regie)" staat aan maar heeft nog geen tekst. Kies een tekst of zet de sectie uit.');
     return null;
+  }
+  // v4.140.0 — geen offerte met een prijs zolang een regel die meetelt geen verfsysteem heeft
+  // (besluit Gian 24-12-2026). Een regie-offerte toont geen prijs en gaat wel door.
+  if (!regie) {
+    const _gs = _geenSysStopTekst(c);
+    if (_gs) { alert(_gs); return null; }
   }
   let cij = null;
   try { cij = _berekenOfferteCijfers(c); } catch (e) { if (!regie) throw e; cij = null; }
@@ -20081,6 +20091,7 @@ function _kenOfferteNummerToe(c) {
 function printOfferteYoobi() {
   const c = data.calc;
   if (!c) return;
+  { const _gs = _geenSysStopTekst(c); if (_gs) { alert(_gs); return; } }   // v4.140.0
   const sett = _activeSettings(c);
   const datum = new Date().toLocaleDateString('nl-NL', { day:'numeric', month:'long', year:'numeric' });
 
@@ -22419,17 +22430,15 @@ function _allCalcRegels() {
 function _calcRegelLabel(r, ctx) {
   // Build human-readable label for a calc-regel in the meetstaat dropdown
   const naam = (r.naam || '').trim();
-  const sys = r.systeemNaam || '?';
+  const sys = r.systeemNaam || (_regelZonderSysteem(r) ? 'nog geen verfsysteem' : '?');
   const eenheid = r.systeemEenheid || '';
   const onderdeel = ctx ? ctx.odNaam : '';
   return `${onderdeel} · ${naam || sys} (${eenheid})`;
 }
-function _meetstaatRijTotaal(ms) {
-  // Returns { eenheid, totaal } based on the calc-regel referenced
-  const ctx = _allCalcRegels().find(x => x.regel.id === ms.calcRegelId);
-  if (!ctx) return { eenheid: '?', totaal: 0 };
-  const r = ctx.regel;
-  const eenheid = r.systeemEenheid || 'm²';
+// v4.140.0 - het rekenwerk van een meetrij staat los van de regel, zodat ook is uit te
+// rekenen wat een rij oplevert in een andere eenheid (eerste systeemkeuze op een regel
+// die alleen benoemd was). _meetstaatRijTotaal rekent ongewijzigd via deze functie.
+function _meetstaatRijTotaalMet(ms, eenheid) {
   const hM = (ms.hCm || 0) / 100;
   const bM = (ms.bCm || 0) / 100;
   const aant = ms.aantal || 0;
@@ -22445,7 +22454,24 @@ function _meetstaatRijTotaal(ms) {
     totaal = hM * bM * aant;
   }
   totaal = totaal * factor;
-  return { eenheid, totaal };
+  return totaal;
+}
+function _meetstaatRijTotaal(ms) {
+  // Returns { eenheid, totaal } based on the calc-regel referenced
+  const ctx = _allCalcRegels().find(x => x.regel.id === ms.calcRegelId);
+  if (!ctx) return { eenheid: '?', totaal: 0 };
+  const r = ctx.regel;
+  const eenheid = r.systeemEenheid || 'm²';
+  return { eenheid, totaal: _meetstaatRijTotaalMet(ms, eenheid) };
+}
+// Som van de meetrijen van een regel alsof die regel in `eenheid` rekent. Zelfde regels
+// als _meetstaatSomVoorRegel: alleen rijen die aan staan, en dezelfde afronding.
+function _meetstaatSomMet(regelId, eenheid) {
+  if (!data.calc || !data.calc.meetstaat) return 0;
+  const som = data.calc.meetstaat
+    .filter(ms => ms.calcRegelId === regelId && _msIsAan(ms))
+    .reduce((sum, ms) => sum + _meetstaatRijTotaalMet(ms, eenheid), 0);
+  return _afrondCent(data.calc) ? _r2(som) : som;
 }
 function _meetstaatSomVoorRegel(regelId) {
   // Sum totals for all meetstaat-rows belonging to this calc-regel
@@ -25120,6 +25146,7 @@ function _pctVeldCheck(el) {
 function renderRegel(hgId, odId, r) {
   // Use snapshot data — no more lookups in bibliotheek
   const sysNaam = r.systeemNaam || '<em>onbekend systeem</em>';
+  const geenSys = _regelZonderSysteem(r);   // v4.140.0 — alleen benoemd, verfsysteem volgt met 🔄
   const eenheid = r.systeemEenheid || '—';
   // Sync: als meetstaat-rijen, override hoeveelheid in object zelf VOORDAT we totalen berekenen
   const msAantal = _meetstaatAantalVoorRegel(r.id);
@@ -25219,10 +25246,10 @@ function renderRegel(hgId, odId, r) {
   const caretHtml = heeftStappen
     ? `<span class="regel-caret" onclick="toggleRegelStappen('${r.id}')" title="${(r.stappen||[]).length} bewerking${(r.stappen||[]).length===1?'':'en'} tonen of verbergen">&#9660;</span>`
     : '';
-  return `<div class="calc-regel-wrap ${actiefR?'':'is-inactief'} ${msAllesUit?'is-ms-uit':''} ${r.optieId?'is-optie':''} ${stappenOpen?'stappen-open':''}" id="rw_${r.id}">
+  return `<div class="calc-regel-wrap ${actiefR?'':'is-inactief'} ${msAllesUit?'is-ms-uit':''} ${r.optieId?'is-optie':''} ${stappenOpen?'stappen-open':''}${geenSys?' is-geen-sys':''}" id="rw_${r.id}">
     <div class="calc-regel">
       <div class="regel-kop-naam">${caretHtml}<input value="${r.naam||''}" placeholder="Locatie/omschrijving"${(r.optieId && r.alternatiefVoor) ? ' title="Naam van de optie: dit is ook de titel op de offerte"' : ''} onchange="updReg('${hgId}','${odId}','${r.id}','naam',this.value)"></div>
-      <div class="systeem-naam">${_optRegelVinkHtml(hgId, odId, r, actiefR)}<strong>${sysNaam}</strong>${_optRegelTagHtml(hgId, odId, r)} <span style="color:var(--muted); font-size:0.7rem;">(${r.systeemOndergrond || '?'})</span> <button class="btn-secondary btn btn-sm" onclick="openWisselSysModal('${hgId}','${odId}','${r.id}')" title="Verfsysteem van deze regel wisselen (naam, hoeveelheid, toeslag en meetstaat blijven)" style="margin-left:0.3rem; padding:0 0.35rem;">🔄</button><button class="btn-secondary btn btn-sm" onclick="openStToepModal('${hgId}','${odId}','${r.id}')" title="Bewerkingen van deze regel (percentages, materialen, verbruik) toepassen op andere regels met hetzelfde verfsysteem in deze calculatie" style="margin-left:0.2rem; padding:0 0.35rem;"><span class="kopieer-ico">⧉</span></button></div>
+      <div class="systeem-naam">${_optRegelVinkHtml(hgId, odId, r, actiefR)}${geenSys ? '<span class="geen-sys-tag" title="Deze regel kost nu € 0. Zolang het verfsysteem ontbreekt kan er geen offerte gemaakt worden.">nog geen verfsysteem</span>' : `<strong>${sysNaam}</strong>`}${_optRegelTagHtml(hgId, odId, r)}${geenSys ? '' : ` <span style="color:var(--muted); font-size:0.7rem;">(${r.systeemOndergrond || '?'})</span>`} <button class="btn-secondary btn btn-sm" onclick="openWisselSysModal('${hgId}','${odId}','${r.id}')" title="${geenSys ? 'Verfsysteem kiezen voor deze regel' : 'Verfsysteem van deze regel wisselen'} (naam, hoeveelheid, toeslag en meetstaat blijven)" style="margin-left:0.3rem; padding:0 0.35rem;">🔄${geenSys ? ' kies verfsysteem' : ''}</button>${geenSys ? '' : `<button class="btn-secondary btn btn-sm" onclick="openStToepModal('${hgId}','${odId}','${r.id}')" title="Bewerkingen van deze regel (percentages, materialen, verbruik) toepassen op andere regels met hetzelfde verfsysteem in deze calculatie" style="margin-left:0.2rem; padding:0 0.35rem;"><span class="kopieer-ico">⧉</span></button>`}</div>
       <div>${hoeveelHtml}</div>
       <div><input type="number" step="5" value="${r.toeslag||0}" onchange="updReg('${hgId}','${odId}','${r.id}','toeslag',parseFloat(this.value))" title="Toeslag voor staat (matig=15, slecht=30)"> <span style="color:var(--muted); font-size:0.7rem;">% staat</span></div>
       <div class="regel-stats">
@@ -25234,8 +25261,8 @@ function renderRegel(hgId, odId, r) {
     <div class="regel-stappen">
       <div class="regel-stappen-titel">Bewerkingen in deze regel <span style="color:var(--muted); font-weight:400;">— wijzigingen blijven binnen deze calculatie</span></div>
       ${_optRegelHintHtml(r, _optVs)}
-      ${stappenHtml || '<div style="color:var(--muted); font-size:0.78rem; padding:0.4rem 0;"><em>Geen bewerkingen.</em></div>'}
-      <div class="regel-stap-add">${addStepSelect}</div>
+      ${geenSys ? '<div class="geen-sys-hint">Deze regel heeft nog geen verfsysteem en kost nu € 0. Kies er een met <strong>🔄 kies verfsysteem</strong> hierboven; naam, hoeveelheid, toeslag en meetstaat blijven staan. Zolang het ontbreekt kan er geen offerte gemaakt worden.</div>' : (stappenHtml || '<div style="color:var(--muted); font-size:0.78rem; padding:0.4rem 0;"><em>Geen bewerkingen.</em></div>')}
+      ${geenSys ? '' : `<div class="regel-stap-add">${addStepSelect}</div>`}
       ${(r.stappen && r.stappen.length) ? (() => {
         // Per-eenheid totalen op basis van snapshot (hoeveelheid=1, toeslag=0)
         const perEenheid = calcRegelTotalen({ ...r, hoeveelheid: 1, toeslag: 0 });
@@ -25874,12 +25901,87 @@ async function delReg(hgId, odId, rId) {
   renderCalcStructuur();
 }
 
+// v4.140.0 — REGEL EERST ALLEEN BENOEMEN, VERFSYSTEEM LATER
+// Aanleiding (Gian 24-12-2026): bij de opname soms alleen de regel benoemen en meten,
+// en op kantoor met 🔄 het verfsysteem erbij zetten. Zo'n regel heeft geen systeem-id,
+// geen systeemnaam en geen bewerkingen, en kost dus € 0. Een regel waarvan het systeem
+// later uit de bibliotheek is verwijderd valt hier NIET onder: die heeft zijn naam en
+// bewerkingen nog (gemeten 24-12-2026: 8 zulke regels in één calculatie).
+function _regelZonderSysteem(r) {
+  return !!r && !r.systeemId && !String(r.systeemNaam || '').trim() && !(r.stappen && r.stappen.length);
+}
+// Alle regels zonder verfsysteem die in een offerte terecht kunnen komen: de regel en
+// alles erboven staat aan, of hoort bij een optie (die kan door de keuze van de klant
+// aan gaan). Geeft { hg, od, r, pad } terug, in de volgorde van de calculatie.
+function _geenSysRegels(c) {
+  const uit = [];
+  if (!c || !c.hoofdgroepen) return uit;
+  const telt = x => _isActief(x) || !!x.optieId;
+  c.hoofdgroepen.forEach(hg => {
+    if (!telt(hg)) return;
+    (hg.onderdelen || []).forEach(od => {
+      if (!telt(od)) return;
+      (od.regels || []).forEach(r => {
+        if (!telt(r) || !_regelZonderSysteem(r)) return;
+        const optie = !!(r.optieId || od.optieId || hg.optieId);
+        uit.push({ hg, od, r, pad: [hg.naam || '(hoofdgroep)', od.naam || '(onderdeel)', (r.naam || '').trim() || '(regel zonder naam)'].join(' › ') + (optie ? ' (optie)' : '') });
+      });
+    });
+  });
+  return uit;
+}
+// De melding waarmee een offerte geweigerd wordt, of '' als er niets in de weg staat.
+function _geenSysStopTekst(c) {
+  const l = _geenSysRegels(c);
+  if (!l.length) return '';
+  const MAX = 12;
+  const regels = l.slice(0, MAX).map(x => '- ' + x.pad);
+  if (l.length > MAX) regels.push('- en nog ' + (l.length - MAX) + ' andere');
+  return 'Er kan nog geen offerte gemaakt worden.\n\n'
+    + (l.length === 1 ? 'Deze regel heeft nog geen verfsysteem en kost nu € 0:' : 'Deze ' + l.length + ' regels hebben nog geen verfsysteem en kosten nu € 0:')
+    + '\n\n' + regels.join('\n')
+    + '\n\nKies in de Calculatie-tab per regel een verfsysteem met 🔄, of zet de regel uit.';
+}
+// Keuze "Nog geen verfsysteem" bovenaan de lijst van + Verfsysteem toevoegen.
+async function addRegelZonderSysteem() {
+  if (!addSysCtx || addSysCtx.regelId) return;
+  const ctx = addSysCtx;
+  const od = _findOnderdeel(ctx.hgId, ctx.odId);
+  if (!od) { closeAddSysModal(); return; }
+  const maxV = (od.regels || []).reduce((m, r) => Math.max(m, r.volgorde || 0), 0);
+  const newRegel = {
+    naam: '', systeemId: null, hoeveelheid: 0, toeslag: 0,
+    systeemNaam: '', systeemEenheid: 'm²',
+    systeemOndergrond: '', systeemOndergrondId: null, systeemLocatie: 'beide',
+    volgorde: maxV + 10,
+    stappen: []
+  };
+  const saved = await _insertRegelDB(newRegel, od.id);
+  closeAddSysModal();
+  if (!saved) return;
+  od.regels.push(saved);
+  _touchCalc(data.calc.id);
+  renderCalcStructuur();
+  // De naam is het enige wat nu in te vullen is: zet de cursor er meteen in.
+  setTimeout(() => {
+    try {
+      const el = document.querySelector('#rw_' + saved.id + ' .regel-kop-naam input');
+      if (el) el.focus();
+    } catch (e) {}
+  }, 50);
+}
+
 // ADD SYSTEM TO ONDERDEEL — search + filter
 let addSysCtx = null;
 function openAddSysModal(hgId, odId, regelId) {
   addSysCtx = { hgId, odId, regelId: regelId || null };
   const titel = document.getElementById('addSysTitel');
-  if (titel) titel.textContent = regelId ? 'Verfsysteem wisselen' : 'Verfsysteem toevoegen';
+  // v4.140.0 — op een regel die alleen benoemd is heet het kiezen, niet wisselen
+  let _eersteKeuze = false;
+  if (regelId) {
+    try { const _od0 = _findOnderdeel(hgId, odId); _eersteKeuze = _regelZonderSysteem(_od0 && (_od0.regels || []).find(x => x.id === regelId)); } catch (e) { _eersteKeuze = false; }
+  }
+  if (titel) titel.textContent = regelId ? (_eersteKeuze ? 'Verfsysteem kiezen' : 'Verfsysteem wisselen') : 'Verfsysteem toevoegen';
   const hg = data.calc.hoofdgroepen.find(x => x.id === hgId);
   const loc = (hg?.naam || '').toLowerCase();
   let suggested = '';
@@ -25903,8 +26005,15 @@ function renderAddSysList() {
   });
   if (q) list = list.filter(s => s.naam.toLowerCase().includes(q));
   const c = document.getElementById('addSysList');
-  if (!list.length) { c.innerHTML = '<div class="empty-state" style="margin: 0;">Geen systemen gevonden.</div>'; return; }
-  c.innerHTML = list.map(s => {
+  // v4.140.0 — eerst alleen benoemen: bovenaan, alleen bij toevoegen en zonder zoektekst
+  const leegHtml = (addSysCtx && !addSysCtx.regelId && !q)
+    ? `<div class="search-select-item" onclick="addRegelZonderSysteem()">
+      <strong>Nog geen verfsysteem, alleen benoemen</strong> <span class="geen-sys-tag">later kiezen</span><br>
+      <span style="font-size:0.7rem; color:var(--muted);">Regel met alleen een naam en een hoeveelheid of meetstaat. Het verfsysteem kies je later met 🔄. Tot dan kost de regel € 0 en kan er geen offerte gemaakt worden.</span>
+    </div>`
+    : '';
+  if (!list.length) { c.innerHTML = leegHtml + '<div class="empty-state" style="margin: 0;">Geen systemen gevonden.</div>'; return; }
+  c.innerHTML = leegHtml + list.map(s => {
     const ond = data.ondergronden.find(o => o.id === s.ondergrondId);
     const calc = calcSystem(s);
     const loc = _systeemLocatie(s);
@@ -25985,8 +26094,13 @@ async function wisselRegelSysteem(hgId, odId, rId, sysId) {
   if (!snap) { _toast('Systeem niet gevonden'); return; }
   if (snap.systeemId === r.systeemId) { _toast('Deze regel gebruikt dit systeem al'); return; }
   // Blokkade: meetstaat aanwezig én eenheid wijkt af.
+  // v4.140.0 — niet voor een regel die alleen benoemd was: daar is nog nooit een eenheid
+  // gekozen (m² is alleen de beginstand). De maten blijven staan en tellen na de keuze
+  // in de eenheid van het systeem; de melding na afloop noemt het nieuwe totaal.
+  const wasLeeg = _regelZonderSysteem(r);
   const msAantal = (data.calc.meetstaat || []).filter(ms => ms.calcRegelId === rId).length;
-  if (msAantal > 0 && snap.systeemEenheid !== r.systeemEenheid) {
+  const eenheidAnders = snap.systeemEenheid !== r.systeemEenheid;
+  if (msAantal > 0 && eenheidAnders && !wasLeeg) {
     _toast(`Niet gewisseld: deze regel heeft ${msAantal} meetstaat-regel${msAantal===1?'':'s'} in ${r.systeemEenheid || '?'}, het nieuwe systeem rekent in ${snap.systeemEenheid || '?'}`);
     return;
   }
@@ -26019,6 +26133,10 @@ async function wisselRegelSysteem(hgId, odId, rId, sysId) {
     systeemLocatie: snap.systeemLocatie,
     stappen: nieuweStappen
   };
+  // v4.140.0 — eerste keuze met een andere eenheid: de hoeveelheid volgt de meetstaat in
+  // de nieuwe eenheid, zodat de database meteen hetzelfde getal heeft als het scherm.
+  const herteld = wasLeeg && msAantal > 0 && eenheidAnders;
+  if (herteld) nieuweRegel.hoeveelheid = _meetstaatSomMet(rId, snap.systeemEenheid);
   const ok = await _updateRegelDBAwait(nieuweRegel, od.id);
   if (!ok) {
     _toast('Bewerkingen zijn gewisseld maar de regel zelf niet bijgewerkt; calculatie wordt herladen');
@@ -26030,6 +26148,8 @@ async function wisselRegelSysteem(hgId, odId, rId, sysId) {
   renderCalcStructuur();
   if (perStapPlan) {
     _toast('Gewisseld. Let op: het onderhoudsplan had per-stap-percentages voor deze regel; die gelden nu niet meer');
+  } else if (wasLeeg) {
+    _toast(`Verfsysteem gekozen: ${snap.systeemNaam}` + (herteld ? `. De ${msAantal} meting${msAantal===1?'':'en'} tellen nu in ${snap.systeemEenheid}: ${fmt(nieuweRegel.hoeveelheid)} ${snap.systeemEenheid}. Kijk de maten na in de Meetstaat` : ''), herteld ? 'err' : 'ok');
   } else {
     _toast(`Verfsysteem gewisseld naar ${snap.systeemNaam}`);
   }
@@ -32839,6 +32959,17 @@ async function _accordNieuweLink(c, body, supersede) {
       + '<p class="acb-fout">Er staat nog geen offertenummer.</p>'
       + '<p class="acb-sub">Vul het Yoobi-verkoopnummer in bij Offerte-instellingen. Zonder nummer kan de accordeerlink niet gemaakt worden.</p>';
     return;
+  }
+  // v4.140.0 — harde stop: geen accordeerlink zolang een regel die meetelt geen verfsysteem heeft.
+  if (!_offKostenAlsTekst(_offCfg())) {
+    const _gsL = _geenSysRegels(c);
+    if (_gsL.length) {
+      body.innerHTML = '<h3>\ud83d\udd17 Accordeerlink</h3>'
+        + '<p class="acb-fout">' + (_gsL.length === 1 ? 'E\u00e9n regel heeft' : _gsL.length + ' regels hebben') + ' nog geen verfsysteem.</p>'
+        + '<p class="acb-sub">Er is geen link gemaakt en er is niets gewijzigd. Zo\'n regel kost nu \u20ac 0. Kies in de Calculatie-tab een verfsysteem met \ud83d\udd04, of zet de regel uit.</p>'
+        + '<ul class="acb-sub">' + _gsL.slice(0, 12).map(x => '<li>' + _accordEsc(x.pad) + '</li>').join('') + (_gsL.length > 12 ? '<li>en nog ' + (_gsL.length - 12) + ' andere</li>' : '') + '</ul>';
+      return;
+    }
   }
   // v4.133.0 — Periodereservering. Eerst vers lezen wat de planning over deze calculatie
   // weet: staat er al een reservering, dan ligt die vast en toont dit document haar datum.
