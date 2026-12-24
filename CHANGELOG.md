@@ -1,3 +1,35 @@
+## v4.140.0 — Een regel eerst alleen benoemen, het verfsysteem later; geen offerte zolang het ontbreekt (2026-12-24)
+
+Gebouwd op v4.139.0, live opgehaald van GitHub op 24-12-2026 om 15:00 uur en opnieuw om 15:13 uur vlak voor het patchen (beide keren v4.139.0, `index.html` 2.389.885 bytes). Alleen `index.html` en een nieuw testbestand. Geen SQL, geen Edge Function.
+
+**Aanleiding**
+- Vraag Gian 24-12-2026, 15:00 uur: Claude zette op 17-12 meetstaten in twee calculaties met regels die alleen een naam hadden, zonder verfsysteem; kan dat in de app ook? Dat kon niet: de enige knop in een onderdeel is "+ Verfsysteem toevoegen", en die maakt de regel pas aan na de keuze van een systeem. Gian had intussen zelf gezien dat 🔄 op zo'n regel gewoon een systeem erbij zet.
+- Besluiten Gian 24-12-2026, 15:03 uur: geen nieuwe knop, de keuze komt bovenaan de bestaande keuzelijst; en als vangnet de offerte blokkeren zolang een regel die aan staat geen verfsysteem heeft.
+
+**Gewijzigd**
+- **Keuzelijst.** Achter "+ Verfsysteem toevoegen" staat bovenaan **Nog geen verfsysteem, alleen benoemen** (`addRegelZonderSysteem`). Alleen bij toevoegen en zonder zoektekst; niet in de wisselstand. De regel krijgt geen systeem-id, een lege systeemnaam, eenheid m² en geen bewerkingen; de cursor gaat naar het naamveld.
+- **Wat zo'n regel is** (`_regelZonderSysteem`): geen systeem-id, geen systeemnaam en geen bewerkingen. Een regel waarvan het systeem later uit de bibliotheek is verwijderd valt er niet onder: die heeft zijn naam en bewerkingen nog.
+- **De regel op het scherm.** Label *nog geen verfsysteem* op de plek van de systeemnaam, knop **🔄 kies verfsysteem**, en een uitlegregel op de plek van de bewerkingen. Losse bewerkingen toevoegen (+ Stap) en ⧉ (bewerkingen toepassen op andere regels) staan er op zo'n regel niet. Het venster heet dan "Verfsysteem kiezen". In de keuzelijst van de Meetstaat heet een regel zonder naam "nog geen verfsysteem" in plaats van "?".
+- **Systeem erbij zetten** (`wisselRegelSysteem`). Op een alleen benoemde regel geldt de blokkade "meetstaat aanwezig en andere eenheid" niet: er is daar nog nooit een eenheid gekozen. De hoeveelheid volgt dan de meetstaat in de eenheid van het systeem (`_meetstaatSomMet`) en de melding noemt het nieuwe totaal. Op een regel die al een systeem heeft is de blokkade ongewijzigd.
+- **Meetstaat-rekenwerk.** Het rekenen van één meetrij staat nu in `_meetstaatRijTotaalMet(ms, eenheid)`; `_meetstaatRijTotaal` rekent via die functie en geeft hetzelfde terug als voorheen.
+- **Vangnet** (`_geenSysRegels`, `_geenSysStopTekst`). Geen offerte, geen PDF, geen Yoobi-offerte en geen accordeerlink zolang er een regel zonder verfsysteem is die meetelt. De melding noemt de regels met hun pad (hoofdgroep › onderdeel › regel). Meetellen: de regel en alles erboven staat aan, of hoort bij een optie voor de klant. Ingebouwd in `_offCijfersVoorDocument` (beide documentbouwers), `printOfferteYoobi` en `_accordNieuweLink` (vóór er iets wordt vastgelegd).
+
+**Bewust niet**
+- Een regie-offerte (sectie "Kosten als tekst (regie)" aan) wordt niet tegengehouden: daar staat geen prijs op.
+- Het onderhoudsplan (planbrief, planlink) heeft dit vangnet niet. Een regel zonder verfsysteem telt daar voor € 0 mee. Niet gevraagd en niet gebouwd; komt het voor, dan is dat een eigen stap.
+- De interne afdrukken (calculatie, meetstaat) en het dashboard zijn niet geblokkeerd.
+
+**Wat de gebruiker ervan merkt**
+- Bij de opname: + Verfsysteem toevoegen, bovenste keuze, naam intikken, meten. Op kantoor: 🔄 kies verfsysteem.
+- Eén bestaande calculatie heeft 14 van zulke regels (gemeten in de database op 24-12-2026, 15:08 uur; welke, staat in de uploadtaak in de Takenapp). Die krijgen nu het label, en een offerte van die calculatie wordt geweigerd tot ze een systeem hebben of uit staan. Verder zijn er geen calculaties met zulke regels.
+
+**Getest**
+- GETEST 24-12-2026 met `test_regel_zonder_systeem_v4.140.0.js` (node 22, 79 controles met de vorige versie ernaast, alle goed): parse-test en versienummers; het herkennen van de regel (ook de regel met verwijderd bibliotheeksysteem); welke regels een offerte tegenhouden (uit, onderdeel uit, hoofdgroep uit, optie); het meetstaat-rekenwerk in m², m¹ en stuk, en 600 willekeurige meetrijen oud naast nieuw met exact hetzelfde totaal; toevoegen (ook als opslaan mislukt); de keuzelijst; het systeem erbij zetten met en zonder metingen en met een andere eenheid; de drie plekken van het vangnet, ook bij regie; het tekenen van de regel, waarbij een gewone regel teken voor teken hetzelfde blijft als in v4.139.0.
+- GEMETEN 24-12-2026 in de database: de kolommen van `calc_regels` laten een regel zonder systeem toe (`systeem_id` mag leeg, `systeem_naam` heeft '' als beginwaarde, geen controle die het tegenhoudt).
+- GEMELD door Gian 24-12-2026: 🔄 op een regel zonder systeem zet het systeem erbij (v4.139.0, echte calculatie).
+- **Niet getest:** de app zelf in de browser of op de iPad. De controles draaien op functies die uit het bestand geknipt zijn, met nagebootste database en scherm.
+- **Nog te testen in echt gebruik door Gian:** (1) een regel toevoegen via de bovenste keuze, benoemen en meten op de iPad; (2) met 🔄 een m²-systeem erbij zetten; (3) een offerte proberen terwijl er nog zo'n regel aan staat: de melding moet de regel noemen; (4) als het zich voordoet: een benoemde regel met lengtes een m¹-systeem geven en het totaal in de melding nalopen.
+
 ## v4.139.0 — Accordeerlink: Zelf bekijken stuurt de eigen inlog mee, de klantpagina meldt een te lange tekst vooraf, en een link alleen met een sterk token (2026-12-22)
 
 Gebouwd op v4.138.0, live opgehaald van GitHub op 22-12-2026 om 12:54 uur, opnieuw om 17:40 uur en vlak voor het maken van de tak (alle drie v4.138.0). `index.html`, `oplevering.html` (v0.4.1, zie `CHANGELOG_oplevering.md`) en een nieuw testbestand. Geen SQL. De Edge Function offerte-accord krijgt hierna een eigen, kleine versie (47); die staat in `SYSTEEM.md` zodra ze live is.
