@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HqgG/E3uJNH28hbRLaHgSr1W3E9OepLr9lHrKQEdrkU='; style-src 'unsafe-inline'; connect-src https://gjcjpigirqbpkjkymbio.supabase.co https://rcwlbcfuvfprnnkypbba.supabase.co; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<title>Wachtwoord · Ernes schilders</title>
+<style>
+  :root { --rood:#c0392b; --groen:#1e7e34; --grijs:#5f6b7a; --rand:#d6dbe1; --vlak:#f5f6f8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--vlak); color:#1c2530; }
+  main { max-width:520px; margin:0 auto; padding:1.2rem 1rem 3rem; }
+  h1 { font-size:1.35rem; margin:0.4rem 0 0.2rem; }
+  .versie { color:var(--grijs); font-size:0.8rem; margin-bottom:1rem; }
+  .kaart { background:#fff; border:1px solid var(--rand); border-radius:12px; padding:1rem; margin-bottom:1rem; }
+  .project { display:flex; gap:0.6rem; }
+  .project label { flex:1; border:2px solid var(--rand); border-radius:10px; padding:0.7rem; cursor:pointer; font-weight:600; text-align:center; }
+  .project input { position:absolute; opacity:0; }
+  .project input:checked + span { color:#fff; }
+  .project label.gekozen { border-color:#1e3a8a; background:#1e3a8a; color:#fff; }
+  .banner { font-size:1.05rem; font-weight:700; margin:0.9rem 0 0.2rem; }
+  .uitleg { color:var(--grijs); font-size:0.88rem; margin:0.2rem 0 0.8rem; line-height:1.4; }
+  label.veld { display:block; font-size:0.85rem; font-weight:600; margin:0.7rem 0 0.25rem; }
+  input[type=email], input[type=password] { width:100%; padding:0.65rem 0.7rem; font-size:1rem; border:1px solid var(--rand); border-radius:8px; }
+  button { font-size:1rem; font-weight:600; border:0; border-radius:8px; padding:0.7rem 1rem; cursor:pointer; }
+  button.hoofd { background:#1e3a8a; color:#fff; width:100%; margin-top:1rem; }
+  button.link { background:none; color:#1e3a8a; padding:0.4rem 0; text-decoration:underline; font-weight:500; }
+  button:disabled { opacity:0.55; cursor:default; }
+  .stappen { list-style:none; padding:0; margin:0.9rem 0 0; }
+  .stappen li { padding:0.45rem 0.6rem; border-radius:8px; margin-bottom:0.35rem; font-size:0.92rem; line-height:1.35; }
+  .stappen li.ok { background:#e8f5ec; color:var(--groen); }
+  .stappen li.fout { background:#fdecea; color:var(--rood); }
+  .stappen li.info { background:#eef2f7; color:#33415a; }
+  .verborgen { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Wachtwoord wijzigen</h1>
+  <div class="versie">Ernes schilders · <span id="versie"></span></div>
+
+  <div class="kaart" id="kaartProject">
+    <div class="project" id="projectKeuze">
+      <label id="lblSuite"><input type="radio" name="project" value="suite"><span>Suite</span></label>
+      <label id="lblVoorraad"><input type="radio" name="project" value="voorraad"><span>Voorraad</span></label>
+    </div>
+    <div class="banner" id="banner">Kies eerst: Suite of Voorraad</div>
+    <div class="uitleg" id="bannerUitleg">Suite is Calculatie, Planning, Taken en de rest. Voorraad is de voorraad-app.</div>
+  </div>
+
+  <div class="kaart verborgen" id="kaartWijzigen">
+    <form id="formWijzigen" autocomplete="on" novalidate>
+      <label class="veld" for="wEmail">E-mailadres van het account</label>
+      <input type="email" id="wEmail" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label class="veld" for="wHuidig">Huidig wachtwoord</label>
+      <input type="password" id="wHuidig" name="current-password" autocomplete="current-password" required>
+      <label class="veld" for="wNieuw1">Nieuw wachtwoord</label>
+      <input type="password" id="wNieuw1" name="new-password" autocomplete="new-password" required>
+      <label class="veld" for="wNieuw2">Nieuw wachtwoord, nog een keer</label>
+      <input type="password" id="wNieuw2" name="new-password-confirm" autocomplete="new-password" required>
+      <div class="uitleg">Minstens 10 tekens, met een letter en een cijfer. Na het wijzigen wordt dit account op alle toestellen uitgelogd.</div>
+      <button class="hoofd" type="submit" id="wKnop">Wachtwoord wijzigen</button>
+    </form>
+    <ul class="stappen" id="wStappen"></ul>
+    <button class="link" type="button" id="naarVergeten">Wachtwoord vergeten?</button>
+  </div>
+
+  <div class="kaart verborgen" id="kaartVergeten">
+    <form id="formVergeten" novalidate>
+      <div class="uitleg">Er gaat een mail met een link naar het adres van het account. Open de link op dit toestel; je komt dan weer op deze pagina.</div>
+      <label class="veld" for="vEmail">E-mailadres van het account</label>
+      <input type="email" id="vEmail" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <button class="hoofd" type="submit" id="vKnop">Herstelmail sturen</button>
+    </form>
+    <ul class="stappen" id="vStappen"></ul>
+    <button class="link" type="button" id="naarWijzigen">Terug naar wijzigen</button>
+  </div>
+
+  <div class="kaart verborgen" id="kaartHerstel">
+    <form id="formHerstel" autocomplete="on" novalidate>
+      <div class="uitleg">Je kwam hier via de link uit de herstelmail. Kies een nieuw wachtwoord.</div>
+      <input type="email" id="hEmail" name="username" autocomplete="username" class="verborgen" tabindex="-1" aria-hidden="true">
+      <label class="veld" for="hNieuw1">Nieuw wachtwoord</label>
+      <input type="password" id="hNieuw1" name="new-password" autocomplete="new-password" required>
+      <label class="veld" for="hNieuw2">Nieuw wachtwoord, nog een keer</label>
+      <input type="password" id="hNieuw2" name="new-password-confirm" autocomplete="new-password" required>
+      <div class="uitleg">Minstens 10 tekens, met een letter en een cijfer. Daarna wordt dit account op alle toestellen uitgelogd.</div>
+      <button class="hoofd" type="submit" id="hKnop">Nieuw wachtwoord instellen</button>
+    </form>
+    <ul class="stappen" id="hStappen"></ul>
+  </div>
+</main>
+<script>
+'use strict';
+// wachtwoord.html — losse pagina om een wachtwoord te wijzigen of te herstellen.
+// Praat rechtstreeks met de inlogdienst van Supabase. Laadt geen scripts van buiten,
+// gebruikt geen bestaande sessie en bewaart er geen.
+const APP_VERSION = 'v0.1.0';
+
+/*KERN-BEGIN*/
+const PROJECTEN = {
+  suite:    { naam: 'Suite',    lang: 'Suite: Calculatie, Planning, Taken en de rest', url: 'https://gjcjpigirqbpkjkymbio.supabase.co',    sleutel: 'sb_publishable_Hwl9kLXKLN6xQ3qoxDjqOw_QgH8ksOQ' },
+  voorraad: { naam: 'Voorraad', lang: 'Voorraad: de voorraad-app',                     url: 'https://rcwlbcfuvfprnnkypbba.supabase.co', sleutel: 'sb_publishable_1z1Igz3u6xBMvDFxpHiQmA_KJlhzbwW' }
+};
+const WACHTTIJD_MS = 15000;
+
+function valideerNieuw(nw1, nw2, huidig) {
+  if (!nw1 || !nw2) return 'Vul het nieuwe wachtwoord twee keer in.';
+  if (nw1 !== nw2) return 'De twee nieuwe wachtwoorden zijn niet gelijk.';
+  if (nw1.length < 10) return 'Het nieuwe wachtwoord moet minstens 10 tekens lang zijn.';
+  if (!/[A-Za-z]/.test(nw1)) return 'Het nieuwe wachtwoord moet minstens 1 letter bevatten.';
+  if (!/[0-9]/.test(nw1)) return 'Het nieuwe wachtwoord moet minstens 1 cijfer bevatten.';
+  if (huidig !== undefined && huidig !== null && nw1 === huidig) return 'Het nieuwe wachtwoord moet anders zijn dan het huidige.';
+  return '';
+}
+
+async function vraag(fetchFn, methode, adres, sleutel, token, inhoud) {
+  const koppen = { 'apikey': sleutel, 'Content-Type': 'application/json' };
+  if (token) koppen['Authorization'] = 'Bearer ' + token;
+  const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const klok = ctl ? setTimeout(() => ctl.abort(), WACHTTIJD_MS) : null;
+  try {
+    const resp = await fetchFn(adres, {
+      method: methode, headers: koppen, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+      body: inhoud === undefined ? undefined : JSON.stringify(inhoud),
+      signal: ctl ? ctl.signal : undefined
+    });
+    let data = null;
+    try { data = await resp.json(); } catch (_) { data = null; }
+    if (resp.ok) return { ok: true, status: resp.status, data: data };
+    const d = data || {};
+    return { ok: false, status: resp.status,
+             code: String(d.error_code || d.code || d.error || ''),
+             tekst: String(d.msg || d.message || d.error_description || '') };
+  } catch (e) {
+    return { ok: false, status: 0, code: 'geen_verbinding', tekst: '' };
+  } finally {
+    if (klok) clearTimeout(klok);
+  }
+}
+
+function vertaal(r) {
+  const c = r.code;
+  if (c === 'geen_verbinding') return 'Geen verbinding met de inlogdienst. Er is niets gewijzigd. Probeer het opnieuw.';
+  if (c === 'invalid_credentials' || c === 'invalid_grant') return 'E-mailadres of huidig wachtwoord klopt niet.';
+  if (c === 'current_password_invalid' || c === 'current_password_mismatch') return 'Het huidige wachtwoord klopt niet.';
+  if (c === 'current_password_required') return 'De server vraagt om het huidige wachtwoord.';
+  if (c === 'same_password') return 'Het nieuwe wachtwoord moet anders zijn dan het huidige.';
+  if (c === 'weak_password') return 'De server vindt het nieuwe wachtwoord te zwak of het staat op een lijst van gelekte wachtwoorden. Kies een ander.';
+  if (c === 'reauthentication_needed') return 'De server vraagt eerst om een code uit de mail. Dat kan deze pagina niet; meld dit.';
+  if (c === 'user_banned') return 'Dit account staat dicht. Vraag Gian.';
+  if (c === 'email_not_confirmed') return 'Het e-mailadres van dit account is nog niet bevestigd.';
+  if (c === 'over_request_rate_limit' || c === 'over_email_send_rate_limit' || r.status === 429) return 'Te veel pogingen achter elkaar. Wacht een paar minuten en probeer het opnieuw.';
+  if (c === 'otp_expired' || c === 'access_denied') return 'De link uit de mail is verlopen of al gebruikt. Vraag een nieuwe herstelmail aan.';
+  if (c === 'session_not_found' || c === 'bad_jwt' || r.status === 401 || r.status === 403) return 'De sessie is niet meer geldig. Begin opnieuw.';
+  return 'Het is niet gelukt (melding van de server: ' + (r.tekst || c || ('status ' + r.status)) + ').';
+}
+
+async function apiInloggen(fetchFn, p, email, wachtwoord) {
+  const r = await vraag(fetchFn, 'POST', p.url + '/auth/v1/token?grant_type=password', p.sleutel, null, { email: email, password: wachtwoord });
+  if (r.ok && !(r.data && r.data.access_token)) return { ok: false, status: r.status, code: 'geen_token', tekst: 'geen toegangsbewijs ontvangen' };
+  return r;
+}
+function apiZetWachtwoord(fetchFn, p, token, nieuw, huidig) {
+  const inhoud = { password: nieuw };
+  if (huidig !== undefined && huidig !== null) inhoud.current_password = huidig;
+  return vraag(fetchFn, 'PUT', p.url + '/auth/v1/user', p.sleutel, token, inhoud);
+}
+function apiOveralUit(fetchFn, p, token) {
+  return vraag(fetchFn, 'POST', p.url + '/auth/v1/logout?scope=global', p.sleutel, token, undefined);
+}
+// Alleen de sessie van deze pagina beëindigen; de toestellen van het account blijven ingelogd.
+function apiAlleenDezeUit(fetchFn, p, token) {
+  return vraag(fetchFn, 'POST', p.url + '/auth/v1/logout?scope=local', p.sleutel, token, undefined);
+}
+function apiHerstelmail(fetchFn, p, email, terugAdres) {
+  return vraag(fetchFn, 'POST', p.url + '/auth/v1/recover?redirect_to=' + encodeURIComponent(terugAdres), p.sleutel, null, { email: email });
+}
+function apiVerifieerHash(fetchFn, p, tokenHash) {
+  return vraag(fetchFn, 'POST', p.url + '/auth/v1/verify', p.sleutel, null, { type: 'recovery', token_hash: tokenHash });
+}
+
+// Leest uit het toegangsbewijs bij welk project het hoort (veld iss), zonder het te vertrouwen
+// voor iets anders dan de keuze van het project. De server controleert het bewijs zelf.
+function projectUitToken(token) {
+  try {
+    const deel = String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const tekst = (typeof atob === 'function') ? atob(deel) : Buffer.from(deel, 'base64').toString('binary');
+    const iss = String(JSON.parse(tekst).iss || '');
+    for (const k of Object.keys(PROJECTEN)) { if (iss.indexOf(PROJECTEN[k].url + '/') === 0) return k; }
+  } catch (_) {}
+  return null;
+}
+
+// Herkent de terugkeer uit een herstelmail. Twee vormen worden afgehandeld:
+//  - #access_token=...&type=recovery   (toegangsbewijs in het adres)
+//  - ?token_hash=...&type=recovery     (nog te verzilveren bij de server)
+function leesTerugkeer(adres) {
+  let u; try { u = new URL(adres); } catch (_) { return { soort: 'geen' }; }
+  const h = new URLSearchParams(u.hash.replace(/^#/, ''));
+  const q = u.searchParams;
+  const fout = h.get('error_code') || q.get('error_code') || h.get('error') || q.get('error');
+  if (fout) return { soort: 'fout', code: fout, tekst: h.get('error_description') || q.get('error_description') || '' };
+  if (h.get('access_token')) {
+    if ((h.get('type') || '') !== 'recovery') return { soort: 'geen' };
+    return { soort: 'token', token: h.get('access_token'), project: projectUitToken(h.get('access_token')) };
+  }
+  if (q.get('token_hash') && (q.get('type') || '') === 'recovery') return { soort: 'hash', hash: q.get('token_hash') };
+  if (q.get('code')) return { soort: 'code' };
+  return { soort: 'geen' };
+}
+
+// Wijzigen met het huidige wachtwoord. Geeft een lijst stappen terug; stopt bij de eerste fout.
+async function stroomWijzigen(fetchFn, p, email, huidig, nw1, nw2) {
+  const stappen = [];
+  if (!email || !huidig) { stappen.push({ ok: false, tekst: 'Vul het e-mailadres en het huidige wachtwoord in.' }); return { gewijzigd: false, stappen: stappen }; }
+  const v = valideerNieuw(nw1, nw2, huidig);
+  if (v) { stappen.push({ ok: false, tekst: v }); return { gewijzigd: false, stappen: stappen }; }
+  const a = await apiInloggen(fetchFn, p, email, huidig);
+  if (!a.ok) { stappen.push({ ok: false, tekst: vertaal(a) + ' Er is niets gewijzigd.' }); return { gewijzigd: false, stappen: stappen }; }
+  stappen.push({ ok: true, tekst: 'Ingelogd met het huidige wachtwoord (' + p.naam + ').' });
+  const token = a.data.access_token;
+  const b = await apiZetWachtwoord(fetchFn, p, token, nw1, huidig);
+  if (!b.ok) {
+    stappen.push({ ok: false, tekst: vertaal(b) + ' Het wachtwoord is niet gewijzigd.' });
+    await apiAlleenDezeUit(fetchFn, p, token);
+    return { gewijzigd: false, code: b.code, stappen: stappen };
+  }
+  stappen.push({ ok: true, tekst: 'Het nieuwe wachtwoord is ingesteld.' });
+  const c = await apiOveralUit(fetchFn, p, token);
+  if (c.ok) stappen.push({ ok: true, tekst: 'Dit account is op alle toestellen uitgelogd. Log opnieuw in met het nieuwe wachtwoord.' });
+  else stappen.push({ ok: false, tekst: 'Het wachtwoord is gewijzigd, maar overal uitloggen is niet gelukt. Meld dit; oude sessies kunnen nog even doorlopen.' });
+  return { gewijzigd: true, uitgelogd: !!c.ok, stappen: stappen };
+}
+
+// Nieuw wachtwoord zetten na de link uit de herstelmail.
+async function stroomHerstel(fetchFn, p, token, nw1, nw2) {
+  const stappen = [];
+  const v = valideerNieuw(nw1, nw2, null);
+  if (v) { stappen.push({ ok: false, tekst: v }); return { gewijzigd: false, stappen: stappen }; }
+  const b = await apiZetWachtwoord(fetchFn, p, token, nw1, null);
+  if (!b.ok) {
+    let t = vertaal(b) + ' Het wachtwoord is niet gewijzigd.';
+    if (b.code === 'current_password_required') t = 'De server vraagt ook via de herstelmail om het huidige wachtwoord. Het wachtwoord is niet gewijzigd. Meld dit aan Gian: de instelling "huidig wachtwoord verplicht" moet dan tijdelijk uit.';
+    stappen.push({ ok: false, tekst: t });
+    return { gewijzigd: false, code: b.code, stappen: stappen };
+  }
+  stappen.push({ ok: true, tekst: 'Het nieuwe wachtwoord is ingesteld (' + p.naam + ').' });
+  const c = await apiOveralUit(fetchFn, p, token);
+  if (c.ok) stappen.push({ ok: true, tekst: 'Dit account is op alle toestellen uitgelogd. Log opnieuw in met het nieuwe wachtwoord.' });
+  else stappen.push({ ok: false, tekst: 'Het wachtwoord is gewijzigd, maar overal uitloggen is niet gelukt. Meld dit; oude sessies kunnen nog even doorlopen.' });
+  return { gewijzigd: true, uitgelogd: !!c.ok, stappen: stappen };
+}
+
+async function stroomHerstelmail(fetchFn, p, email, terugAdres) {
+  if (!email) return { verstuurd: false, stappen: [{ ok: false, tekst: 'Vul het e-mailadres in.' }] };
+  const r = await apiHerstelmail(fetchFn, p, email, terugAdres);
+  if (!r.ok) return { verstuurd: false, stappen: [{ ok: false, tekst: vertaal(r) }] };
+  return { verstuurd: true, stappen: [{ ok: true, tekst: 'Als dit adres bij een account hoort, is er een herstelmail naartoe gestuurd (' + p.naam + '). Open de link op dit toestel.' }] };
+}
+
+// Zoekt bij een nog te verzilveren herstelcode het juiste project door ze na elkaar te proberen.
+async function verzilverHash(fetchFn, hash) {
+  let laatste = null;
+  for (const k of Object.keys(PROJECTEN)) {
+    const r = await apiVerifieerHash(fetchFn, PROJECTEN[k], hash);
+    if (r.ok && r.data && r.data.access_token) return { ok: true, project: k, token: r.data.access_token };
+    laatste = r;
+  }
+  return { ok: false, fout: laatste };
+}
+/*KERN-EINDE*/
+
+(function scherm() {
+  if (typeof document === 'undefined') return;
+  const el = (id) => document.getElementById(id);
+  let gekozen = null;       // 'suite' | 'voorraad'
+  let herstelToken = null;  // alleen in het geheugen van deze pagina
+
+  el('versie').textContent = APP_VERSION;
+
+  function toon(id, aan) { el(id).classList.toggle('verborgen', !aan); }
+  function schrijfStappen(lijstId, stappen) {
+    const ul = el(lijstId); ul.textContent = '';
+    stappen.forEach((s) => { const li = document.createElement('li'); li.className = s.info ? 'info' : (s.ok ? 'ok' : 'fout'); li.textContent = (s.info ? '' : (s.ok ? '✓ ' : '✗ ')) + s.tekst; ul.appendChild(li); });
+  }
+  function leeg(ids) { ids.forEach((id) => { el(id).value = ''; }); }
+  function kies(k) {
+    gekozen = k;
+    el('lblSuite').classList.toggle('gekozen', k === 'suite');
+    el('lblVoorraad').classList.toggle('gekozen', k === 'voorraad');
+    document.querySelectorAll('input[name=project]').forEach((r) => { r.checked = (r.value === k); });
+    el('banner').textContent = 'Je werkt nu aan: ' + PROJECTEN[k].naam;
+    el('bannerUitleg').textContent = PROJECTEN[k].lang + '.';
+    if (!herstelToken) { toon('kaartWijzigen', true); toon('kaartVergeten', false); }
+  }
+  function bezig(knopId, aan, tekst) { const b = el(knopId); b.disabled = aan; if (tekst) b.textContent = tekst; }
+
+  document.querySelectorAll('input[name=project]').forEach((r) => r.addEventListener('change', () => { if (!herstelToken) kies(r.value); }));
+  el('naarVergeten').addEventListener('click', () => { el('vEmail').value = el('wEmail').value; schrijfStappen('vStappen', []); toon('kaartWijzigen', false); toon('kaartVergeten', true); });
+  el('naarWijzigen').addEventListener('click', () => { toon('kaartVergeten', false); toon('kaartWijzigen', true); });
+
+  el('formWijzigen').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!gekozen) return;
+    bezig('wKnop', true, 'Bezig…'); schrijfStappen('wStappen', []);
+    const uit = await stroomWijzigen(window.fetch.bind(window), PROJECTEN[gekozen], el('wEmail').value.trim(), el('wHuidig').value, el('wNieuw1').value, el('wNieuw2').value);
+    schrijfStappen('wStappen', uit.stappen);
+    if (uit.gewijzigd) leeg(['wHuidig', 'wNieuw1', 'wNieuw2']);
+    bezig('wKnop', false, 'Wachtwoord wijzigen');
+  });
+
+  el('formVergeten').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!gekozen) return;
+    bezig('vKnop', true, 'Bezig…'); schrijfStappen('vStappen', []);
+    const terug = window.location.origin + window.location.pathname;
+    const uit = await stroomHerstelmail(window.fetch.bind(window), PROJECTEN[gekozen], el('vEmail').value.trim(), terug);
+    schrijfStappen('vStappen', uit.stappen);
+    bezig('vKnop', false, 'Herstelmail sturen');
+  });
+
+  el('formHerstel').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (!gekozen || !herstelToken) return;
+    bezig('hKnop', true, 'Bezig…'); schrijfStappen('hStappen', []);
+    const uit = await stroomHerstel(window.fetch.bind(window), PROJECTEN[gekozen], herstelToken, el('hNieuw1').value, el('hNieuw2').value);
+    schrijfStappen('hStappen', uit.stappen);
+    if (uit.gewijzigd) { leeg(['hNieuw1', 'hNieuw2']); herstelToken = null; el('hKnop').disabled = true; el('hKnop').textContent = 'Klaar'; return; }
+    bezig('hKnop', false, 'Nieuw wachtwoord instellen');
+  });
+
+  function startHerstel(project, token) {
+    herstelToken = token;
+    kies(project);
+    document.querySelectorAll('input[name=project]').forEach((r) => { r.disabled = true; });
+    toon('kaartWijzigen', false); toon('kaartVergeten', false); toon('kaartHerstel', true);
+  }
+
+  (async function bijOpenen() {
+    const t = leesTerugkeer(window.location.href);
+    // De gegevens uit de herstellink meteen uit de adresbalk halen.
+    if (t.soort !== 'geen') { try { history.replaceState(null, '', window.location.pathname); } catch (_) {} }
+    if (t.soort === 'token') {
+      if (t.project) { startHerstel(t.project, t.token); return; }
+      toon('kaartHerstel', true); el('hKnop').disabled = true;
+      schrijfStappen('hStappen', [{ ok: false, tekst: 'De herstellink hoort niet bij Suite of Voorraad. Vraag een nieuwe herstelmail aan.' }]);
+      return;
+    }
+    if (t.soort === 'hash') {
+      toon('kaartHerstel', true); el('hKnop').disabled = true;
+      schrijfStappen('hStappen', [{ info: true, tekst: 'De herstellink wordt gecontroleerd…' }]);
+      const r = await verzilverHash(window.fetch.bind(window), t.hash);
+      if (r.ok) { schrijfStappen('hStappen', []); el('hKnop').disabled = false; startHerstel(r.project, r.token); return; }
+      schrijfStappen('hStappen', [{ ok: false, tekst: vertaal(r.fout || { code: 'otp_expired', status: 0 }) }]);
+      return;
+    }
+    if (t.soort === 'fout') {
+      toon('kaartHerstel', true); el('hKnop').disabled = true;
+      schrijfStappen('hStappen', [{ ok: false, tekst: vertaal({ code: t.code, tekst: t.tekst, status: 0 }) }]);
+      return;
+    }
+    if (t.soort === 'code') {
+      toon('kaartHerstel', true); el('hKnop').disabled = true;
+      schrijfStappen('hStappen', [{ ok: false, tekst: 'Deze herstellink heeft een vorm die deze pagina niet kan afhandelen. Meld dit aan Gian.' }]);
+    }
+  })();
+})();
+</script>
+</body>
+</html>
