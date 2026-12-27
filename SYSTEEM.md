@@ -44,6 +44,7 @@ rechtstreeks met Supabase.
 | Klantenkaart | `kaart.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/kaart.html | v0.1.0 (15-10-2026) |
 | Start | `start.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/start.html | v0.5.0 (03-12-2026) |
 | Wagenpark | `wagenpark.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/wagenpark.html | v0.2.0 (12-12-2026) |
+| Wachtwoord | `wachtwoord.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/wachtwoord.html | v0.1.0 (27-12-2026); geen tegel op de startpagina |
 | Voorraad | `voorraad-app_2.html` | `GianErnes/voorraad-app` | https://gianernes.github.io/voorraad-app/voorraad-app_2.html | [TE CONTROLEREN] |
 | Verzekeringsmap | geen bestand in een repo | geen: draait in Claude (claude.ai), account van Gian | https://claude.ai/artifact/9pAMGPyJnXFFGfXYjsKmce | geen `APP_VERSION`; zie de sectie van 3 december 2026 |
 
@@ -9112,3 +9113,31 @@ Aan openen, akkoord, afwijzen, de verloopcontrole, het online kiezen van opties,
 - Terugzetten: `index.html` v4.139.0 uit de geschiedenis van GitHub. Regels zonder verfsysteem die intussen zijn gemaakt blijven bestaan en werken in v4.139.0 zoals de regels van 17-12: ze tonen "onbekend systeem", kosten € 0 en houden een offerte niet tegen.
 
 **Getest.** GETEST 24-12-2026 met `test_regel_zonder_systeem_v4.140.0.js` (79 controles, alle goed); zie `CHANGELOG.md`. Niet getest in de browser of op de iPad; test in echt gebruik door Gian volgt na het uploaden.
+
+## Wat er op 27 december 2026 gedaan is: een losse pagina om een wachtwoord te wijzigen of te herstellen (wachtwoord.html v0.1.0, geen SQL, geen Edge Function)
+
+**Aanleiding.** Voor twee accounts was er geen plek waar Gian zelf een nieuw wachtwoord kon intikken: het account van de voorraad-app (die app heeft geen wachtwoordvenster) en een account dat de Calculatie-app niet binnenlaat. Besluiten Gian 27-12-2026, 11:42 en 11:44 uur. Dit herziet zijn besluit van 26-12-2026 om geen losse pagina te maken.
+
+**Wat er is.**
+- Eén bestand, `wachtwoord.html`, adres https://gianernes.github.io/schilders-calc/wachtwoord.html. Geen tegel op de startpagina en geen link in de apps.
+- De pagina werkt voor twee Supabase-projecten: `schilders-calc` (de suite) en `schilder-voorraad` (de voorraad-app). Je kiest bovenaan welke.
+- Wijzigen: vers inloggen met het huidige wachtwoord, het nieuwe zetten, daarna het account op alle toestellen uitloggen.
+- Vergeten: herstelmail naar het adres van het account; de link komt terug op deze pagina.
+- De pagina laadt niets van buiten, gebruikt geen sessie die al op het toestel staat en bewaart zelf niets.
+
+**Ook op 27 december 2026, door Gian in het dashboard van Supabase.** Sessies hebben in beide projecten een einddatum gekregen (een maximale duur en een time-out bij stilte). De waarden en de overige instellingen voor wachtwoorden staan in de projectkennis van het Claude-project, niet hier.
+
+**Nodig in het dashboard, beide projecten.** Bij Authentication, URL Configuration staat het adres van deze pagina bij de toegestane doorstuuradressen. Alleen "Wachtwoord vergeten" heeft dat nodig.
+
+**Geen wijziging in de database, geen Edge Function, geen cronjob.** De andere pagina's zijn niet gewijzigd. "Wachtwoord vergeten?" in de Calculatie-app zelf is niet aangepast.
+
+**Als het stukgaat.**
+- "E-mailadres of huidig wachtwoord klopt niet" → er is niets gewijzigd. Kijk of bovenaan het juiste project gekozen is: Suite en Voorraad hebben elk hun eigen accounts.
+- "Het wachtwoord is gewijzigd, maar overal uitloggen is niet gelukt" → het nieuwe wachtwoord geldt. Oude sessies lopen dan door tot ze vanzelf verlopen. Log het account uit met de uitlogknop van de app, of beëindig de sessies in het dashboard van Supabase bij Authentication, Users.
+- De herstelmail komt niet aan → kijk in het postvak van het adres van het account, ook bij ongewenste mail. Komt er niets, kijk dan bij Authentication, URL Configuration of het adres van de pagina er staat.
+- De link uit de herstelmail opent de pagina met "verlopen of al gebruikt" → vraag een nieuwe herstelmail aan; een link werkt één keer.
+- De pagina meldt bij herstel dat de server om het huidige wachtwoord vraagt → dat hangt aan een instelling bij Authentication, Sign In / Providers, Email. Gian zet die tijdelijk uit, herstelt het wachtwoord en zet haar weer aan.
+- Wachtwoord kwijt en de pagina werkt niet → Gian kan altijd in het dashboard van Supabase bij Authentication, Users een herstelmail laten sturen.
+- Terugzetten: `wachtwoord.html` uit de repo halen. De pagina verandert zelf niets aan de database of aan de apps.
+
+**Getest.** GETEST 27-12-2026 in een nabootsing met `test_wachtwoord_v0.1.0.js` (63 controles, alle goed, met tegenproef); zie `CHANGELOG_wachtwoord.md`. Niet getest tegen de echte inlogdienst, niet in een echte browser en niet met een echte herstelmail. De proef op een proefaccount volgt na het goedkeuren; tot dan geldt de pagina niet als werkend.
