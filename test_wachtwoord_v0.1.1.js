@@ -1,5 +1,5 @@
-// Proef in een nabootsing voor wachtwoord.html v0.1.0.
-// Draaien: node test_wachtwoord_v0.1.0.js   (voor de schermproef: npm install jsdom)
+// Proef in een nabootsing voor wachtwoord.html v0.1.1.
+// Draaien: node test_wachtwoord_v0.1.1.js   (voor de schermproef: npm install jsdom)
 // De inlogdienst is nagemaakt; er gaat geen enkele aanroep naar buiten.
 'use strict';
 const fs = require('fs');
@@ -216,7 +216,7 @@ function laadKern() {
     d = maakDienst(); vul(d);
     let w = open('https://voorbeeld.test/wachtwoord.html', d);
     check('bij openen staat alleen de projectkeuze', !zichtbaar(w, 'kaartWijzigen') && !zichtbaar(w, 'kaartVergeten') && !zichtbaar(w, 'kaartHerstel'));
-    check('het versienummer staat op het scherm', w.document.getElementById('versie').textContent === 'v0.1.0');
+    check('het versienummer staat op het scherm', w.document.getElementById('versie').textContent === 'v0.1.1');
     const radio = w.document.querySelector('input[name=project][value=voorraad]');
     radio.checked = true; radio.dispatchEvent(new w.Event('change', { bubbles: true }));
     check('na kiezen: banner en formulier', /Voorraad/.test(w.document.getElementById('banner').textContent) && zichtbaar(w, 'kaartWijzigen'));
@@ -230,6 +230,18 @@ function laadKern() {
     check('de wachtwoordvelden zijn leeggemaakt', ['wHuidig', 'wNieuw1', 'wNieuw2'].every((id) => w.document.getElementById(id).value === ''));
     check('het wachtwoord is gewijzigd in de dienst', d.staat.projecten[VOORRAAD].gebruikers['adm@voorbeeld.test'].wachtwoord === 'NieuwWachtwoord2voorraad');
     check('de pagina bewaart niets in de browser', w.localStorage.length === 0 && w.sessionStorage.length === 0);
+    // v0.1.1: de teksten zeggen welk account wijzigt en wat 'overal uitgelogd' betekent
+    check('v0.1.1: regel 1 en 2 noemen het adres van het account', /adm@voorbeeld\.test/.test(r[0]) && /ingesteld voor adm@voorbeeld\.test/.test(r[1]), r.join(' / '));
+    check('v0.1.1: regel 3 zegt dat een open toestel nog korte tijd kan werken', /korte tijd/.test(r[2]) && /opnieuw in te loggen/.test(r[2]), r[2]);
+    check('v0.1.1: bij Voorraad geen uitleg over meerdere accounts', !/meerdere accounts/.test(w.document.getElementById('bannerUitleg').textContent));
+    {
+      const w2 = open('https://voorbeeld.test/wachtwoord.html', maakDienst());
+      const rs = w2.document.querySelector('input[name=project][value=suite]');
+      rs.checked = true; rs.dispatchEvent(new w2.Event('change', { bubbles: true }));
+      const t = w2.document.getElementById('bannerUitleg').textContent;
+      check('v0.1.1: bij Suite staat dat er meerdere accounts zijn en dat het adres bepaalt', /meerdere accounts/.test(t) && /e-mailadres dat je invult/.test(t), t);
+      check('v0.1.1: de uitleg onder het formulier noemt het open toestel', /korte tijd/.test(w2.document.getElementById('formWijzigen').textContent) && /korte tijd/.test(w2.document.getElementById('formHerstel').textContent));
+    }
     w.close();
 
     console.log('13. scherm: terugkeer uit de herstelmail');

@@ -44,8 +44,8 @@ rechtstreeks met Supabase.
 | Klantenkaart | `kaart.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/kaart.html | v0.1.0 (15-10-2026) |
 | Start | `start.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/start.html | v0.5.0 (03-12-2026) |
 | Wagenpark | `wagenpark.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/wagenpark.html | v0.2.0 (12-12-2026) |
-| Wachtwoord | `wachtwoord.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/wachtwoord.html | v0.1.0 (27-12-2026); geen tegel op de startpagina |
-| Voorraad | `voorraad-app_2.html` | `GianErnes/voorraad-app` | https://gianernes.github.io/voorraad-app/voorraad-app_2.html | [TE CONTROLEREN] |
+| Wachtwoord | `wachtwoord.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/wachtwoord.html | v0.1.1 (30-12-2026); geen tegel op de startpagina |
+| Voorraad | `voorraad-app_2.html` | `GianErnes/voorraad-app` | https://gianernes.github.io/voorraad-app/voorraad-app_2.html | 2.27.4 (28-12-2026) |
 | Verzekeringsmap | geen bestand in een repo | geen: draait in Claude (claude.ai), account van Gian | https://claude.ai/artifact/9pAMGPyJnXFFGfXYjsKmce | geen `APP_VERSION`; zie de sectie van 3 december 2026 |
 
 Versies in deze tabel zijn op 14 september 2026 uit de live bestanden
@@ -9137,7 +9137,30 @@ Aan openen, akkoord, afwijzen, de verloopcontrole, het online kiezen van opties,
 - De herstelmail komt niet aan → kijk in het postvak van het adres van het account, ook bij ongewenste mail. Komt er niets, kijk dan bij Authentication, URL Configuration of het adres van de pagina er staat.
 - De link uit de herstelmail opent de pagina met "verlopen of al gebruikt" → vraag een nieuwe herstelmail aan; een link werkt één keer.
 - De pagina meldt bij herstel dat de server om het huidige wachtwoord vraagt → dat hangt aan een instelling bij Authentication, Sign In / Providers, Email. Gian zet die tijdelijk uit, herstelt het wachtwoord en zet haar weer aan.
-- Wachtwoord kwijt en de pagina werkt niet → Gian kan altijd in het dashboard van Supabase bij Authentication, Users een herstelmail laten sturen.
+- Wachtwoord kwijt en de pagina werkt niet → Gian kan in het dashboard van Supabase bij Authentication, Users een herstelmail laten sturen. (Gecorrigeerd 30-12-2026: hier stond "altijd", zonder dat het getest was. Zie de sectie van 30 december 2026 voor wat wel en niet geproefd is.)
 - Terugzetten: `wachtwoord.html` uit de repo halen. De pagina verandert zelf niets aan de database of aan de apps.
 
 **Getest.** GETEST 27-12-2026 in een nabootsing met `test_wachtwoord_v0.1.0.js` (63 controles, alle goed, met tegenproef); zie `CHANGELOG_wachtwoord.md`. Niet getest tegen de echte inlogdienst, niet in een echte browser en niet met een echte herstelmail. De proef op een proefaccount volgt na het goedkeuren; tot dan geldt de pagina niet als werkend.
+
+## Wat er op 30 december 2026 gedaan is: wachtwoord.html v0.1.1 (alleen tekst), de noodroute rechtgezet, en voorraad-app 2.27.4 vastgelegd (geen SQL, geen Edge Function)
+
+**Aanleiding.** De wachtwoordpagina is tussen 27 en 30 december 2026 in het echt gebruikt. Daarbij bleken twee teksten niet duidelijk genoeg, en bleek een zin in de sectie van 27 december niet getest. Akkoord Gian 30-12-2026, 12:43 uur.
+
+**wachtwoord.html v0.1.1.** Alleen tekst; de pagina doet hetzelfde als v0.1.0.
+- Onder de knop Suite staat nu dat de Suite meerdere accounts heeft, elk met een eigen wachtwoord, en dat het ingevulde e-mailadres bepaalt welk wachtwoord wijzigt.
+- De groene regels noemen het e-mailadres van het gewijzigde account.
+- Bij "op alle toestellen uitgelogd" staat dat een toestel waarop de app nog open stond, nog korte tijd kan blijven werken en daarna vanzelf om opnieuw inloggen vraagt.
+
+**De noodroute, rechtgezet.** In de sectie van 27 december stond dat Gian "altijd" vanuit het dashboard een herstelmail kan laten sturen. Zo'n mail komt uit op het adres dat in het project bij Authentication, URL Configuration als Site URL staat.
+- Voorraadproject: geproefd op 27-12-2026 op een proefaccount; de mail kwam uit op de wachtwoordpagina.
+- Suite: niet geproefd. De Site URL van de suite wijst naar de startpagina van de suite en niet naar de wachtwoordpagina. Gebruik in de suite de knop "Wachtwoord vergeten?" op de wachtwoordpagina zelf; die geeft het adres van de pagina mee. Ook die route is in de suite nog niet geproefd.
+- Vóór een herstelmail in de suite nodig is: eerst proeven, of Gian besluit de Site URL te wijzigen. Dat raakt ook andere mails van de inlogdienst en is daarom een eigen besluit.
+
+**In het echt gebruikt (door Gian, Chrome op de Mac, v0.1.0).** Wijzigen met het huidige wachtwoord: proefaccount (27-12), voorraad-app (28-12) en suite (30-12). Wachtwoord vergeten met een echte herstelmail: proefaccount in het voorraadproject (27-12).
+
+**Les.** Het nieuwe wachtwoord eerst op het kluisblad, dan pas op de pagina. En: de suite heeft meerdere accounts; een wissel van het ene account vervangt niet het wachtwoord van het andere.
+
+**Voorraad-app 2.27.4 (28-12-2026, eigen repo `GianErnes/voorraad-app`).** Na een verlopen of beëindigde sessie kon het venster "Wie ben jij vandaag?" verschijnen met een lege lijst en na het inloggen blijven staan. Sinds 2.27.4 haalt de app zonder inlog niets op en sluit dat venster zodra de medewerker bekend is. GETEST in een nabootsing (`test_voorraad_inlogvenster.js` in die repo); de versie is door Gian op zijn toestel gezien op 29-12-2026.
+- Als het stukgaat: verschijnt het lege venster toch, herlaad dan de app en log opnieuw in; tik geen naam in.
+
+**Getest.** GETEST 30-12-2026 in een nabootsing met `test_wachtwoord_v0.1.1.js` (68 controles, alle goed; tegenproef op v0.1.0 zakt op 5). Niet getest: v0.1.1 in een echte browser.

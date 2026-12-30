@@ -4,6 +4,42 @@ Losse pagina om het wachtwoord van een account te wijzigen of te herstellen,
 voor de suite (project `schilders-calc`) en voor de voorraad-app (project
 `schilder-voorraad`). Er staat geen link naar deze pagina in de apps.
 
+## v0.1.1 — Duidelijker tekst: welk account je wijzigt, en wat "overal uitgelogd" betekent (30-12-2026)
+
+**Aanleiding.** Bij het gebruik in het echt bleken twee teksten niet
+duidelijk genoeg. Onder de knop Suite vallen meerdere accounts, elk met een
+eigen wachtwoord; de pagina zei dat niet, en dat gaf op 30-12-2026 verwarring
+over welk wachtwoord al vervangen was. En "op alle toestellen uitgelogd"
+klonk alsof elk toestel direct buiten staat, terwijl een toestel waarop de
+app nog open stond nog korte tijd kan blijven werken. Akkoord Gian
+30-12-2026, 12:43 uur.
+
+**Wat er anders is. Alleen tekst; de pagina doet hetzelfde als v0.1.0.**
+- Kies je Suite, dan staat eronder dat de Suite meerdere accounts heeft en
+  dat het ingevulde e-mailadres bepaalt welk wachtwoord je wijzigt.
+- De groene regels noemen het e-mailadres van het account dat gewijzigd is.
+- Bij "op alle toestellen uitgelogd" staat erbij dat een toestel waarop de
+  app nog open stond, nog korte tijd kan blijven werken en daarna vanzelf om
+  opnieuw inloggen vraagt. Dezelfde zin staat onder de twee formulieren.
+
+**Geen wijziging** aan de aanroepen naar de inlogdienst, aan de eisen voor
+het wachtwoord of aan wat de pagina mag laden. Geen SQL, geen Edge Function.
+
+**Getest.** GETEST 30-12-2026 in een nabootsing met
+`test_wachtwoord_v0.1.1.js`: 68 controles, alle goed (de 63 van v0.1.0 plus 5
+voor de nieuwe teksten). Tegenproef: dezelfde proef op de pagina v0.1.0 zakt
+op 5 controles.
+
+**In het echt gebruikt, v0.1.0 (door Gian, in Chrome op de Mac).** Wijzigen
+met het huidige wachtwoord: op een proefaccount (27-12-2026), voor de
+voorraad-app (28-12-2026) en voor de suite (30-12-2026). Wachtwoord vergeten
+met een echte herstelmail: op een proefaccount in het voorraadproject
+(27-12-2026). De server vraagt bij een herstellink niet om het huidige
+wachtwoord, en de link komt terug in de vorm die de pagina verwacht.
+
+**Niet getest.** v0.1.1 zelf in een echte browser. "Wachtwoord vergeten" in
+de suite. De iPad en de iPhone.
+
 ## v0.1.0 — Eerste versie: wijzigen met het huidige wachtwoord, en herstellen via de mail (27-12-2026)
 
 **Aanleiding.** Er was geen plek waar Gian zelf een nieuw wachtwoord kon
