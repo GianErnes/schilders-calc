@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HqgG/E3uJNH28hbRLaHgSr1W3E9OepLr9lHrKQEdrkU='; style-src 'unsafe-inline'; connect-src https://gjcjpigirqbpkjkymbio.supabase.co https://rcwlbcfuvfprnnkypbba.supabase.co; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eeNz0+0cgE5B2drEn5tPU0uuaARRJ2EIxDSFPE4suMM='; style-src 'unsafe-inline'; connect-src https://gjcjpigirqbpkjkymbio.supabase.co https://rcwlbcfuvfprnnkypbba.supabase.co; img-src 'self' data:; form-action 'none'; base-uri 'none'">
 <title>Wachtwoord · Ernes schilders</title>
 <style>
   :root { --rood:#c0392b; --groen:#1e7e34; --grijs:#5f6b7a; --rand:#d6dbe1; --vlak:#f5f6f8; }
@@ -60,7 +60,7 @@
       <input type="password" id="wNieuw1" name="new-password" autocomplete="new-password" required>
       <label class="veld" for="wNieuw2">Nieuw wachtwoord, nog een keer</label>
       <input type="password" id="wNieuw2" name="new-password-confirm" autocomplete="new-password" required>
-      <div class="uitleg">Minstens 10 tekens, met een letter en een cijfer. Na het wijzigen wordt dit account op alle toestellen uitgelogd.</div>
+      <div class="uitleg">Minstens 10 tekens, met een letter en een cijfer. Na het wijzigen wordt dit account op alle toestellen uitgelogd; een toestel waarop de app nog open stond, kan nog korte tijd blijven werken.</div>
       <button class="hoofd" type="submit" id="wKnop">Wachtwoord wijzigen</button>
     </form>
     <ul class="stappen" id="wStappen"></ul>
@@ -86,7 +86,7 @@
       <input type="password" id="hNieuw1" name="new-password" autocomplete="new-password" required>
       <label class="veld" for="hNieuw2">Nieuw wachtwoord, nog een keer</label>
       <input type="password" id="hNieuw2" name="new-password-confirm" autocomplete="new-password" required>
-      <div class="uitleg">Minstens 10 tekens, met een letter en een cijfer. Daarna wordt dit account op alle toestellen uitgelogd.</div>
+      <div class="uitleg">Minstens 10 tekens, met een letter en een cijfer. Daarna wordt dit account op alle toestellen uitgelogd; een toestel waarop de app nog open stond, kan nog korte tijd blijven werken.</div>
       <button class="hoofd" type="submit" id="hKnop">Nieuw wachtwoord instellen</button>
     </form>
     <ul class="stappen" id="hStappen"></ul>
@@ -97,11 +97,11 @@
 // wachtwoord.html — losse pagina om een wachtwoord te wijzigen of te herstellen.
 // Praat rechtstreeks met de inlogdienst van Supabase. Laadt geen scripts van buiten,
 // gebruikt geen bestaande sessie en bewaart er geen.
-const APP_VERSION = 'v0.1.0';
+const APP_VERSION = 'v0.1.1';
 
 /*KERN-BEGIN*/
 const PROJECTEN = {
-  suite:    { naam: 'Suite',    lang: 'Suite: Calculatie, Planning, Taken en de rest', url: 'https://gjcjpigirqbpkjkymbio.supabase.co',    sleutel: 'sb_publishable_Hwl9kLXKLN6xQ3qoxDjqOw_QgH8ksOQ' },
+  suite:    { naam: 'Suite',    lang: 'Suite: Calculatie, Planning, Taken en de rest. Let op: in de Suite zijn er meerdere accounts, elk met een eigen wachtwoord. Het e-mailadres dat je invult, bepaalt welk wachtwoord je wijzigt. Log je bij de ene app met een ander adres in dan bij de andere, dan wissel je ze elk apart', url: 'https://gjcjpigirqbpkjkymbio.supabase.co',    sleutel: 'sb_publishable_Hwl9kLXKLN6xQ3qoxDjqOw_QgH8ksOQ' },
   voorraad: { naam: 'Voorraad', lang: 'Voorraad: de voorraad-app',                     url: 'https://rcwlbcfuvfprnnkypbba.supabase.co', sleutel: 'sb_publishable_1z1Igz3u6xBMvDFxpHiQmA_KJlhzbwW' }
 };
 const WACHTTIJD_MS = 15000;
@@ -220,7 +220,7 @@ async function stroomWijzigen(fetchFn, p, email, huidig, nw1, nw2) {
   if (v) { stappen.push({ ok: false, tekst: v }); return { gewijzigd: false, stappen: stappen }; }
   const a = await apiInloggen(fetchFn, p, email, huidig);
   if (!a.ok) { stappen.push({ ok: false, tekst: vertaal(a) + ' Er is niets gewijzigd.' }); return { gewijzigd: false, stappen: stappen }; }
-  stappen.push({ ok: true, tekst: 'Ingelogd met het huidige wachtwoord (' + p.naam + ').' });
+  stappen.push({ ok: true, tekst: 'Ingelogd met het huidige wachtwoord (' + p.naam + ', ' + email + ').' });
   const token = a.data.access_token;
   const b = await apiZetWachtwoord(fetchFn, p, token, nw1, huidig);
   if (!b.ok) {
@@ -228,9 +228,9 @@ async function stroomWijzigen(fetchFn, p, email, huidig, nw1, nw2) {
     await apiAlleenDezeUit(fetchFn, p, token);
     return { gewijzigd: false, code: b.code, stappen: stappen };
   }
-  stappen.push({ ok: true, tekst: 'Het nieuwe wachtwoord is ingesteld.' });
+  stappen.push({ ok: true, tekst: 'Het nieuwe wachtwoord is ingesteld voor ' + email + '.' });
   const c = await apiOveralUit(fetchFn, p, token);
-  if (c.ok) stappen.push({ ok: true, tekst: 'Dit account is op alle toestellen uitgelogd. Log opnieuw in met het nieuwe wachtwoord.' });
+  if (c.ok) stappen.push({ ok: true, tekst: 'Dit account is op alle toestellen uitgelogd. Een toestel waarop de app nog open stond, kan nog korte tijd blijven werken en vraagt daarna vanzelf om opnieuw in te loggen. Log opnieuw in met het nieuwe wachtwoord.' });
   else stappen.push({ ok: false, tekst: 'Het wachtwoord is gewijzigd, maar overal uitloggen is niet gelukt. Meld dit; oude sessies kunnen nog even doorlopen.' });
   return { gewijzigd: true, uitgelogd: !!c.ok, stappen: stappen };
 }
@@ -249,7 +249,7 @@ async function stroomHerstel(fetchFn, p, token, nw1, nw2) {
   }
   stappen.push({ ok: true, tekst: 'Het nieuwe wachtwoord is ingesteld (' + p.naam + ').' });
   const c = await apiOveralUit(fetchFn, p, token);
-  if (c.ok) stappen.push({ ok: true, tekst: 'Dit account is op alle toestellen uitgelogd. Log opnieuw in met het nieuwe wachtwoord.' });
+  if (c.ok) stappen.push({ ok: true, tekst: 'Dit account is op alle toestellen uitgelogd. Een toestel waarop de app nog open stond, kan nog korte tijd blijven werken en vraagt daarna vanzelf om opnieuw in te loggen. Log opnieuw in met het nieuwe wachtwoord.' });
   else stappen.push({ ok: false, tekst: 'Het wachtwoord is gewijzigd, maar overal uitloggen is niet gelukt. Meld dit; oude sessies kunnen nog even doorlopen.' });
   return { gewijzigd: true, uitgelogd: !!c.ok, stappen: stappen };
 }
