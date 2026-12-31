@@ -9194,3 +9194,23 @@ opschriften.
   cijfers, klok rond de jaarwissel).
 - Niet getest in echt gebruik op het moment van schrijven; dat kan pas na de
   eerste verversing van 1 januari 2027.
+
+## Wat er op 31 december 2026 gedaan is: dashboard, ook Verzonden per jaar in- en uit te klappen (index.html v4.141.0, geen SQL, geen Edge Function)
+
+**Aanleiding.** Vraag Gian 31-12-2026: hebben alle lijsten op het dashboard een sublijst met jaartal? Alleen Geaccepteerd en Verloren hadden die (v4.42.0). Besluiten Gian 31-12-2026, 13:25 uur: alleen Verzonden erbij, oudere jaren dicht.
+
+**Wat er veranderd is.**
+- `JAAR_STATUSSEN` is `['verzonden', 'geaccepteerd', 'verloren']`: die drie statusgroepen krijgen op het calculatiedashboard een jaarkop met aantal en totaal. Het jaar is het jaar van aanmaak van de calculatie (`_jaarVan`, kolom `aangemaakt`), niet van verzenden of akkoord.
+- Startstand bij meer dan één jaar. Geaccepteerd en Verloren: alle jaren dicht (ongewijzigd). Verzonden (`JAAR_NIEUWSTE_OPEN`): het nieuwste jaar open, de oudere dicht. Bij precies één jaar staat dat jaar in alle drie open.
+- De stand zit alleen in het geheugen van de browser (`_jaarCollapsed`, `_jaarGezien`); na opnieuw laden geldt de startstand weer. Bij zoeken is de lijst plat.
+
+**Geen wijziging in de database, geen Edge Function, geen cronjob.**
+
+**Bewust niet.** Afspraak, Concept, Gereed, Planbasis, de Prullenbak en de lijst met onderhoudsplannen blijven plat.
+
+**Als het stukgaat.**
+- "Ik mis verzonden offertes van vorig jaar" → ze staan onder de dichte jaarkop in Verzonden; klik op de kop, of zoek op naam (zoeken toont alles plat).
+- Een calculatie staat onder een onverwacht jaar → het jaar volgt de aanmaakdatum, niet de verzenddatum.
+- Terugzetten: in `index.html` `'verzonden'` uit `JAAR_STATUSSEN` halen, of v4.140.0 uit de geschiedenis van GitHub. Er zijn geen gegevens om terug te draaien.
+
+**Getest.** GETEST 31-12-2026 met `test_verzonden_jaarlaag_v4.141.0.js` (36 controles, alle goed, Geaccepteerd en Verloren vergeleken met v4.140.0); zie `CHANGELOG.md`. Niet getest in de browser of op de iPad; test in echt gebruik door Gian volgt na het uploaden.
