@@ -1,5 +1,30 @@
 # Changelog — financieel.html
 
+## v1.3.0 — 31-12-2026
+Gebouwd op v1.2.0, live opgehaald van GitHub op 31-12-2026 om 13:03 uur. Alleen `financieel.html` en een nieuw testbestand. Geen SQL, geen Edge Function.
+
+**Aanleiding**
+- Vraag Gian 30-12-2026: wat doet de app als we naar een nieuw jaar gaan? De Yuki-vuller schakelt op 1 januari vanzelf om naar het nieuwe jaar, maar de opschriften in de pagina niet: "Boekjaar 2026", "Omzet 2026", "Resultaat 2026" en "2026 tegen 2025" stonden er vast in. Dit is de eerste jaarwissel van de app.
+- Besluiten Gian 31-12-2026: de btw-aangifte gaat per maand; eerst dit deel (alleen de pagina), het deel met drie jaren naast elkaar komt later als eigen versie.
+
+**Wijziging**
+- Jaartallen lopen mee met de cijfers. Alle opschriften met een jaartal lezen het jaar uit het tijdstip waarop de cijfers zijn ververst (`cijferPeil`), niet uit de klok van het toestel. In de uren tussen middernacht en de eerste verversing van 1 januari staat er dus nog het oude jaar boven de oude cijfers.
+- Btw-blok: het opschrift "Lopend kwartaal (Q2 2026)" is vervangen door "Lopende maand" met maand en jaar. De berekening was al per maand en is niet gewijzigd.
+- Tegels Omzet en Resultaat: in januari geen pijltje met percentage, maar de regel "vergelijking volgt na januari". Het pijltje zet het lopende jaar tot vandaag af tegen het vorige jaar tot en met het einde van dezelfde maand; in januari is dat een paar dagen tegen een hele maand.
+- Werkvoorraad: de knoppen zijn nu "T/m dit jaar", "Alleen volgend jaar", "T/m volgend jaar" (standaard) en "Alles", met de jaartallen erin. Werk dat in een eerder jaar is gestart en nog open staat, telt mee bij "T/m". Met het oude filter op precies een jaar viel dat werk bij de jaarwissel uit de standaardtelling (`wvJaarToets` vervangt `wvJaren`).
+
+**Getest**
+- `test_financieel_jaarwissel_v1.3.0.js`: de pagina in een testbrowser met nagebootste cijfers en de klok op 30-12-2026, nieuwjaarsnacht, 2-1-2027 en 10-3-2027, plus een stand zonder tijdstip. 39 controles goed op v1.3.0; op v1.2.0 loopt dezelfde test vast.
+- JS-parse (node) en tagbalans (div 112/112, span 48/48).
+
+**Niet getest**
+- De echte app met echte cijfers. Dat kan pas na de eerste verversing van 1 januari 2027.
+- Of Yuki omzet en kosten per boekjaar op nul zet. De vuller is daarop gebouwd; begin januari te zien aan de tegel Omzet.
+
+**Bekend en niet in deze versie**
+- 2025 verdwijnt op 1 januari uit beeld, en de jaartotalen van 2026 ook; de vuller levert alleen het lopende en het vorige jaar. Drie jaren naast elkaar vraagt een wijziging van de vuller en komt als eigen versie.
+- De voetnoot onder Omzet & resultaat noemt de verversing van 07:00 en 12:00 uur; er zijn er inmiddels drie per dag.
+
 ## v1.2.0 — 18-09-2026
 - Jaarfilter boven het blok Werkvoorraad: knoppen "Dit jaar (2026)", "Volgend jaar (2027)", "2026 + 2027" (standaard) en "Alles". Het filter kijkt naar de startdatum van het Yoobi-project (`wvSelecteer`, `wvJaren`); de drie totalen (aanneemsom, nog te maken uren, aantal projecten) rekenen voortaan over de gefilterde set (`wvTotalen`) in plaats van de totalen uit de sync over te nemen.
 - Nieuwe kolom Start naast Eind in de projecttabel; sortering blijft op einddatum.
