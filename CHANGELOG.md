@@ -1,3 +1,31 @@
+## v4.141.0 — Dashboard: ook Verzonden per jaar in- en uit te klappen (2026-12-31)
+
+Gebouwd op v4.140.0, live opgehaald van GitHub op 31-12-2026 om 13:24 uur (`index.html` 2.399.818 bytes) en om 14:28 uur vlak voor het leveren opnieuw (ongewijzigd, v4.140.0). `index.html`, een sectie in `SYSTEEM.md` en een nieuw testbestand. Geen SQL, geen Edge Function.
+
+**Aanleiding**
+- Vraag Gian 31-12-2026, 13:24 uur: hebben alle lijsten op het dashboard een sublijst met jaartal? Uit de code gelezen: alleen Geaccepteerd en Verloren (`JAAR_STATUSSEN`, sinds v4.42.0).
+- Besluiten Gian 31-12-2026, 13:25 uur: alleen Verzonden erbij; het nieuwste jaar open, oudere jaren dicht. Het advies van Claude was om bij Verzonden alle jaren open te laten omdat daar offertes staan die nog opvolging vragen; Gian koos voor oude jaren dicht.
+- **Correctie tijdens het bouwen.** Claude had die keuze omschreven als "zelfde gedrag als Geaccepteerd en Verloren: alleen het nieuwste jaar staat open". Dat klopte niet: de test liet zien dat bij Geaccepteerd en Verloren bij meer dan één jaar álle jaren dicht beginnen, ook het nieuwste (v4.42.0, zo bedoeld volgens het commentaar in de code). Gebouwd is wat de omschrijving beloofde, alleen voor Verzonden. Geaccepteerd en Verloren zijn niet aangeraakt.
+
+**Gewijzigd**
+- `JAAR_STATUSSEN` is nu `['verzonden', 'geaccepteerd', 'verloren']`.
+- Nieuw: `JAAR_NIEUWSTE_OPEN = ['verzonden']`. In `_renderJaarLaag` krijgt bij die statussen het nieuwste jaar geen dichte startstand. `_jaarVan` en `toggleDashJaar` zijn ongewijzigd.
+- Welkomsttekst en de versielijst in de app bijgewerkt.
+
+**Bewust niet**
+- Afspraak, Concept, Gereed en Planbasis blijven plat; de Prullenbak en de lijst met onderhoudsplannen ook.
+- De startstand van Geaccepteerd en Verloren is niet gewijzigd: bij meer dan één jaar beginnen daar alle jaren dicht.
+
+**Wat de gebruiker ervan merkt**
+- Verzonden toont een jaarkop met aantal en totaal. Het jaar is het jaar van aanmaak van de calculatie, niet van verzenden.
+- Zolang er alleen 2026 in staat, staat dat jaar open. Zodra er een calculatie in staat die in 2027 is aangemaakt, begint 2027 open en 2026 dicht: de openstaande offertes van 2026 staan dan achter één klik. De stand wordt niet bewaard; na opnieuw laden geldt de startstand weer.
+- Bij zoeken blijft de lijst plat.
+
+**Getest**
+- GETEST 31-12-2026 met `test_verzonden_jaarlaag_v4.141.0.js` (node, 36 controles, alle goed): parse-test van alle scriptblokken, versienummers op de drie plekken gelijk, en de jaarlaag-functies uit het bestand geknipt en gedraaid met nagebootste calculaties (één jaar, twee jaren, een jaar dat er later bij komt, onleesbare datum), voor Verzonden en ter controle voor Geaccepteerd met de vorige versie ernaast.
+- **Niet getest:** de app zelf in de browser of op de iPad.
+- **Nog te testen in echt gebruik door Gian:** (1) dashboard openen: Verzonden toont de kop 2026 met de offertes eronder, open; (2) de jaarkop dicht- en openklikken; (3) zoeken op een klantnaam: lijst plat; (4) in januari, na de eerste verzonden offerte die in 2027 is aangemaakt: 2027 open, 2026 dicht.
+
 ## v4.140.0 — Een regel eerst alleen benoemen, het verfsysteem later; geen offerte zolang het ontbreekt (2026-12-24)
 
 Gebouwd op v4.139.0, live opgehaald van GitHub op 24-12-2026 om 15:00 uur en opnieuw om 15:13 uur vlak voor het patchen (beide keren v4.139.0, `index.html` 2.389.885 bytes). Alleen `index.html` en een nieuw testbestand. Geen SQL, geen Edge Function.
