@@ -36,7 +36,7 @@ rechtstreeks met Supabase.
 |---|---|---|---|---|
 | Schilders Calc | `index.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/ | v4.138.0 (17-12-2026) |
 | Taken | `taken.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/taken.html | v0.30.0 (05-12-2026) |
-| Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | v1.1.1 |
+| Financieel | `financieel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/financieel.html | 1.3.0 (31-12-2026) |
 | Oplevering | `oplevering.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/oplevering.html | v0.4.0 (12-10-2026; eerdere rijen staan nog op 14-09) |
 | Planning | `planning.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/planning.html | v0.33.0 (06-12-2026) |
 | Personeel | `personeel.html` | `GianErnes/schilders-calc` | https://gianernes.github.io/schilders-calc/personeel.html | v0.5.0 |
@@ -9164,3 +9164,33 @@ Aan openen, akkoord, afwijzen, de verloopcontrole, het online kiezen van opties,
 - Als het stukgaat: verschijnt het lege venster toch, herlaad dan de app en log opnieuw in; tik geen naam in.
 
 **Getest.** GETEST 30-12-2026 in een nabootsing met `test_wachtwoord_v0.1.1.js` (68 controles, alle goed; tegenproef op v0.1.0 zakt op 5). Niet getest: v0.1.1 in een echte browser.
+
+## Wat er op 31 december 2026 gedaan is: Financieel over de jaarwissel (financieel.html v1.3.0, geen SQL, geen Edge Function)
+
+**Aanleiding.** De eerste jaarwissel van de Financieel-app. De Yuki-vuller
+rekent vanaf 1 januari vanzelf met het nieuwe jaar als lopend jaar en het
+oude als vergelijkingsjaar. In de pagina stonden de jaartallen vast in de
+opschriften.
+
+**Wat er nu is.**
+
+- De opschriften met een jaartal volgen het tijdstip waarop de cijfers zijn
+  ververst (`bijgewerkt_op` van `fin_dashboard`), niet de klok van het
+  toestel.
+- Het btw-blok heet "Lopende maand" met maand en jaar. De aangifte gaat per
+  maand (opgave Gian, 31-12-2026).
+- In januari tonen de tegels Omzet en Resultaat geen percentage tegen vorig
+  jaar.
+- De knoppen van de werkvoorraad zijn "tot en met": werk dat eerder is
+  gestart en nog open staat, telt mee.
+
+**Wat een opvolger moet weten.**
+
+- De vuller levert alleen het lopende en het vorige jaar. Een derde jaar in
+  beeld vraagt een wijziging van de vuller; dat is voorgesteld en nog niet
+  gebouwd.
+- Niets aan toegang, geplande taken, Edge Functions of tabellen is gewijzigd.
+- Test: `test_financieel_jaarwissel_v1.3.0.js` (testbrowser, nagebootste
+  cijfers, klok rond de jaarwissel).
+- Niet getest in echt gebruik op het moment van schrijven; dat kan pas na de
+  eerste verversing van 1 januari 2027.
