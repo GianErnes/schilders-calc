@@ -1656,10 +1656,22 @@ meegerekend.
   `set check_function_bodies = off` vóór de functies, kop zegt "vier
   tabellen aan auth.users". Het bestand van elke nacht is dus bruikbaar.
 - `herstel.html` in de repo: één bestand dat je lokaal opent. Kies de
-  backup-JSON, vul het adres en de **service-sleutel** van het doelproject
-  in, klik eerst "Alleen vergelijken", dan "Laden". Stuurt per tabel in
-  porties naar de databasefunctie hieronder en toont per tabel
-  aangeboden/ingevoegd/na, groen of rood.
+  backup-JSON, vul het adres van het doelproject in, klik eerst "Alleen
+  vergelijken", dan "Laden". Toont per tabel aangeboden/ingevoegd/na,
+  groen of rood. **Sinds 2 januari 2027 via een hulpfunctie**: de pagina
+  stuurt de porties naar de tijdelijke Edge Function `herstel-hulp` in
+  het doelproject, met een herstelwachtwoord dat de pagina zelf maakt; er
+  komt geen sleutel van Supabase meer in de browser. Op 1 november 2026
+  is geoefend met de oude weg (de legacy service-sleutel van het
+  doelproject rechtstreeks naar de database); die zit nog als tweede
+  keuze in de pagina tot de nieuwe weg in het echt geoefend is. Zie
+  "Herstel zonder oude sleutel" hieronder.
+- `herstel-hulp` (Edge Function, alleen voor een nieuw project, **niet
+  in live en niet in de gewone functielijst**): staat in de besloten repo
+  `ernes-edge-functions`, buiten de map die de uitrolknop meeneemt. Kan
+  twee dingen: tellen en een portie laden, via de twee databasefuncties
+  hieronder. Werkt alleen met de twee secrets `HERSTEL_WACHTWOORD` en
+  `HERSTEL_EINDTIJD`, en alleen tot die eindtijd.
 - `herstel_laad_tabel(tabel, rijen)` en `herstel_tel()` in de database
   (live sinds 1 november, dus ook in elk herbouwbestand). Alleen
   aanroepbaar met de service-sleutel. Zetten per tabel de triggers uit,
@@ -1679,8 +1691,13 @@ staan tijdens het laden (zie "waarom" hieronder).
    over tot de Edge Functions er staan en de adressen zijn omgezet
    (waarschuwing 2 in de kop van het bestand). De controle vooraf breekt
    af als het project niet leeg is; dat is de bedoeling.
-3. `herstel.html` openen, backup-JSON laden, controleren dat elke tabel
-   "klopt" zegt.
+3. **Het nieuwe project dichtzetten** (zie "Gevonden op 15 november
+   2026" hieronder), en dan pas de gegevens: `herstel-hulp` uitrollen,
+   `herstel.html` openen, wachtwoord en eindtijd laten maken en als
+   secrets zetten, backup-JSON laden, controleren dat elke tabel "klopt"
+   zegt, en `herstel-hulp` en de twee secrets weer verwijderen. De
+   handelingen staan uitgeschreven in `INSTAP.md` hoofdstuk 5, stap 2a
+   en 3.
 4. Deel B draaien, op de vier sleutels naar `auth.users` na (die falen
    zolang er geen accounts zijn); daarna deel C.
 5. Inlogaccounts aanmaken, **`administratie@ernes.nl` als eerste** (zie
@@ -1734,6 +1751,36 @@ het herstelmoment zetten. `herstel_laad_tabel` regelt dit zelf.
   3), dan zijn de bestanden weg. Dit is het grootste overgebleven gat.
 - De inlogaccounts zelf (wachtwoorden): moeten opnieuw; dat is
   onvermijdelijk en bekend.
+
+**Herstel zonder oude sleutel (2 januari 2027).** De pagina vroeg om de
+legacy service-sleutel van het nieuwe project. Supabase voert die sleutels
+af, en de nieuwe geheime sleutel wordt vanuit een browser geweigerd. De
+herstelroute had dus een andere weg nodig, niet alleen een andere sleutel.
+Gekozen: de pagina blijft het gereedschap en praat met een tijdelijke
+hulpfunctie in het nieuwe project; de geheime sleutel van dat project
+blijft binnen Supabase. De databasefuncties, de volgorde (deel A, laden,
+deel B en C) en de uitkomsttabel zijn niet veranderd.
+
+- **Stand:** gebouwd en getest in een nabootsing (de functie tegen een
+  nagemaakte database; de pagina in een testbrowser, lokaal geopend,
+  tegen de code van de functie). **Nog niet geoefend in een echt nieuw
+  project.** Tot die hersteltest gelukt is, geldt de nieuwe weg niet als
+  bewezen en blijft de oude weg in de pagina staan.
+- **Wat de hersteltest moet laten zien:** het hele draaiboek in een nieuw,
+  leeg project met de backup van die nacht, elke tabel "klopt", tellingen
+  gelijk aan live op het backupmoment; de zwaarste tabel
+  (`offerte_accorderingen`) erin binnen de tijdgrens van een Edge
+  Function; de functie één keer uitgerold via het dashboard, zonder
+  Claude; minstens één app werkt op het herstelde project; na afloop zijn
+  functie, secrets en proefproject weg.
+- **Als het stukgaat:** de meldingen staan in `INSTAP.md` hoofdstuk 5,
+  stap 3. De vorige `herstel.html` (alleen de oude weg) staat in de
+  geschiedenis van GitHub.
+- **Kopie buiten GitHub:** `herstel.html` en `herstel-hulp/index.ts`
+  horen ook in de herbouwmap op Drive.
+- De tests (`functie.test.mjs`, `pagina.test.mjs`) staan bij de functie in
+  `ernes-edge-functions`. Het ontwerp en de afwegingen staan in de
+  projectkennis van het Claude-project, niet hier.
 
 **Gevonden op 15 november 2026: een herbouwd project is slechter
 afgesloten dan live.** Gemeten in het oefenproject, vlak voor het werd
@@ -6361,7 +6408,7 @@ achternaam).
 **Backup v7: Voorraad en oplever-fotos erbij (Edge Function backup-dump functieversie 24, SQL voorraad_backup_01_functies.sql).**
 Het project schilder-voorraad (14 tabellen, ~1,4 MB JSON, geen bakken, pg_cron uit) had geen backup. Sinds 08-11 haalt `backup-dump` elke nacht via PostgREST (`/rest/v1/rpc/backup_tabellen`, `backup_dump_tabel`, `schema_dump`; secrets `VOORRAAD_URL`, `VOORRAAD_SERVICE_KEY` = een `sb_secret_`-sleutel van Voorraad) de inhoud op en zet `backup-voorraad-JJJJ-MM-DD.json` in de hoofdmap van de bak `backups` en op Drive, `schema-voorraad-JJJJ-MM-DD.sql` in `schema/` en op Drive. Bewaren 60 dagen (schema 30 in de bak). Mislukt de voorraadstap: hoofdbackup loopt door, directe mail "Voorraadbackup MISLUKT". De drie hulpfuncties in Voorraad zijn alleen voor service_role. Spiegellijst nu zeven bakken: + `oplever-fotos`, `personeel`. Testaanroep `?voorraad=test` doet alleen de voorraadstap. Echte test 08-11 14:05: 14 tabellen, 5.452 rijen, in bak en Drive. De spiegel zelf gaat nog NIET naar Drive (taak; bronbakken ~754 MB). Let op: de maandagmail en `prullenbak_overzicht` tonen de voorraaddump gewoon als bestand in de bak. Kwartaalaudit blok 5 hoort nu 7 bakken in `SPIEGEL_BRONNEN` te vinden.
 
-**Sleutels (weetje 08-11).** Supabase trekt de legacy API-sleutels (anon, service_role als JWT) begin 2027 in. Alle Edge Functions gebruiken nu `SUPABASE_SERVICE_ROLE_KEY` (legacy, door het platform geleverd) en de apps de legacy anon-sleutel. Overstap naar publishable/secret keys is een taak vóór 2027. `VOORRAAD_SERVICE_KEY` is al een nieuwe sleutel.
+**Sleutels (weetje 08-11).** Supabase trekt de legacy API-sleutels (anon, service_role als JWT) begin 2027 in. Alle Edge Functions gebruiken nu `SUPABASE_SERVICE_ROLE_KEY` (legacy, door het platform geleverd) en de apps de legacy anon-sleutel. Overstap naar publishable/secret keys is een taak vóór 2027. `VOORRAAD_SERVICE_KEY` is al een nieuwe sleutel. **Bijgewerkt 2 januari 2027: dit klopt niet meer.** De apps gebruiken de nieuwe openbare sleutel (`sb_publishable_`). De Edge Functions lezen nog de náám `SUPABASE_SERVICE_ROLE_KEY`, maar het platform levert daaronder een nieuwe geheime sleutel; omzetten naar `SUPABASE_SECRET_KEYS` is de nette eindstand en staat nog open. De herstelpagina heeft sinds 2 januari 2027 geen oude sleutel meer nodig (zie 4.9). De stand van de overstap staat in de projectkennis van het Claude-project.
 
 **Opruiming.** Edge Function `bright-endpoint` (aangemaakt 29-10 19:06 UTC,
 naam door Supabase gegenereerd, bron regel voor regel gelijk aan
@@ -9214,3 +9261,21 @@ opschriften.
 - Terugzetten: in `index.html` `'verzonden'` uit `JAAR_STATUSSEN` halen, of v4.140.0 uit de geschiedenis van GitHub. Er zijn geen gegevens om terug te draaien.
 
 **Getest.** GETEST 31-12-2026 met `test_verzonden_jaarlaag_v4.141.0.js` (36 controles, alle goed, Geaccepteerd en Verloren vergeleken met v4.140.0); zie `CHANGELOG.md`. Niet getest in de browser of op de iPad; test in echt gebruik door Gian volgt na het uploaden.
+
+## Wat er op 2 januari 2027 gedaan is: herstellen uit de backup zonder oude sleutel (herstel.html, nieuwe hulpfunctie herstel-hulp voor een nieuw project, geen SQL, niets in live)
+
+**Aanleiding.** `herstel.html` eiste de legacy service-sleutel van het nieuwe project. Supabase voert de oude sleutels af; de nieuwe geheime sleutel werkt niet vanuit een browser. Of een project dat vandaag wordt aangemaakt nog een oude sleutel heeft, is niet bekend. De noodroute kon dus stuk zijn zonder dat iemand het wist. Ontwerp vastgesteld door Gian op 2-1-2027, na een controle door een tweede project.
+
+**Wat er veranderd is.**
+- `herstel.html`: nieuw vak 0 maakt een herstelwachtwoord en een eindtijd (6 uur vooruit, wereldtijd) en toont de twee secretnamen met een kopieerknop. Keuze tussen de nieuwe weg (voorkeur) en de oude weg. Langs de nieuwe weg gaan de twee aanroepen (`herstel_tel`, `herstel_laad_tabel`) naar de Edge Function `herstel-hulp` in het doelproject in plaats van rechtstreeks naar de database. De pagina weigert het adres van het live project, langs beide wegen.
+- `herstel-hulp`: nieuwe, tijdelijke Edge Function voor een **nieuw** project. Staat in `ernes-edge-functions`, niet hier, en wordt in live nooit uitgerold.
+- `INSTAP.md` hoofdstuk 5: stap 2a (nieuw project dichtzetten vóór het laden) en stap 3 herschreven. `SYSTEEM.md` 4.9 bijgewerkt; de alinea "Sleutels (weetje 08-11)" rechtgezet.
+
+**Niet veranderd.** De databasefuncties, het herbouwbestand, de backup, de geplande taken, de functies in live, de apps.
+
+**Getest.** GETEST 2-1-2027 in een nabootsing: 32 controles op de functie, 34 op de pagina in een testbrowser, alle goed. **Niet getest in een echt project.** De hersteltest in een nieuw, leeg project volgt; tot die gelukt is, is de nieuwe weg niet bewezen en blijft de oude weg in de pagina.
+
+**Wat een opvolger moet weten.**
+- Na een geslaagde hersteltest gaat de oude weg uit de pagina (besluit Gian 2-1-2027) en gaat de aantekening "nog niet in het echt geoefend" uit `INSTAP.md`.
+- De eindtijd is geen gemak maar een slot: zonder geldige eindtijd doet de functie niets. Tik haar niet zelf; laat de pagina haar maken.
+- Terugzetten: de vorige `herstel.html` uit de geschiedenis van GitHub. Er is niets in live of in de database om terug te draaien.

@@ -23,17 +23,45 @@
   .ok { color: var(--ok); } .fout { color: var(--fout); } .wacht { color: var(--wacht); }
   #log { white-space: pre-wrap; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--rand); border-radius: 8px; padding: 10px; max-height: 260px; overflow: auto; margin-top: 12px; }
   .klein { font-size: 13px; opacity: .8; }
+  .stappen { margin: 0 0 4px; padding-left: 20px; }
+  .rij { display: flex; gap: 8px; align-items: center; }
+  .rij input { flex: 1; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; }
+  .rij button { margin: 0; }
+  .weg { margin-top: 10px; }
+  label.keuze { font-weight: 400; margin: 4px 0; }
 </style>
 </head>
 <body>
 <h1>Herstel uit backup</h1>
-<p class="uitleg">Zet een <code>backup-JJJJ-MM-DD.json</code> van de nachtelijke dump terug in een Supabase-project waar het herbouwbestand (deel A) al in staat. Draai deel B (verwijssleutels) en deel C (setval) pas <strong>na</strong> dit laden. Niets van deze pagina wordt opgeslagen; de sleutel blijft in dit venster.</p>
+<p class="uitleg">Zet een <code>backup-JJJJ-MM-DD.json</code> van de nachtelijke dump terug in een Supabase-project waar het herbouwbestand (deel A) al in staat. Draai deel B (verwijssleutels) en deel C (setval) pas <strong>na</strong> dit laden. Niets van deze pagina wordt opgeslagen; het wachtwoord blijft in dit venster.</p>
+
+<fieldset id="vakVoorbereiding">
+  <legend>0. Voorbereiding: herstelwachtwoord en eindtijd</legend>
+  <ol class="klein stappen">
+    <li>Rol in het <strong>nieuwe</strong> project de Edge Function <code>herstel-hulp</code> uit, met <strong>Verify JWT uit</strong>. Nooit in het live project.</li>
+    <li>Klik hieronder op de knop. De pagina maakt een wachtwoord en een eindtijd (6 uur vanaf nu, in wereldtijd).</li>
+    <li>Zet beide in het nieuwe project onder Edge Functions → Secrets, met precies deze namen.</li>
+    <li>Na het herstel: verwijder de functie en de twee secrets.</li>
+  </ol>
+  <button id="knopMaak">Maak wachtwoord en eindtijd</button>
+  <div id="gemaakt" hidden>
+    <label for="uitWachtwoord">Secret <code>HERSTEL_WACHTWOORD</code></label>
+    <div class="rij"><input type="text" id="uitWachtwoord" readonly spellcheck="false"><button data-kopieer="uitWachtwoord">Kopieer</button></div>
+    <label for="uitEindtijd">Secret <code>HERSTEL_EINDTIJD</code></label>
+    <div class="rij"><input type="text" id="uitEindtijd" readonly spellcheck="false"><button data-kopieer="uitEindtijd">Kopieer</button></div>
+    <p class="klein" id="uitToelichting"></p>
+  </div>
+</fieldset>
 
 <fieldset>
   <legend>1. Doelproject</legend>
   <label for="url">Projectadres</label>
   <input type="text" id="url" placeholder="https://xxxxxxxxxxxxxxxxxxxx.supabase.co" autocomplete="off" spellcheck="false">
-  <label for="sleutel">Service-sleutel: de legacy <code>service_role</code> (Project Settings → API Keys → tabblad "Legacy anon, service_role API keys"; begint met eyJ). De nieuwe sb_secret_-sleutel werkt niet in een browser.</label>
+  <div class="weg">
+    <label class="keuze"><input type="radio" name="weg" value="nieuw" checked> Nieuwe weg: herstelwachtwoord, via de functie <code>herstel-hulp</code></label>
+    <label class="keuze"><input type="radio" name="weg" value="oud"> Oude weg: de legacy <code>service_role</code>-sleutel (verdwijnt; alleen als het nieuwe project die sleutel nog heeft)</label>
+  </div>
+  <label for="sleutel" id="sleutelLabel"></label>
   <input type="password" id="sleutel" autocomplete="off">
   <p class="klein">Controleer het adres twee keer. Deze pagina schrijft naar het project dat hier staat. In een project dat al gevuld is worden bestaande rijen overgeslagen (niet overschreven), maar vermijd dat: herstel hoort in een leeg project.</p>
 </fieldset>
@@ -84,20 +112,77 @@ function porties(rijen) {
   return uit;
 }
 
+// Het live project. Herstellen hoort in een nieuw, leeg project; deze pagina
+// schrijft daarom nooit naar live, langs geen van beide wegen.
+const LIVE_PROJECT = 'gjcjpigirqbpkjkymbio';
+const MIN_WACHTWOORD = 32;       // gelijk aan de grens in herstel-hulp
+const GELDIG_UREN = 6;           // de eindtijd die deze pagina maakt
+const TEKENS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'; // 64 stuks
+
+function gekozenWeg() {
+  return document.querySelector('input[name=weg]:checked').value;
+}
+
+function maakWachtwoord(lengte) {
+  // 64 tekens in de lijst, dus 6 bits per byte: elke letter even waarschijnlijk.
+  const b = new Uint8Array(lengte); crypto.getRandomValues(b);
+  let uit = ''; for (const x of b) uit += TEKENS[x & 63];
+  return uit;
+}
+
+function maakEindtijd(nuMs, uren) {
+  // Wereldtijd, hele seconden, met Z: de vorm die herstel-hulp eist.
+  return new Date(nuMs + uren * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+
 function doel() {
   const url = $('url').value.trim().replace(/\/+$/, '');
   const sleutel = $('sleutel').value.trim();
+  const weg = gekozenWeg();
   if (!/^https:\/\/[a-z]{20}\.supabase\.co$/.test(url)) throw new Error('Projectadres klopt niet (verwacht https://<20 letters>.supabase.co).');
+  if (url.includes(LIVE_PROJECT)) throw new Error('Dit is het adres van het live project. Herstellen doe je in een nieuw, leeg project.');
+  if (weg === 'nieuw') {
+    if (sleutel.startsWith('sb_') || sleutel.startsWith('eyJ')) throw new Error('Dit is een sleutel van Supabase, geen herstelwachtwoord. Vul het wachtwoord in dat deze pagina bij stap 0 heeft gemaakt.');
+    if (sleutel.length < MIN_WACHTWOORD) throw new Error('Herstelwachtwoord ontbreekt of is korter dan ' + MIN_WACHTWOORD + ' tekens. Maak het bij stap 0.');
+    return { url, sleutel, weg };
+  }
   if (sleutel.length < 20) throw new Error('Service-sleutel ontbreekt.');
   if (sleutel.startsWith('sb_secret_') || sleutel.startsWith('sb_publishable_')) {
-    throw new Error('Dit is een nieuwe sb_-sleutel. Secret keys worden door Supabase vanuit een browser geweigerd. Gebruik de legacy service_role-sleutel (tabblad "Legacy anon, service_role API keys", begint met eyJ).');
+    throw new Error('Dit is een nieuwe sb_-sleutel. Secret keys worden door Supabase vanuit een browser geweigerd. Gebruik de nieuwe weg (herstelwachtwoord), of de legacy service_role-sleutel als het project die nog heeft.');
   }
   if (!sleutel.startsWith('eyJ')) throw new Error('Dit lijkt geen service_role-sleutel (verwacht een lange tekst die met eyJ begint).');
-  return { url, sleutel };
+  return { url, sleutel, weg };
+}
+
+async function rpcViaHulp(url, wachtwoord, naam, body) {
+  // De nieuwe weg: geen sleutel van Supabase in de browser. De functie
+  // herstel-hulp in het nieuwe project controleert wachtwoord en eindtijd en
+  // geeft de opdracht door aan dezelfde twee databasefuncties.
+  const opdracht = naam === 'herstel_tel'
+    ? { actie: 'tel' }
+    : { actie: 'laad', tabel: body.p_tabel, rijen: body.p_rijen };
+  let res;
+  try {
+    res = await fetch(url + '/functions/v1/herstel-hulp', {
+      method: 'POST',
+      headers: { 'x-herstel-wachtwoord': wachtwoord, 'Content-Type': 'application/json' },
+      body: JSON.stringify(opdracht),
+    });
+  } catch (err) {
+    throw new Error(naam + ': herstel-hulp niet bereikt (' + err.message + '). Staat de functie in dit project, met Verify JWT uit?');
+  }
+  const tekst = await res.text();
+  let antw = null; try { antw = tekst ? JSON.parse(tekst) : null; } catch (e) { /* geen JSON */ }
+  if (!res.ok || !antw || antw.ok !== true) {
+    const reden = antw && antw.fout ? antw.fout + (antw.detail ? ' – ' + antw.detail : '') : tekst.slice(0, 300);
+    throw new Error(naam + ': HTTP ' + res.status + ' – ' + reden);
+  }
+  return antw.data;
 }
 
 async function rpc(naam, body) {
-  const { url, sleutel } = doel();
+  const { url, sleutel, weg } = doel();
+  if (weg === 'nieuw') return rpcViaHulp(url, sleutel, naam, body);
   const res = await fetch(url + '/rest/v1/rpc/' + naam, {
     method: 'POST',
     headers: { 'apikey': sleutel, 'Authorization': 'Bearer ' + sleutel, 'Content-Type': 'application/json' },
@@ -183,6 +268,42 @@ async function laad() {
   const slot = `Klaar in ${sec} s: ${totaalIn} rijen ingevoegd, ${totaalOver} overgeslagen, ${fouten} tabel(len) met een fout.`;
   log(slot); $('stand').textContent = slot;
   if (!fouten) log('Volgende stappen: deel B (verwijssleutels) en deel C (setval) draaien in de SQL Editor; daarna inlogaccounts aanmaken en taken_rollen.user_id koppelen (SYSTEEM.md 4.8).');
+}
+
+function zetSleutelLabel() {
+  const nieuw = gekozenWeg() === 'nieuw';
+  $('sleutelLabel').innerHTML = nieuw
+    ? 'Herstelwachtwoord (gemaakt bij stap 0; geen sleutel van Supabase)'
+    : 'Service-sleutel: de legacy <code>service_role</code> (Project Settings → API Keys → tabblad "Legacy anon, service_role API keys"; begint met eyJ). De nieuwe sb_secret_-sleutel werkt niet in een browser.';
+  $('vakVoorbereiding').hidden = !nieuw;
+}
+for (const r of document.querySelectorAll('input[name=weg]')) {
+  r.addEventListener('change', () => { $('sleutel').value = ''; zetSleutelLabel(); });
+}
+zetSleutelLabel();
+
+$('knopMaak').addEventListener('click', () => {
+  if ($('uitWachtwoord').value && !confirm('Er is al een wachtwoord gemaakt. Een nieuw maken? Dan moet je ook de twee secrets opnieuw zetten.')) return;
+  const nu = Date.now();
+  const ww = maakWachtwoord(48);
+  const eind = maakEindtijd(nu, GELDIG_UREN);
+  $('uitWachtwoord').value = ww;
+  $('uitEindtijd').value = eind;
+  $('sleutel').value = ww;
+  const lokaal = new Date(eind).toLocaleString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  $('uitToelichting').textContent = 'Geldig tot ' + lokaal + ' uur (tijd van deze computer). Daarna weigert de functie alles. Het wachtwoord staat al ingevuld bij stap 1 en wordt nergens bewaard: herlaad je deze pagina, maak dan een nieuw paar en zet de twee secrets opnieuw.';
+  $('gemaakt').hidden = false;
+});
+
+for (const k of document.querySelectorAll('button[data-kopieer]')) {
+  k.addEventListener('click', async () => {
+    const veld = $(k.dataset.kopieer);
+    let gelukt = false;
+    try { await navigator.clipboard.writeText(veld.value); gelukt = true; } catch (e) { /* lokaal geopend: val terug */ }
+    if (!gelukt) { veld.focus(); veld.select(); try { gelukt = document.execCommand('copy'); } catch (e) { gelukt = false; } }
+    const oud = k.textContent; k.textContent = gelukt ? 'Gekopieerd' : 'Selecteer en kopieer zelf';
+    setTimeout(() => { k.textContent = oud; }, 1800);
+  });
 }
 
 $('knopTellen').addEventListener('click', async () => {
