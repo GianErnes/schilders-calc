@@ -200,7 +200,10 @@ triggers tijdens het laden uit moeten.
 
 **Wat je nodig hebt:** toegang tot de Supabase-organisatie; uit Drive het
 nieuwste `schema-JJJJ-MM-DD.sql` en `backup-JJJJ-MM-DD.json`;
-`herstel.html` uit de repo (lokaal openen, dubbelklik); een teksteditor.
+`herstel.html` uit de repo (lokaal openen, dubbelklik); de hulpfunctie
+`herstel-hulp` uit de besloten repo `ernes-edge-functions`; een
+teksteditor. Van `herstel.html` en `herstel-hulp` hoort ook een kopie in
+de herbouwmap op Drive te staan: valt GitHub weg, dan heb je ze daar.
 
 1. **Nieuw project** aanmaken in de organisatie, regio `eu-west-1`.
 2. **Structuur, deel A.** Open het schemabestand. Knip het in drie delen:
@@ -209,15 +212,49 @@ nieuwste `schema-JJJJ-MM-DD.sql` en `backup-JJJJ-MM-DD.json`;
    nieuwe project en draai het. Het bestand begint met een controle die
    afbreekt als het project niet leeg is; dat is de bedoeling (het
    beschermt live). Het blok `CRONJOBS` sla je over tot stap 7.
-3. **Gegevens.** Open `herstel.html` lokaal. Vul het adres van het nieuwe
-   project in en de **legacy `service_role`-sleutel** (Project Settings →
-   API Keys → tabblad "Legacy anon, service_role API keys"; begint met
-   `eyJ`; de nieuwe `sb_secret_`-sleutel werkt niet in een browser). Kies
-   de JSON. Klik eerst **"Alleen vergelijken"**, dan **"Laden"**. De
-   pagina stuurt per tabel in porties naar de databasefunctie
-   `herstel_laad_tabel`, die de triggers per tabel uit- en weer aanzet.
-   Elke tabel moet "klopt" tonen. Opnieuw draaien kan; dubbele rijen
-   worden overgeslagen.
+2a. **Het nieuwe project dichtzetten, vóór er gegevens in komen.** Een
+   herbouwd project is slechter afgesloten dan live (SYSTEEM.md 4.9,
+   "Gevonden op 15 november 2026"). Doe wat daar staat en vergelijk met
+   `sql/audit_query_periodiek.sql`. Ga pas door als dat klopt: vanaf stap
+   3 staan alle klantgegevens in dit project.
+3. **Gegevens.** Dit gaat via een tijdelijke hulpfunctie in het nieuwe
+   project. Er komt geen sleutel van Supabase in de browser.
+   **[Nog niet in het echt geoefend; gebouwd en in een nabootsing getest
+   op 2 januari 2027. Zie SYSTEEM.md 4.9.]**
+   1. Rol in het **nieuwe** project de Edge Function `herstel-hulp` uit.
+      In het dashboard van het nieuwe project, onder Edge Functions, een
+      nieuwe functie maken via de editor; naam `herstel-hulp`; plak de
+      inhoud van `herstel-hulp/index.ts` uit `ernes-edge-functions`; zet
+      **Verify JWT uit**. (De precieze knoppen worden bij de eerste
+      hersteltest nagelopen en hier dan ingevuld.) Nooit in het live
+      project: de functie weigert daar, en hoort er niet te staan.
+   2. Open `herstel.html` lokaal. Klik bij stap 0 op **"Maak wachtwoord
+      en eindtijd"**. De pagina maakt een wachtwoord en een eindtijd (6
+      uur vooruit, in wereldtijd). Tik ze niet zelf.
+   3. Zet beide in het nieuwe project onder Edge Functions → Secrets,
+      met precies deze namen: `HERSTEL_WACHTWOORD` en `HERSTEL_EINDTIJD`.
+      Gebruik de kopieerknoppen. Laat de pagina open: het wachtwoord
+      wordt nergens bewaard. Herlaad je de pagina, maak dan een nieuw
+      paar en zet de twee secrets opnieuw.
+   4. Vul het adres van het nieuwe project in, kies de JSON. Klik eerst
+      **"Alleen vergelijken"**, dan **"Laden"**. De pagina stuurt per
+      tabel in porties naar de hulpfunctie; die geeft ze door aan de
+      databasefunctie `herstel_laad_tabel`, die de triggers per tabel
+      uit- en weer aanzet. Elke tabel moet "klopt" tonen. Opnieuw
+      draaien kan; dubbele rijen worden overgeslagen.
+   5. **Opruimen, meteen na het laden:** verwijder de functie
+      `herstel-hulp` en de twee secrets. Vergeet je het, dan weigert de
+      functie na de eindtijd vanzelf alles; verwijder haar toch.
+
+   Meldingen: "Geen toegang" = het wachtwoord in de pagina is niet het
+   wachtwoord in de secrets. "De eindtijd is verstreken" = maak een nieuw
+   paar en zet de secrets opnieuw. "herstel-hulp niet bereikt" = de
+   functie staat er niet, of Verify JWT staat nog aan.
+
+   De oude weg (de legacy `service_role`-sleutel van het nieuwe project
+   intikken) zit nog in de pagina als tweede keuze, tot de nieuwe weg in
+   het echt geoefend is. Supabase voert die sleutel af; reken er niet op
+   dat een nieuw project hem nog heeft.
 4. **Deel B en C.** Draai B (verwijssleutels). Vier sleutels naar
    `auth.users` falen zolang er geen accounts zijn; dat is normaal, die
    komen in stap 6. Draai daarna C.
